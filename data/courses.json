@@ -5,75 +5,81 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Black",
-        "rating": 72.6,
-        "slope": 142,
-        "yds": 6614
+        "name": "Black Bear",
+        "rating": 71.5,
+        "slope": 138,
+        "yds": 6636
       },
       {
-        "name": "Blue",
-        "rating": 70.1,
+        "name": "Arrowhead",
+        "rating": 69.9,
         "slope": 135,
-        "yds": 6189
+        "yds": 6302
       },
       {
-        "name": "White",
-        "rating": 67.5,
-        "slope": 127,
-        "yds": 5744
-      },
-      {
-        "name": "Gold",
-        "rating": 64.4,
-        "slope": 117,
-        "yds": 5178
-      },
-      {
-        "name": "Red",
-        "rating": 69.3,
+        "name": "Silver Fox",
+        "rating": 67.6,
         "slope": 126,
-        "yds": 5178
+        "yds": 5902
+      },
+      {
+        "name": "Silver Fox (W)",
+        "rating": 73.9,
+        "slope": 144,
+        "yds": 5902
+      },
+      {
+        "name": "Columbine",
+        "rating": 65.7,
+        "slope": 119,
+        "yds": 5338
+      },
+      {
+        "name": "Columbine (W)",
+        "rating": 70.6,
+        "slope": 136,
+        "yds": 5338
       }
     ],
     "pars": [
       4,
-      4,
-      4,
       5,
       3,
       4,
       4,
-      3,
-      5,
+      4,
+      4,
       4,
       3,
       4,
-      5,
+      3,
       4,
       3,
       4,
+      4,
       5,
-      4
+      3,
+      5
     ],
     "hdcps": [
-      7,
-      11,
-      3,
-      13,
-      15,
-      1,
-      9,
-      17,
-      5,
+      8,
+      2,
+      10,
+      6,
+      14,
       4,
       16,
-      10,
-      2,
-      8,
-      18,
       12,
-      6,
-      14
+      18,
+      3,
+      17,
+      1,
+      9,
+      13,
+      5,
+      11,
+      7,
+      15
     ]
   },
   {
@@ -154,68 +160,80 @@
     "tees": [
       {
         "name": "Blue",
-        "rating": 69.4,
-        "slope": 124,
-        "yds": 6290
+        "rating": 71.7,
+        "slope": 130,
+        "yds": 6995
       },
       {
         "name": "White",
-        "rating": 67.6,
-        "slope": 118,
-        "yds": 5870
+        "rating": 69.2,
+        "slope": 125,
+        "yds": 6492
+      },
+      {
+        "name": "White (W)",
+        "rating": 76.0,
+        "slope": 140,
+        "yds": 6492
       },
       {
         "name": "Gold",
-        "rating": 64.8,
-        "slope": 110,
-        "yds": 5310
+        "rating": 67.1,
+        "slope": 114,
+        "yds": 5889
       },
       {
-        "name": "Red",
-        "rating": 68.4,
-        "slope": 115,
-        "yds": 5310
+        "name": "Gold (W)",
+        "rating": 72.7,
+        "slope": 136,
+        "yds": 5889
+      },
+      {
+        "name": "Red (W)",
+        "rating": 69.9,
+        "slope": 127,
+        "yds": 5380
       }
     ],
     "pars": [
       4,
       4,
-      3,
-      5,
-      4,
-      4,
-      5,
-      3,
       4,
       4,
       3,
       5,
-      4,
-      4,
       3,
       4,
       5,
+      3,
+      4,
+      4,
+      5,
+      4,
+      5,
+      4,
+      3,
       4
     ],
     "hdcps": [
-      7,
+      11,
+      5,
+      13,
       3,
       15,
       1,
-      9,
-      5,
-      11,
       17,
-      13,
+      7,
+      9,
+      18,
+      12,
+      8,
+      2,
+      14,
+      10,
       4,
       16,
-      2,
-      8,
-      10,
-      18,
-      6,
-      12,
-      14
+      6
     ]
   },
   {
@@ -224,63 +242,99 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 68.7,
-        "slope": 122,
-        "yds": 6270
+        "name": "Bronze",
+        "rating": 70.2,
+        "slope": 120,
+        "yds": 6703
       },
       {
-        "name": "White",
-        "rating": 66.9,
-        "slope": 117,
-        "yds": 5840
+        "name": "Gold",
+        "rating": 67.8,
+        "slope": 116,
+        "yds": 6232
       },
       {
-        "name": "Red",
-        "rating": 69.1,
-        "slope": 117,
-        "yds": 5440
+        "name": "Gold (W)",
+        "rating": 73.6,
+        "slope": 114,
+        "yds": 6232
+      },
+      {
+        "name": "Black",
+        "rating": 65.9,
+        "slope": 113,
+        "yds": 5776
+      },
+      {
+        "name": "Black (W)",
+        "rating": 71.3,
+        "slope": 108,
+        "yds": 5776
+      },
+      {
+        "name": "Silver",
+        "rating": 63.3,
+        "slope": 104,
+        "yds": 5144
+      },
+      {
+        "name": "Silver (W)",
+        "rating": 67.9,
+        "slope": 102,
+        "yds": 5144
+      },
+      {
+        "name": "Green",
+        "rating": 60.3,
+        "slope": 85,
+        "yds": 4195
+      },
+      {
+        "name": "Green (W)",
+        "rating": 61.7,
+        "slope": 99,
+        "yds": 4195
       }
     ],
     "pars": [
       4,
+      3,
+      4,
+      4,
+      3,
+      4,
+      4,
+      3,
+      5,
+      4,
+      4,
+      3,
+      5,
+      4,
       4,
       5,
       3,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      5,
-      3,
-      4,
-      4,
-      4,
-      3,
-      4,
-      5
+      4
     ],
     "hdcps": [
-      9,
-      3,
-      1,
-      15,
-      7,
-      5,
-      17,
-      11,
-      13,
       4,
-      2,
-      16,
       8,
+      14,
       6,
+      12,
+      16,
       10,
       18,
-      12,
-      14
+      2,
+      13,
+      5,
+      17,
+      3,
+      7,
+      9,
+      1,
+      15,
+      11
     ]
   },
   {
@@ -289,75 +343,87 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Tournament",
-        "rating": 76.8,
-        "slope": 155,
-        "yds": 7600
+        "name": "Championship",
+        "rating": 76.5,
+        "slope": 152,
+        "yds": 7647
       },
       {
         "name": "Black",
-        "rating": 74.2,
-        "slope": 147,
-        "yds": 7135
+        "rating": 75.1,
+        "slope": 150,
+        "yds": 7300
       },
       {
-        "name": "Blue",
-        "rating": 71.5,
-        "slope": 139,
-        "yds": 6672
+        "name": "Paintbrush",
+        "rating": 73.1,
+        "slope": 141,
+        "yds": 6929
       },
       {
         "name": "White",
-        "rating": 68.8,
-        "slope": 131,
-        "yds": 6178
+        "rating": 69.9,
+        "slope": 130,
+        "yds": 6228
       },
       {
-        "name": "Green",
-        "rating": 66,
-        "slope": 123,
-        "yds": 5648
+        "name": "White (W)",
+        "rating": 75.7,
+        "slope": 153,
+        "yds": 6191
+      },
+      {
+        "name": "Wildflower",
+        "rating": 64.8,
+        "slope": 119,
+        "yds": 5187
+      },
+      {
+        "name": "Wildflower (W)",
+        "rating": 70.3,
+        "slope": 132,
+        "yds": 5187
       }
     ],
     "pars": [
-      4,
       5,
       3,
       4,
-      4,
-      5,
-      4,
-      3,
       4,
       4,
       3,
       5,
       4,
       4,
-      3,
-      5,
       4,
+      3,
+      4,
+      4,
+      4,
+      5,
+      5,
+      3,
       4
     ],
     "hdcps": [
-      9,
-      1,
-      15,
+      13,
+      11,
       7,
       3,
-      5,
-      11,
+      1,
       17,
-      13,
-      4,
-      16,
-      2,
+      9,
+      15,
+      5,
       8,
-      6,
-      18,
-      10,
+      14,
+      2,
       12,
-      14
+      18,
+      6,
+      10,
+      16,
+      4
     ]
   },
   {
@@ -367,74 +433,80 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 72.7,
-        "slope": 139,
-        "yds": 7036
-      },
-      {
-        "name": "Blue",
-        "rating": 70.2,
-        "slope": 132,
-        "yds": 6508
-      },
-      {
-        "name": "White",
-        "rating": 67.7,
-        "slope": 125,
-        "yds": 6018
+        "rating": 72.9,
+        "slope": 129,
+        "yds": 7229
       },
       {
         "name": "Gold",
-        "rating": 65,
-        "slope": 117,
-        "yds": 5488
+        "rating": 70.3,
+        "slope": 125,
+        "yds": 6721
+      },
+      {
+        "name": "White",
+        "rating": 68.8,
+        "slope": 116,
+        "yds": 6365
+      },
+      {
+        "name": "White (W)",
+        "rating": 74.5,
+        "slope": 134,
+        "yds": 6365
       },
       {
         "name": "Red",
-        "rating": 69.5,
-        "slope": 124,
-        "yds": 5488
+        "rating": 65.1,
+        "slope": 111,
+        "yds": 5543
+      },
+      {
+        "name": "Red (W)",
+        "rating": 70.0,
+        "slope": 123,
+        "yds": 5543
       }
     ],
     "pars": [
       4,
-      4,
-      5,
-      3,
-      4,
-      4,
       3,
       5,
       4,
-      5,
       4,
       3,
+      5,
+      4,
       4,
       4,
       5,
       3,
       4,
-      4
+      3,
+      4,
+      4,
+      3,
+      5
     ],
     "hdcps": [
       7,
-      3,
-      9,
-      15,
-      1,
-      5,
       17,
-      11,
+      1,
+      9,
+      5,
       13,
-      2,
-      8,
-      16,
-      4,
-      6,
+      3,
+      15,
+      11,
+      12,
       10,
       18,
-      12,
-      14
+      4,
+      16,
+      2,
+      6,
+      14,
+      8
     ]
   },
   {
@@ -444,33 +516,51 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 71.8,
-        "slope": 138,
-        "yds": 6809
+        "rating": 72.0,
+        "slope": 141,
+        "yds": 6798
+      },
+      {
+        "name": "T-Rex",
+        "rating": 70.9,
+        "slope": 136,
+        "yds": 6577
       },
       {
         "name": "Blue",
-        "rating": 69.6,
-        "slope": 131,
-        "yds": 6361
+        "rating": 68.9,
+        "slope": 130,
+        "yds": 6241
+      },
+      {
+        "name": "Trike",
+        "rating": 67.8,
+        "slope": 121,
+        "yds": 5933
       },
       {
         "name": "White",
-        "rating": 67.2,
-        "slope": 124,
-        "yds": 5893
-      },
-      {
-        "name": "Gold",
-        "rating": 64.3,
+        "rating": 66.2,
         "slope": 114,
-        "yds": 5302
+        "yds": 5559
       },
       {
-        "name": "Red",
-        "rating": 68.1,
-        "slope": 120,
-        "yds": 5302
+        "name": "White (W)",
+        "rating": 71.1,
+        "slope": 138,
+        "yds": 5559
+      },
+      {
+        "name": "Palm (W)",
+        "rating": 69.4,
+        "slope": 128,
+        "yds": 5197
+      },
+      {
+        "name": "Gold (W)",
+        "rating": 67.0,
+        "slope": 115,
+        "yds": 4681
       }
     ],
     "pars": [
@@ -478,40 +568,40 @@
       4,
       3,
       4,
+      3,
       4,
+      4,
+      4,
+      5,
       4,
       3,
       5,
       4,
-      4,
-      3,
-      4,
-      5,
-      4,
-      4,
       3,
       5,
-      4
+      3,
+      4,
+      5
     ],
     "hdcps": [
-      11,
       3,
+      13,
       15,
+      5,
+      17,
+      9,
+      11,
       7,
       1,
-      9,
-      17,
-      5,
-      13,
-      4,
-      16,
-      8,
-      2,
       10,
-      6,
+      16,
+      4,
+      8,
+      14,
+      2,
       18,
       12,
-      14
+      6
     ]
   },
   {
@@ -521,44 +611,53 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 73.2,
-        "slope": 136,
-        "yds": 7243
+        "rating": 73.5,
+        "slope": 135,
+        "yds": 7084
       },
       {
         "name": "Blue",
-        "rating": 70.7,
-        "slope": 130,
-        "yds": 6762
-      },
-      {
-        "name": "White",
-        "rating": 68.2,
-        "slope": 123,
-        "yds": 6252
+        "rating": 70.6,
+        "slope": 129,
+        "yds": 6550
       },
       {
         "name": "Gold",
-        "rating": 65.5,
-        "slope": 115,
-        "yds": 5692
+        "rating": 68.6,
+        "slope": 120,
+        "yds": 6086
       },
       {
-        "name": "Red",
-        "rating": 69.9,
-        "slope": 123,
-        "yds": 5692
+        "name": "Green",
+        "rating": 66.0,
+        "slope": 112,
+        "yds": 5528
+      },
+      {
+        "name": "Green (W)",
+        "rating": 70.6,
+        "slope": 133,
+        "yds": 5528
+      },
+      {
+        "name": "White",
+        "rating": 63.1,
+        "slope": 104,
+        "yds": 4974
+      },
+      {
+        "name": "White (W)",
+        "rating": 68.2,
+        "slope": 120,
+        "yds": 4974
       }
     ],
     "pars": [
       4,
       5,
       4,
-      3,
-      4,
       4,
       3,
-      5,
       4,
       4,
       3,
@@ -568,27 +667,30 @@
       5,
       3,
       4,
-      4
+      4,
+      4,
+      3,
+      5
     ],
     "hdcps": [
       9,
-      1,
-      7,
-      15,
       3,
-      5,
+      7,
       17,
-      11,
       13,
-      4,
-      16,
-      2,
-      8,
-      6,
+      1,
+      15,
+      11,
+      5,
       10,
+      4,
+      8,
+      16,
       18,
+      2,
+      14,
       12,
-      14
+      6
     ]
   },
   {
@@ -597,69 +699,69 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Black",
+        "rating": 72.9,
+        "slope": 129,
+        "yds": 7179
+      },
+      {
         "name": "Blue",
-        "rating": 70.5,
-        "slope": 131,
-        "yds": 6559
+        "rating": 70.7,
+        "slope": 124,
+        "yds": 6719
       },
       {
         "name": "White",
-        "rating": 68.2,
-        "slope": 125,
-        "yds": 6089
+        "rating": 69.0,
+        "slope": 118,
+        "yds": 6311
       },
       {
-        "name": "Gold",
-        "rating": 65.5,
-        "slope": 117,
-        "yds": 5549
-      },
-      {
-        "name": "Red",
-        "rating": 69.2,
-        "slope": 122,
-        "yds": 5549
+        "name": "Red (W)",
+        "rating": 70.0,
+        "slope": 124,
+        "yds": 5340
       }
     ],
     "pars": [
       4,
+      5,
       4,
       3,
-      5,
-      4,
-      4,
-      5,
       3,
       4,
       4,
+      4,
       5,
+      4,
+      5,
+      4,
       3,
       4,
       4,
-      3,
-      5,
       4,
-      4
+      3,
+      5
     ],
     "hdcps": [
       7,
-      3,
-      15,
-      1,
-      9,
-      5,
       11,
+      1,
+      15,
+      3,
       17,
+      5,
+      9,
       13,
-      4,
-      2,
-      16,
-      8,
-      6,
+      12,
       18,
       10,
-      12,
-      14
+      14,
+      8,
+      6,
+      2,
+      4,
+      16
     ]
   },
   {
@@ -668,69 +770,87 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 69.9,
-        "slope": 129,
-        "yds": 6438
+        "name": "Silver",
+        "rating": 72.3,
+        "slope": 133,
+        "yds": 7088
       },
       {
-        "name": "White",
-        "rating": 67.7,
+        "name": "Black",
+        "rating": 70.5,
         "slope": 123,
-        "yds": 5998
+        "yds": 6680
+      },
+      {
+        "name": "Blue",
+        "rating": 69.0,
+        "slope": 118,
+        "yds": 6308
       },
       {
         "name": "Gold",
-        "rating": 65.2,
-        "slope": 115,
-        "yds": 5498
+        "rating": 67.0,
+        "slope": 114,
+        "yds": 5924
+      },
+      {
+        "name": "White",
+        "rating": 64.6,
+        "slope": 110,
+        "yds": 5486
       },
       {
         "name": "Red",
-        "rating": 68.7,
-        "slope": 120,
-        "yds": 5498
+        "rating": 62.1,
+        "slope": 104,
+        "yds": 4916
+      },
+      {
+        "name": "Red (W)",
+        "rating": 67.1,
+        "slope": 118,
+        "yds": 4916
       }
     ],
     "pars": [
-      4,
       5,
       4,
+      4,
+      5,
       3,
       4,
       4,
       3,
+      4,
+      4,
       5,
       4,
       4,
       3,
-      5,
-      4,
-      4,
       4,
       3,
       5,
       4
     ],
     "hdcps": [
-      9,
-      1,
-      7,
-      15,
       3,
-      5,
-      17,
       11,
       13,
-      4,
+      9,
+      17,
+      5,
+      7,
+      15,
+      1,
       16,
       2,
       8,
-      6,
-      10,
-      18,
       12,
-      14
+      18,
+      4,
+      14,
+      6,
+      10
     ]
   },
   {
@@ -739,63 +859,81 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 69.2,
-        "slope": 121,
-        "yds": 6318
+        "name": "Bronze",
+        "rating": 71.4,
+        "slope": 124,
+        "yds": 6804
       },
       {
-        "name": "White",
-        "rating": 67.2,
-        "slope": 116,
-        "yds": 5878
+        "name": "Gold",
+        "rating": 69.7,
+        "slope": 120,
+        "yds": 6492
       },
       {
-        "name": "Red",
-        "rating": 69.5,
-        "slope": 117,
-        "yds": 5438
+        "name": "Black",
+        "rating": 67.6,
+        "slope": 113,
+        "yds": 6056
+      },
+      {
+        "name": "Black (W)",
+        "rating": 73.2,
+        "slope": 134,
+        "yds": 6056
+      },
+      {
+        "name": "Silver",
+        "rating": 63.3,
+        "slope": 101,
+        "yds": 5027
+      },
+      {
+        "name": "Silver (W)",
+        "rating": 67.8,
+        "slope": 118,
+        "yds": 5027
       }
     ],
     "pars": [
+      5,
+      4,
+      4,
+      3,
+      4,
       4,
       4,
       5,
       3,
       4,
       4,
+      4,
+      4,
       3,
       5,
-      4,
-      4,
-      5,
       3,
       4,
-      4,
-      4,
-      3,
-      4,
-      5
+      4
     ],
     "hdcps": [
-      9,
-      3,
-      1,
-      15,
+      11,
       7,
+      9,
+      15,
+      3,
+      13,
+      1,
       5,
       17,
-      11,
-      13,
-      4,
+      14,
+      12,
+      8,
       2,
       16,
-      8,
-      6,
-      10,
+      4,
       18,
-      12,
-      14
+      10,
+      6
     ]
   },
   {
@@ -804,69 +942,81 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Gold",
+        "rating": 74.8,
+        "slope": 145,
+        "yds": 7310
+      },
+      {
         "name": "Black",
-        "rating": 71.2,
-        "slope": 132,
-        "yds": 6751
+        "rating": 73.0,
+        "slope": 145,
+        "yds": 6959
       },
       {
         "name": "Blue",
-        "rating": 69.2,
-        "slope": 127,
-        "yds": 6311
+        "rating": 70.3,
+        "slope": 131,
+        "yds": 6391
       },
       {
         "name": "White",
-        "rating": 66.9,
-        "slope": 121,
-        "yds": 5861
+        "rating": 68.0,
+        "slope": 124,
+        "yds": 5919
       },
       {
-        "name": "Red",
-        "rating": 68.7,
-        "slope": 119,
-        "yds": 5361
+        "name": "White (W)",
+        "rating": 73.4,
+        "slope": 144,
+        "yds": 5919
+      },
+      {
+        "name": "Red (W)",
+        "rating": 70.4,
+        "slope": 132,
+        "yds": 5337
       }
     ],
     "pars": [
       4,
       4,
       3,
-      5,
       4,
       4,
       5,
-      3,
-      4,
       4,
       3,
       5,
       4,
+      5,
+      4,
+      5,
       4,
       3,
       4,
-      5,
+      3,
       4
     ],
     "hdcps": [
-      7,
       3,
       15,
-      1,
-      9,
-      5,
-      11,
       17,
+      9,
+      11,
+      7,
+      1,
+      5,
       13,
-      4,
-      16,
-      2,
-      8,
-      10,
       18,
-      6,
       12,
-      14
+      4,
+      2,
+      10,
+      14,
+      6,
+      16,
+      8
     ]
   },
   {
@@ -876,74 +1026,80 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 72.5,
-        "slope": 137,
-        "yds": 7001
+        "rating": 74.7,
+        "slope": 140,
+        "yds": 7548
       },
       {
         "name": "Blue",
-        "rating": 70.2,
-        "slope": 131,
-        "yds": 6512
+        "rating": 71.5,
+        "slope": 130,
+        "yds": 6909
       },
       {
         "name": "White",
-        "rating": 67.7,
-        "slope": 124,
-        "yds": 6012
+        "rating": 69.4,
+        "slope": 126,
+        "yds": 6494
       },
       {
         "name": "Gold",
-        "rating": 64.9,
+        "rating": 67.1,
         "slope": 116,
-        "yds": 5442
+        "yds": 5982
       },
       {
-        "name": "Red",
-        "rating": 69.2,
-        "slope": 122,
-        "yds": 5442
+        "name": "Gold (W)",
+        "rating": 72.9,
+        "slope": 130,
+        "yds": 5982
+      },
+      {
+        "name": "Red (W)",
+        "rating": 69.3,
+        "slope": 126,
+        "yds": 5335
       }
     ],
     "pars": [
       4,
-      5,
-      3,
-      4,
       4,
       5,
       4,
       3,
+      5,
+      4,
+      3,
       4,
       4,
       3,
+      4,
       5,
       4,
+      5,
       4,
       3,
-      5,
-      4,
       4
     ],
     "hdcps": [
-      9,
+      17,
       1,
-      15,
       7,
       3,
+      13,
+      9,
       5,
       11,
-      17,
-      13,
-      4,
+      15,
       16,
+      14,
       2,
-      8,
-      6,
       18,
       10,
       12,
-      14
+      4,
+      8,
+      6
     ]
   },
   {
@@ -952,103 +1108,56 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 67.5,
-        "slope": 114,
-        "yds": 6078
+        "name": "Bronze",
+        "rating": 70.0,
+        "slope": 121,
+        "yds": 6727
       },
       {
-        "name": "White",
-        "rating": 65.7,
-        "slope": 109,
-        "yds": 5708
+        "name": "Gold",
+        "rating": 67.7,
+        "slope": 116,
+        "yds": 6117
       },
       {
-        "name": "Red",
-        "rating": 68.2,
-        "slope": 112,
-        "yds": 5258
-      }
-    ],
-    "pars": [
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      4,
-      5,
-      4
-    ],
-    "hdcps": [
-      9,
-      3,
-      15,
-      1,
-      7,
-      5,
-      17,
-      11,
-      13,
-      4,
-      16,
-      2,
-      8,
-      6,
-      18,
-      10,
-      12,
-      14
-    ]
-  },
-  {
-    "name": "Park Hill Golf Course",
-    "city": "Denver",
-    "state": "CO",
-    "tees": [
-      {
-        "name": "Blue",
-        "rating": 68.9,
-        "slope": 122,
-        "yds": 6290
+        "name": "Black",
+        "rating": 64.4,
+        "slope": 104,
+        "yds": 5529
       },
       {
-        "name": "White",
-        "rating": 66.7,
+        "name": "Black (W)",
+        "rating": 69.5,
+        "slope": 125,
+        "yds": 5529
+      },
+      {
+        "name": "Silver",
+        "rating": 62.3,
+        "slope": 97,
+        "yds": 4969
+      },
+      {
+        "name": "Silver (W)",
+        "rating": 66.6,
         "slope": 117,
-        "yds": 5840
-      },
-      {
-        "name": "Red",
-        "rating": 69.2,
-        "slope": 118,
-        "yds": 5380
+        "yds": 4969
       }
     ],
     "pars": [
       4,
-      4,
-      5,
-      3,
-      4,
-      4,
       3,
       5,
       4,
       4,
+      4,
+      4,
+      3,
       5,
       3,
       4,
+      4,
+      5,
       4,
       4,
       3,
@@ -1056,24 +1165,24 @@
       5
     ],
     "hdcps": [
-      9,
       3,
-      1,
-      15,
-      7,
-      5,
       17,
       11,
+      1,
+      5,
+      7,
+      9,
+      15,
       13,
-      4,
+      10,
+      14,
       2,
       16,
       8,
+      4,
       6,
-      10,
       18,
-      12,
-      14
+      12
     ]
   },
   {
@@ -1083,74 +1192,74 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 71.7,
+        "rating": 72.1,
         "slope": 134,
-        "yds": 6841
+        "yds": 7007
       },
       {
         "name": "Blue",
-        "rating": 69.5,
+        "rating": 70.2,
         "slope": 128,
-        "yds": 6381
+        "yds": 6461
       },
       {
         "name": "White",
-        "rating": 67.2,
-        "slope": 121,
-        "yds": 5921
+        "rating": 67.6,
+        "slope": 122,
+        "yds": 5914
       },
       {
-        "name": "Gold",
-        "rating": 64.5,
-        "slope": 113,
-        "yds": 5341
+        "name": "White (W)",
+        "rating": 72.9,
+        "slope": 137,
+        "yds": 5954
       },
       {
-        "name": "Red",
-        "rating": 68.5,
-        "slope": 119,
-        "yds": 5341
+        "name": "Red (W)",
+        "rating": 69.3,
+        "slope": 126,
+        "yds": 5122
       }
     ],
     "pars": [
       4,
-      4,
       5,
+      4,
       3,
       4,
-      4,
-      3,
-      5,
       4,
       4,
       3,
       5,
       4,
-      4,
+      5,
       4,
       3,
+      4,
       5,
+      4,
+      3,
       4
     ],
     "hdcps": [
+      13,
       7,
-      3,
       1,
-      15,
-      9,
-      5,
       17,
       11,
-      13,
-      4,
-      16,
-      2,
-      8,
-      6,
-      10,
-      18,
+      3,
+      5,
+      15,
+      9,
       12,
-      14
+      2,
+      4,
+      14,
+      18,
+      8,
+      10,
+      6,
+      16
     ]
   },
   {
@@ -1159,75 +1268,69 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Black",
-        "rating": 72.9,
-        "slope": 140,
-        "yds": 7058
+        "name": "Gold",
+        "rating": 73.2,
+        "slope": 133,
+        "yds": 7067
       },
       {
         "name": "Blue",
-        "rating": 70.5,
-        "slope": 133,
-        "yds": 6538
+        "rating": 70.2,
+        "slope": 129,
+        "yds": 6430
       },
       {
         "name": "White",
-        "rating": 67.9,
-        "slope": 126,
-        "yds": 6048
+        "rating": 67.2,
+        "slope": 119,
+        "yds": 5858
       },
       {
-        "name": "Gold",
-        "rating": 65.2,
-        "slope": 118,
-        "yds": 5498
-      },
-      {
-        "name": "Red",
-        "rating": 69.5,
-        "slope": 124,
-        "yds": 5498
+        "name": "Red (W)",
+        "rating": 67.5,
+        "slope": 123,
+        "yds": 4884
       }
     ],
     "pars": [
       4,
-      5,
       4,
+      5,
       3,
       4,
-      4,
-      3,
-      5,
       4,
       4,
       3,
       5,
       4,
-      4,
       5,
       3,
       4,
+      4,
+      4,
+      5,
+      3,
       4
     ],
     "hdcps": [
-      9,
-      1,
-      7,
+      11,
       15,
+      9,
+      7,
+      1,
       3,
       5,
-      17,
-      11,
       13,
-      4,
-      16,
-      2,
-      8,
-      6,
+      17,
       10,
-      18,
+      4,
+      14,
+      2,
       12,
-      14
+      6,
+      18,
+      8,
+      16
     ]
   },
   {
@@ -1236,69 +1339,69 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 69.7,
-        "slope": 127,
-        "yds": 6428
+        "name": "Square",
+        "rating": 70.2,
+        "slope": 124,
+        "yds": 6784
       },
       {
-        "name": "White",
-        "rating": 67.5,
-        "slope": 121,
-        "yds": 5978
+        "name": "Circle",
+        "rating": 68.1,
+        "slope": 111,
+        "yds": 6436
       },
       {
-        "name": "Gold",
-        "rating": 64.7,
-        "slope": 113,
-        "yds": 5438
+        "name": "Triangle",
+        "rating": 62.4,
+        "slope": 98,
+        "yds": 5830
       },
       {
-        "name": "Red",
-        "rating": 68.7,
-        "slope": 119,
-        "yds": 5438
+        "name": "Triangle (W)",
+        "rating": 67.4,
+        "slope": 114,
+        "yds": 5830
       }
     ],
     "pars": [
       4,
       4,
+      4,
+      4,
       3,
-      5,
-      4,
-      4,
-      5,
-      3,
-      4,
       4,
       5,
       3,
       4,
       4,
-      3,
-      5,
       4,
+      5,
+      5,
+      3,
+      4,
+      4,
+      3,
       4
     ],
     "hdcps": [
-      7,
       3,
-      15,
-      1,
+      7,
       9,
+      1,
+      13,
       5,
+      15,
       11,
       17,
-      13,
-      4,
+      14,
       2,
-      16,
-      8,
-      6,
-      18,
       10,
+      4,
       12,
-      14
+      18,
+      8,
+      16,
+      6
     ]
   },
   {
@@ -1308,62 +1411,68 @@
     "tees": [
       {
         "name": "Blue",
-        "rating": 68.7,
-        "slope": 123,
-        "yds": 6330
+        "rating": 70.7,
+        "slope": 131,
+        "yds": 6715
       },
       {
         "name": "White",
-        "rating": 66.7,
-        "slope": 117,
-        "yds": 5880
+        "rating": 69.2,
+        "slope": 123,
+        "yds": 6263
       },
       {
-        "name": "Red",
-        "rating": 68.9,
-        "slope": 118,
-        "yds": 5410
+        "name": "Gold (W)",
+        "rating": 71.4,
+        "slope": 126,
+        "yds": 5638
+      },
+      {
+        "name": "Red (W)",
+        "rating": 69.2,
+        "slope": 122,
+        "yds": 5274
       }
     ],
     "pars": [
       4,
-      4,
       5,
-      3,
-      4,
       4,
       3,
       5,
       4,
-      4,
       3,
+      4,
+      4,
+      4,
       5,
       4,
-      4,
-      4,
       3,
       4,
-      5
+      5,
+      4,
+      3,
+      4
     ],
     "hdcps": [
-      9,
-      3,
-      1,
-      15,
-      7,
-      5,
       17,
+      15,
+      1,
+      9,
+      7,
+      3,
       11,
       13,
-      4,
+      5,
+      14,
       16,
-      2,
-      8,
-      6,
+      4,
       10,
       18,
+      8,
+      2,
       12,
-      14
+      6
     ]
   },
   {
@@ -1373,74 +1482,74 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 73.2,
-        "slope": 143,
+        "rating": 72.8,
+        "slope": 137,
         "yds": 7013
       },
       {
-        "name": "Blue",
-        "rating": 70.7,
-        "slope": 136,
-        "yds": 6513
-      },
-      {
-        "name": "White",
-        "rating": 68.2,
-        "slope": 129,
-        "yds": 6043
-      },
-      {
         "name": "Gold",
-        "rating": 65.2,
-        "slope": 120,
-        "yds": 5493
+        "rating": 70.1,
+        "slope": 133,
+        "yds": 6490
       },
       {
-        "name": "Red",
-        "rating": 69.5,
-        "slope": 127,
-        "yds": 5493
+        "name": "Silver",
+        "rating": 67.9,
+        "slope": 122,
+        "yds": 6002
+      },
+      {
+        "name": "Silver (W)",
+        "rating": 73.4,
+        "slope": 140,
+        "yds": 6002
+      },
+      {
+        "name": "Jade (W)",
+        "rating": 68.5,
+        "slope": 124,
+        "yds": 5011
       }
     ],
     "pars": [
       4,
       5,
-      3,
-      4,
-      4,
-      5,
-      4,
-      3,
-      4,
       4,
       3,
       5,
       4,
+      3,
       4,
+      4,
+      4,
+      5,
       3,
       5,
+      3,
       4,
+      4,
+      3,
       4
     ],
     "hdcps": [
+      3,
       9,
       1,
-      15,
-      7,
-      3,
-      5,
-      11,
       17,
+      7,
+      15,
       13,
-      4,
-      16,
+      11,
+      5,
       2,
-      8,
       6,
+      16,
+      4,
       18,
+      14,
       10,
       12,
-      14
+      8
     ]
   },
   {
@@ -1449,63 +1558,81 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 69.2,
-        "slope": 124,
-        "yds": 6386
+        "name": "Bronze",
+        "rating": 70.7,
+        "slope": 125,
+        "yds": 6659
       },
       {
-        "name": "White",
-        "rating": 67.2,
-        "slope": 118,
-        "yds": 5946
-      },
-      {
-        "name": "Red",
+        "name": "Gold",
         "rating": 69.5,
+        "slope": 122,
+        "yds": 6269
+      },
+      {
+        "name": "Black",
+        "rating": 66.8,
+        "slope": 118,
+        "yds": 5630
+      },
+      {
+        "name": "Black (W)",
+        "rating": 72.3,
+        "slope": 137,
+        "yds": 5630
+      },
+      {
+        "name": "Silver",
+        "rating": 62.5,
+        "slope": 112,
+        "yds": 4794
+      },
+      {
+        "name": "Silver (W)",
+        "rating": 67.1,
         "slope": 119,
-        "yds": 5466
+        "yds": 4794
       }
     ],
     "pars": [
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
       5,
       3,
       4,
       4,
-      5,
+      4,
+      4,
+      4,
+      4,
+      3,
+      4,
       3,
       4,
       4,
       3,
       4,
-      5,
-      4
+      4,
+      4,
+      5
     ],
     "hdcps": [
-      7,
+      8,
+      16,
+      12,
+      6,
+      2,
+      10,
+      4,
+      18,
+      14,
+      1,
+      17,
+      5,
       3,
       15,
-      1,
-      9,
-      5,
-      11,
-      17,
       13,
-      4,
-      2,
-      16,
-      8,
-      6,
-      18,
-      10,
-      12,
-      14
+      7,
+      9,
+      11
     ]
   },
   {
@@ -1514,63 +1641,81 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 67.2,
+        "name": "Bronze",
+        "rating": 69.1,
         "slope": 117,
-        "yds": 6060
+        "yds": 6293
       },
       {
-        "name": "White",
-        "rating": 65.5,
+        "name": "Gold",
+        "rating": 67.6,
+        "slope": 116,
+        "yds": 6018
+      },
+      {
+        "name": "Black",
+        "rating": 64.5,
         "slope": 112,
-        "yds": 5680
+        "yds": 5372
       },
       {
-        "name": "Red",
-        "rating": 67.7,
-        "slope": 113,
-        "yds": 5240
+        "name": "Black (W)",
+        "rating": 70.0,
+        "slope": 124,
+        "yds": 5372
+      },
+      {
+        "name": "Silver",
+        "rating": 63.8,
+        "slope": 106,
+        "yds": 5043
+      },
+      {
+        "name": "Silver (W)",
+        "rating": 68.3,
+        "slope": 120,
+        "yds": 5043
       }
     ],
     "pars": [
       4,
+      3,
       4,
       3,
       5,
       4,
       4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      5,
       4,
       4,
       3,
       4,
       5,
+      4,
+      4,
+      4,
+      4,
+      3,
       4
     ],
     "hdcps": [
       9,
+      5,
       3,
       15,
+      11,
       1,
       7,
-      5,
       17,
-      11,
       13,
-      4,
-      16,
-      2,
-      8,
-      6,
       18,
-      10,
+      6,
+      14,
+      8,
+      16,
       12,
-      14
+      4,
+      10,
+      2
     ]
   },
   {
@@ -1579,69 +1724,75 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Gold",
-        "rating": 72.2,
+        "name": "Double Black",
+        "rating": 72.0,
         "slope": 144,
-        "yds": 6784
+        "yds": 6642
+      },
+      {
+        "name": "Black",
+        "rating": 69.3,
+        "slope": 137,
+        "yds": 6060
       },
       {
         "name": "Blue",
-        "rating": 69.7,
-        "slope": 137,
-        "yds": 6278
-      },
-      {
-        "name": "White",
         "rating": 67.2,
-        "slope": 129,
-        "yds": 5798
+        "slope": 126,
+        "yds": 5669
       },
       {
-        "name": "Green",
-        "rating": 64.2,
-        "slope": 119,
-        "yds": 5218
+        "name": "Green (W)",
+        "rating": 69.5,
+        "slope": 131,
+        "yds": 5034
+      },
+      {
+        "name": "Snowflake (W)",
+        "rating": 66.4,
+        "slope": 128,
+        "yds": 4527
       }
     ],
     "pars": [
+      5,
+      3,
+      5,
+      3,
       4,
+      4,
+      4,
+      4,
+      4,
+      3,
       4,
       3,
       5,
       4,
       4,
-      5,
       3,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      5,
       4,
       4
     ],
     "hdcps": [
-      9,
       3,
       15,
       1,
-      7,
-      5,
-      11,
       17,
+      5,
+      9,
+      11,
       13,
-      4,
-      16,
-      2,
-      8,
-      6,
-      18,
+      7,
+      14,
       10,
+      16,
+      6,
+      2,
       12,
-      14
+      18,
+      8,
+      4
     ]
   },
   {
@@ -1929,68 +2080,80 @@
     "tees": [
       {
         "name": "Blue",
-        "rating": 69.9,
+        "rating": 70.5,
         "slope": 135,
-        "yds": 6519
+        "yds": 6538
       },
       {
         "name": "White",
-        "rating": 67.5,
-        "slope": 127,
-        "yds": 6049
+        "rating": 68.8,
+        "slope": 125,
+        "yds": 6189
       },
       {
         "name": "Gold",
-        "rating": 64.7,
-        "slope": 118,
-        "yds": 5489
+        "rating": 66.1,
+        "slope": 114,
+        "yds": 5492
+      },
+      {
+        "name": "Gold (W)",
+        "rating": 70.2,
+        "slope": 140,
+        "yds": 5492
       },
       {
         "name": "Red",
-        "rating": 68.9,
+        "rating": 62.9,
+        "slope": 112,
+        "yds": 4739
+      },
+      {
+        "name": "Red (W)",
+        "rating": 66.8,
         "slope": 124,
-        "yds": 5489
+        "yds": 4739
       }
     ],
     "pars": [
-      4,
-      5,
-      3,
-      4,
-      4,
-      4,
-      5,
-      3,
-      4,
-      4,
-      3,
       5,
       4,
       4,
       3,
+      4,
+      4,
+      4,
+      3,
+      4,
+      3,
       5,
       4,
-      4
+      3,
+      5,
+      4,
+      4,
+      3,
+      5
     ],
     "hdcps": [
       9,
-      1,
+      3,
+      11,
       15,
       7,
-      3,
       5,
-      11,
-      17,
       13,
+      17,
+      1,
+      18,
       4,
-      16,
+      12,
+      14,
+      10,
       2,
       8,
-      6,
-      18,
-      10,
-      12,
-      14
+      16,
+      6
     ]
   },
   {
@@ -1999,69 +2162,81 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Gold",
+        "rating": 72.2,
+        "slope": 142,
+        "yds": 7017
+      },
+      {
         "name": "Blue",
-        "rating": 70.7,
-        "slope": 138,
-        "yds": 6686
+        "rating": 69.9,
+        "slope": 132,
+        "yds": 6504
       },
       {
         "name": "White",
-        "rating": 68.2,
-        "slope": 130,
-        "yds": 6166
+        "rating": 67.7,
+        "slope": 121,
+        "yds": 6034
       },
       {
-        "name": "Gold",
-        "rating": 65.2,
-        "slope": 121,
-        "yds": 5616
+        "name": "White (W)",
+        "rating": 72.3,
+        "slope": 143,
+        "yds": 6034
       },
       {
         "name": "Red",
-        "rating": 69.2,
+        "rating": 63.3,
+        "slope": 107,
+        "yds": 5041
+      },
+      {
+        "name": "Red (W)",
+        "rating": 66.7,
         "slope": 127,
-        "yds": 5616
+        "yds": 5041
       }
     ],
     "pars": [
-      4,
-      4,
       5,
-      3,
+      4,
       4,
       4,
       3,
       5,
+      3,
+      4,
+      4,
       4,
       4,
       3,
       5,
-      4,
-      4,
-      5,
       3,
       4,
-      4
+      4,
+      4,
+      5
     ],
     "hdcps": [
-      7,
-      3,
-      1,
-      15,
-      9,
-      5,
-      17,
-      11,
-      13,
-      4,
       16,
-      2,
       8,
-      6,
-      10,
-      18,
+      4,
       12,
-      14
+      2,
+      10,
+      14,
+      6,
+      18,
+      1,
+      11,
+      17,
+      13,
+      15,
+      7,
+      5,
+      3,
+      9
     ]
   },
   {
@@ -2070,33 +2245,50 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Black",
+        "rating": 71.1,
+        "slope": 137,
+        "yds": 6886
+      },
+      {
         "name": "Blue",
-        "rating": 70.2,
-        "slope": 134,
-        "yds": 6486
+        "rating": 69.4,
+        "slope": 126,
+        "yds": 6507
       },
       {
         "name": "White",
-        "rating": 67.7,
-        "slope": 127,
-        "yds": 5966
+        "rating": 66.8,
+        "slope": 120,
+        "yds": 5970
       },
       {
         "name": "Gold",
-        "rating": 64.9,
-        "slope": 118,
-        "yds": 5416
+        "rating": 64.3,
+        "slope": 116,
+        "yds": 5331
       },
       {
-        "name": "Red",
-        "rating": 68.7,
-        "slope": 124,
-        "yds": 5416
+        "name": "Gold (W)",
+        "rating": 69.8,
+        "slope": 134,
+        "yds": 5331
+      },
+      {
+        "name": "Red (W)",
+        "rating": 66.4,
+        "slope": 127,
+        "yds": 4758
       }
     ],
     "pars": [
+      5,
+      4,
+      3,
       4,
       5,
+      4,
+      3,
       4,
       3,
       4,
@@ -2104,35 +2296,30 @@
       3,
       5,
       4,
-      4,
       3,
-      5,
       4,
       4,
-      3,
-      5,
-      4,
-      4
+      5
     ],
     "hdcps": [
-      9,
-      1,
-      7,
       15,
+      17,
+      1,
+      11,
       3,
       5,
-      17,
-      11,
+      9,
+      7,
       13,
-      4,
-      16,
-      2,
       8,
       6,
-      18,
-      10,
       12,
-      14
+      14,
+      4,
+      10,
+      2,
+      16,
+      18
     ]
   },
   {
@@ -2142,74 +2329,74 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 71.7,
-        "slope": 141,
-        "yds": 6866
+        "rating": 74.2,
+        "slope": 142,
+        "yds": 7413
       },
       {
-        "name": "Blue",
-        "rating": 69.5,
-        "slope": 134,
-        "yds": 6366
+        "name": "Silver",
+        "rating": 71.9,
+        "slope": 137,
+        "yds": 6806
       },
       {
         "name": "White",
-        "rating": 66.9,
-        "slope": 126,
-        "yds": 5866
+        "rating": 69.6,
+        "slope": 130,
+        "yds": 6386
+      },
+      {
+        "name": "Copper",
+        "rating": 67.5,
+        "slope": 124,
+        "yds": 5794
       },
       {
         "name": "Gold",
         "rating": 64.2,
-        "slope": 117,
-        "yds": 5316
-      },
-      {
-        "name": "Red",
-        "rating": 68.5,
-        "slope": 123,
-        "yds": 5316
+        "slope": 110,
+        "yds": 5235
       }
     ],
     "pars": [
       4,
-      4,
-      3,
       5,
       4,
+      3,
+      4,
+      5,
+      4,
+      3,
+      4,
       4,
       5,
       3,
       4,
-      4,
       3,
-      5,
       4,
-      4,
-      3,
       5,
       4,
       4
     ],
     "hdcps": [
-      9,
-      3,
-      15,
-      1,
-      7,
-      5,
       11,
+      3,
+      5,
       17,
       13,
-      4,
-      16,
+      7,
+      9,
+      15,
+      1,
+      14,
       2,
-      8,
       6,
-      18,
-      10,
       12,
-      14
+      10,
+      18,
+      8,
+      4,
+      16
     ]
   },
   {
@@ -2219,31 +2406,45 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 73.2,
+        "rating": 74.6,
         "slope": 147,
-        "yds": 7113
+        "yds": 7480
       },
       {
         "name": "Blue",
-        "rating": 70.5,
-        "slope": 139,
-        "yds": 6563
-      },
-      {
-        "name": "White",
-        "rating": 67.7,
-        "slope": 131,
-        "yds": 6043
+        "rating": 71.6,
+        "slope": 140,
+        "yds": 6812
       },
       {
         "name": "Gold",
-        "rating": 64.7,
-        "slope": 121,
-        "yds": 5443
+        "rating": 70.3,
+        "slope": 130,
+        "yds": 6432
+      },
+      {
+        "name": "Sage",
+        "rating": 68.3,
+        "slope": 119,
+        "yds": 5920
+      },
+      {
+        "name": "Sage (W)",
+        "rating": 73.9,
+        "slope": 152,
+        "yds": 5920
+      },
+      {
+        "name": "Red (W)",
+        "rating": 70.7,
+        "slope": 135,
+        "yds": 5301
       }
     ],
     "pars": [
       4,
+      3,
+      4,
       5,
       3,
       4,
@@ -2252,35 +2453,33 @@
       4,
       3,
       4,
-      4,
-      3,
       5,
       4,
       4,
-      3,
-      5,
       4,
-      4
+      3,
+      4,
+      5
     ],
     "hdcps": [
-      9,
-      1,
-      15,
-      7,
-      3,
       5,
+      15,
+      3,
+      13,
       11,
       17,
-      13,
-      4,
-      16,
-      2,
-      8,
-      6,
+      9,
+      1,
+      7,
       18,
-      10,
       12,
-      14
+      4,
+      14,
+      6,
+      16,
+      10,
+      2,
+      8
     ]
   },
   {
@@ -2290,68 +2489,80 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 72.5,
-        "slope": 144,
-        "yds": 7002
+        "rating": 72.3,
+        "slope": 141,
+        "yds": 7116
       },
       {
         "name": "Blue",
-        "rating": 69.9,
-        "slope": 136,
-        "yds": 6462
-      },
-      {
-        "name": "White",
-        "rating": 67.2,
-        "slope": 128,
-        "yds": 5942
+        "rating": 70.7,
+        "slope": 134,
+        "yds": 6623
       },
       {
         "name": "Gold",
-        "rating": 64.5,
-        "slope": 119,
-        "yds": 5362
+        "rating": 69.0,
+        "slope": 125,
+        "yds": 6169
+      },
+      {
+        "name": "Sage",
+        "rating": 67.4,
+        "slope": 117,
+        "yds": 5777
+      },
+      {
+        "name": "Sage (W)",
+        "rating": 72.4,
+        "slope": 142,
+        "yds": 5777
+      },
+      {
+        "name": "Red (W)",
+        "rating": 69.3,
+        "slope": 132,
+        "yds": 5081
       }
     ],
     "pars": [
       4,
-      4,
-      5,
-      3,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      3,
       5,
       4,
       4,
       5,
+      4,
       3,
       4,
-      4
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      5,
+      4,
+      3,
+      5
     ],
     "hdcps": [
-      7,
+      11,
+      9,
+      15,
       3,
       1,
-      15,
-      9,
+      13,
+      7,
       5,
       17,
-      11,
-      13,
       4,
-      16,
       2,
-      8,
-      6,
+      16,
       10,
+      8,
+      14,
+      6,
       18,
-      12,
-      14
+      12
     ]
   },
   {
@@ -2360,44 +2571,56 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 69.7,
-        "slope": 133,
-        "yds": 6468
+        "name": "Black",
+        "rating": 71.9,
+        "slope": 143,
+        "yds": 7008
       },
       {
-        "name": "White",
-        "rating": 67.2,
-        "slope": 125,
-        "yds": 5988
+        "name": "Blue",
+        "rating": 70.3,
+        "slope": 134,
+        "yds": 6559
       },
       {
         "name": "Gold",
-        "rating": 64.5,
-        "slope": 116,
-        "yds": 5418
+        "rating": 66.0,
+        "slope": 106,
+        "yds": 5471
       },
       {
-        "name": "Red",
-        "rating": 68.2,
-        "slope": 122,
-        "yds": 5418
+        "name": "Gold (W)",
+        "rating": 71.7,
+        "slope": 132,
+        "yds": 5471
+      },
+      {
+        "name": "Green",
+        "rating": 62.4,
+        "slope": 101,
+        "yds": 4736
+      },
+      {
+        "name": "Green (W)",
+        "rating": 67.8,
+        "slope": 119,
+        "yds": 4736
       }
     ],
     "pars": [
       4,
       5,
       3,
-      4,
-      4,
-      4,
       5,
-      3,
+      4,
       4,
       4,
       3,
       5,
+      5,
+      3,
       4,
+      3,
       4,
       3,
       5,
@@ -2405,24 +2628,24 @@
       4
     ],
     "hdcps": [
+      13,
+      3,
       9,
       1,
-      15,
-      7,
-      3,
-      5,
       11,
       17,
-      13,
-      4,
-      16,
+      15,
+      7,
+      5,
       2,
-      8,
-      6,
+      14,
+      16,
       18,
+      6,
+      8,
+      4,
       10,
-      12,
-      14
+      12
     ]
   },
   {
@@ -2431,37 +2654,37 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Black",
+        "rating": 73.8,
+        "slope": 142,
+        "yds": 7074
+      },
+      {
         "name": "Blue",
-        "rating": 71.2,
-        "slope": 139,
-        "yds": 6680
+        "rating": 71.4,
+        "slope": 136,
+        "yds": 6377
       },
       {
         "name": "White",
-        "rating": 68.7,
-        "slope": 131,
-        "yds": 6170
+        "rating": 69.3,
+        "slope": 125,
+        "yds": 5907
       },
       {
-        "name": "Gold",
-        "rating": 65.7,
-        "slope": 122,
-        "yds": 5620
+        "name": "White (W)",
+        "rating": 72.4,
+        "slope": 143,
+        "yds": 5907
       },
       {
-        "name": "Red",
+        "name": "Green (W)",
         "rating": 69.5,
-        "slope": 128,
-        "yds": 5620
+        "slope": 131,
+        "yds": 5293
       }
     ],
     "pars": [
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
       5,
       3,
       4,
@@ -2470,30 +2693,36 @@
       5,
       4,
       4,
-      3,
-      5,
       4,
-      4
+      4,
+      4,
+      4,
+      4,
+      3,
+      4,
+      4,
+      3,
+      5
     ],
     "hdcps": [
-      9,
-      3,
-      15,
-      1,
-      7,
       5,
-      11,
-      17,
+      15,
+      3,
       13,
-      4,
+      17,
+      9,
+      7,
+      11,
+      1,
+      10,
       16,
       2,
       8,
-      6,
       18,
-      10,
       12,
-      14
+      6,
+      14,
+      4
     ]
   },
   {
@@ -2502,63 +2731,81 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Gold",
+        "rating": 73.8,
+        "slope": 139,
+        "yds": 7114
+      },
+      {
         "name": "Blue",
-        "rating": 69.2,
-        "slope": 129,
-        "yds": 6448
+        "rating": 70.6,
+        "slope": 138,
+        "yds": 6499
       },
       {
         "name": "White",
-        "rating": 66.9,
-        "slope": 122,
-        "yds": 5968
+        "rating": 66.7,
+        "slope": 127,
+        "yds": 5731
+      },
+      {
+        "name": "White (W)",
+        "rating": 72.4,
+        "slope": 137,
+        "yds": 5731
       },
       {
         "name": "Red",
-        "rating": 68.7,
-        "slope": 121,
-        "yds": 5448
+        "rating": 63.9,
+        "slope": 119,
+        "yds": 5084
+      },
+      {
+        "name": "Red (W)",
+        "rating": 68.6,
+        "slope": 131,
+        "yds": 5084
       }
     ],
     "pars": [
       4,
       4,
-      5,
       3,
       4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      5,
       4,
       4,
       5,
       3,
       4,
+      4,
+      4,
+      4,
+      5,
+      3,
+      5,
+      4,
+      3,
       4
     ],
     "hdcps": [
-      7,
+      5,
       3,
-      1,
+      13,
+      7,
       15,
       9,
-      5,
       17,
       11,
-      13,
-      4,
+      1,
       16,
-      2,
-      8,
       6,
+      8,
       10,
       18,
       12,
-      14
+      2,
+      14,
+      4
     ]
   },
   {
@@ -2567,34 +2814,28 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Black",
-        "rating": 72.7,
-        "slope": 141,
-        "yds": 7091
-      },
-      {
         "name": "Blue",
-        "rating": 70.2,
-        "slope": 134,
-        "yds": 6548
+        "rating": 74.0,
+        "slope": 135,
+        "yds": 7355
       },
       {
         "name": "White",
-        "rating": 67.7,
-        "slope": 127,
-        "yds": 6048
+        "rating": 69.9,
+        "slope": 129,
+        "yds": 6651
       },
       {
         "name": "Gold",
-        "rating": 64.9,
-        "slope": 118,
-        "yds": 5488
+        "rating": 67.0,
+        "slope": 119,
+        "yds": 5840
       },
       {
-        "name": "Red",
-        "rating": 69.2,
-        "slope": 125,
-        "yds": 5488
+        "name": "Red (W)",
+        "rating": 72.8,
+        "slope": 144,
+        "yds": 5738
       }
     ],
     "pars": [
@@ -2604,38 +2845,38 @@
       3,
       4,
       4,
+      5,
       3,
       5,
       4,
       4,
       3,
-      5,
       4,
       4,
-      5,
+      4,
       3,
-      4,
+      5,
       4
     ],
     "hdcps": [
-      7,
-      3,
+      5,
+      13,
       1,
       15,
+      3,
       9,
-      5,
-      17,
       11,
-      13,
+      17,
+      7,
       4,
+      8,
       16,
       2,
-      8,
-      6,
       10,
+      14,
       18,
       12,
-      14
+      6
     ]
   },
   {
@@ -2645,133 +2886,74 @@
     "tees": [
       {
         "name": "Blue",
-        "rating": 70.7,
-        "slope": 136,
-        "yds": 6618
+        "rating": 71.8,
+        "slope": 134,
+        "yds": 7016
       },
       {
         "name": "White",
-        "rating": 68.2,
-        "slope": 129,
-        "yds": 6118
+        "rating": 69.2,
+        "slope": 130,
+        "yds": 6173
       },
       {
         "name": "Gold",
         "rating": 65.2,
-        "slope": 120,
-        "yds": 5548
+        "slope": 119,
+        "yds": 5253
       },
       {
-        "name": "Red",
-        "rating": 69.5,
-        "slope": 126,
-        "yds": 5548
-      }
-    ],
-    "pars": [
-      4,
-      5,
-      4,
-      3,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      5,
-      3,
-      4,
-      4
-    ],
-    "hdcps": [
-      9,
-      1,
-      7,
-      15,
-      3,
-      5,
-      17,
-      11,
-      13,
-      4,
-      16,
-      2,
-      8,
-      6,
-      18,
-      10,
-      12,
-      14
-    ]
-  },
-  {
-    "name": "The Broadmoor (Mountain Course)",
-    "city": "Colorado Springs",
-    "state": "CO",
-    "tees": [
+        "name": "Gold (W)",
+        "rating": 70.5,
+        "slope": 131,
+        "yds": 5253
+      },
       {
-        "name": "Blue",
-        "rating": 67.5,
+        "name": "Red (W)",
+        "rating": 69.7,
         "slope": 128,
-        "yds": 6100
-      },
-      {
-        "name": "White",
-        "rating": 65.2,
-        "slope": 121,
-        "yds": 5620
-      },
-      {
-        "name": "Red",
-        "rating": 67.7,
-        "slope": 118,
-        "yds": 5120
+        "yds": 5162
       }
     ],
     "pars": [
       4,
+      4,
+      4,
+      4,
       3,
       4,
       4,
       5,
       3,
-      4,
       5,
       3,
       4,
+      4,
+      4,
+      4,
       3,
       4,
-      5,
-      4,
-      3,
-      4,
-      5,
-      4
+      5
     ],
     "hdcps": [
-      9,
-      15,
-      3,
-      7,
-      1,
-      17,
-      5,
       11,
+      5,
+      7,
+      15,
+      17,
+      1,
+      9,
+      3,
       13,
-      4,
-      16,
-      8,
       2,
+      16,
       6,
-      18,
       10,
+      4,
+      14,
+      18,
       12,
-      14
+      8
     ]
   },
   {
@@ -2781,62 +2963,62 @@
     "tees": [
       {
         "name": "Blue",
-        "rating": 69.7,
-        "slope": 129,
-        "yds": 6492
+        "rating": 71.6,
+        "slope": 130,
+        "yds": 6919
       },
       {
         "name": "White",
-        "rating": 67.5,
+        "rating": 70.0,
         "slope": 123,
-        "yds": 6012
+        "yds": 6599
       },
       {
-        "name": "Red",
-        "rating": 69.2,
-        "slope": 121,
-        "yds": 5462
+        "name": "Red (W)",
+        "rating": 71.0,
+        "slope": 125,
+        "yds": 5864
       }
     ],
     "pars": [
       4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      5,
-      3,
-      4,
-      4,
-      3,
       5,
       4,
       4,
       3,
+      4,
+      3,
+      4,
       5,
       4,
+      5,
+      4,
+      4,
+      3,
+      4,
+      3,
+      5,
       4
     ],
     "hdcps": [
-      9,
-      3,
-      15,
-      1,
       7,
-      5,
       11,
+      1,
+      3,
       17,
       13,
-      4,
-      16,
-      2,
-      8,
-      6,
-      18,
-      10,
+      15,
+      9,
+      5,
       12,
-      14
+      4,
+      2,
+      14,
+      18,
+      8,
+      16,
+      10,
+      6
     ]
   },
   {
@@ -2845,66 +3027,84 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Gold",
+        "rating": 73.7,
+        "slope": 144,
+        "yds": 7166
+      },
+      {
         "name": "Black",
-        "rating": 72.9,
-        "slope": 142,
-        "yds": 7078
+        "rating": 70.9,
+        "slope": 141,
+        "yds": 6670
       },
       {
         "name": "Blue",
-        "rating": 70.5,
-        "slope": 135,
-        "yds": 6568
+        "rating": 68.8,
+        "slope": 134,
+        "yds": 6236
       },
       {
         "name": "White",
-        "rating": 67.9,
-        "slope": 127,
-        "yds": 6068
+        "rating": 65.9,
+        "slope": 121,
+        "yds": 5725
       },
       {
-        "name": "Gold",
-        "rating": 65.2,
-        "slope": 119,
-        "yds": 5518
+        "name": "White (W)",
+        "rating": 72.0,
+        "slope": 140,
+        "yds": 5725
+      },
+      {
+        "name": "Red",
+        "rating": 62.6,
+        "slope": 104,
+        "yds": 4873
+      },
+      {
+        "name": "Red (W)",
+        "rating": 66.7,
+        "slope": 131,
+        "yds": 4873
       }
     ],
     "pars": [
       4,
+      4,
+      3,
+      4,
+      5,
+      3,
+      4,
+      5,
+      4,
       5,
       3,
       4,
       4,
-      5,
       4,
       3,
       4,
       4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4
+      5
     ],
     "hdcps": [
       9,
-      1,
-      15,
-      7,
       3,
-      5,
       11,
+      7,
       17,
+      15,
+      1,
       13,
+      5,
       4,
-      16,
+      18,
+      6,
       2,
       8,
-      6,
-      18,
+      16,
       10,
       12,
       14
@@ -3052,68 +3252,74 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Black",
-        "rating": 72.2,
-        "slope": 139,
-        "yds": 6918
+        "name": "Gold",
+        "rating": 73.3,
+        "slope": 145,
+        "yds": 7241
       },
       {
         "name": "Blue",
-        "rating": 69.9,
-        "slope": 132,
-        "yds": 6448
+        "rating": 70.9,
+        "slope": 135,
+        "yds": 6511
       },
       {
         "name": "White",
-        "rating": 67.5,
-        "slope": 125,
-        "yds": 5968
+        "rating": 68.8,
+        "slope": 123,
+        "yds": 5892
       },
       {
-        "name": "Gold",
-        "rating": 64.7,
-        "slope": 117,
-        "yds": 5418
+        "name": "Green",
+        "rating": 63.1,
+        "slope": 106,
+        "yds": 4882
+      },
+      {
+        "name": "Green (W)",
+        "rating": 68.6,
+        "slope": 127,
+        "yds": 4882
       }
     ],
     "pars": [
       4,
-      4,
-      3,
       5,
-      4,
       4,
       5,
       3,
       4,
       4,
       3,
+      4,
+      4,
+      4,
       5,
-      4,
-      4,
       3,
+      4,
       5,
+      3,
       4,
       4
     ],
     "hdcps": [
-      9,
-      3,
-      15,
-      1,
-      7,
       5,
       11,
-      17,
       13,
+      3,
+      17,
+      9,
+      7,
+      15,
+      1,
       4,
-      16,
-      2,
+      12,
       8,
-      6,
       18,
       10,
-      12,
+      2,
+      16,
+      6,
       14
     ]
   },
@@ -3123,75 +3329,93 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Championship",
+        "name": "Tour",
         "rating": 77.2,
-        "slope": 152,
+        "slope": 138,
         "yds": 7991
       },
       {
         "name": "Black",
-        "rating": 74.5,
-        "slope": 145,
-        "yds": 7431
-      },
-      {
-        "name": "Blue",
-        "rating": 71.7,
-        "slope": 137,
-        "yds": 6871
-      },
-      {
-        "name": "White",
-        "rating": 69,
-        "slope": 129,
-        "yds": 6321
+        "rating": 74.6,
+        "slope": 130,
+        "yds": 7433
       },
       {
         "name": "Gold",
-        "rating": 66,
-        "slope": 120,
-        "yds": 5721
+        "rating": 71.9,
+        "slope": 127,
+        "yds": 6875
+      },
+      {
+        "name": "Blue",
+        "rating": 68.3,
+        "slope": 121,
+        "yds": 6141
+      },
+      {
+        "name": "White",
+        "rating": 65.6,
+        "slope": 108,
+        "yds": 5534
+      },
+      {
+        "name": "Red",
+        "rating": 62.4,
+        "slope": 98,
+        "yds": 4801
+      },
+      {
+        "name": "Red (W)",
+        "rating": 66.9,
+        "slope": 114,
+        "yds": 4801
+      },
+      {
+        "name": "Green (W)",
+        "rating": 63.3,
+        "slope": 107,
+        "yds": 4157
       }
     ],
     "pars": [
-      4,
       5,
-      4,
       3,
       4,
       4,
-      3,
       5,
       4,
       4,
       3,
+      4,
+      4,
+      4,
+      4,
       5,
-      4,
-      4,
+      3,
       5,
       3,
       4,
       4
     ],
     "hdcps": [
-      9,
-      1,
-      7,
-      15,
-      3,
-      5,
-      17,
-      11,
-      13,
       4,
-      16,
-      2,
-      8,
       6,
-      10,
+      14,
+      2,
+      16,
       18,
       12,
-      14
+      10,
+      8,
+      17,
+      13,
+      9,
+      1,
+      5,
+      11,
+      15,
+      7,
+      3
     ]
   },
   {
@@ -3200,63 +3424,75 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Black",
+        "rating": 74.0,
+        "slope": 133,
+        "yds": 7157
+      },
+      {
         "name": "Blue",
-        "rating": 69.2,
-        "slope": 124,
-        "yds": 6348
+        "rating": 71.5,
+        "slope": 131,
+        "yds": 6661
       },
       {
         "name": "White",
-        "rating": 67.2,
-        "slope": 118,
-        "yds": 5908
+        "rating": 70.2,
+        "slope": 129,
+        "yds": 6386
       },
       {
-        "name": "Red",
-        "rating": 68.9,
-        "slope": 117,
-        "yds": 5428
+        "name": "Gold",
+        "rating": 65.5,
+        "slope": 116,
+        "yds": 5500
+      },
+      {
+        "name": "Red (W)",
+        "rating": 69.1,
+        "slope": 126,
+        "yds": 5137
       }
     ],
     "pars": [
       4,
+      3,
       4,
       5,
-      3,
-      4,
       4,
       3,
-      5,
       4,
       4,
-      3,
+      4,
       5,
       4,
       4,
       4,
       3,
+      5,
       4,
-      5
+      3,
+      4
     ],
     "hdcps": [
-      9,
       3,
-      1,
-      15,
-      7,
-      5,
-      17,
-      11,
       13,
-      4,
-      16,
-      2,
-      8,
+      1,
+      5,
+      9,
+      11,
+      15,
+      17,
+      7,
+      12,
       6,
       10,
+      8,
+      14,
+      2,
+      16,
       18,
-      12,
-      14
+      4
     ]
   },
   {
@@ -3265,38 +3501,37 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 70.2,
+        "name": "Black",
+        "rating": 71.3,
         "slope": 132,
-        "yds": 6572
+        "yds": 6718
+      },
+      {
+        "name": "Blue",
+        "rating": 70.1,
+        "slope": 128,
+        "yds": 6450
       },
       {
         "name": "White",
-        "rating": 67.9,
-        "slope": 126,
-        "yds": 6072
+        "rating": 67.8,
+        "slope": 120,
+        "yds": 5895
       },
       {
         "name": "Gold",
-        "rating": 65.2,
-        "slope": 118,
-        "yds": 5522
+        "rating": 63.2,
+        "slope": 113,
+        "yds": 5049
       },
       {
-        "name": "Red",
-        "rating": 68.9,
-        "slope": 124,
-        "yds": 5522
+        "name": "Gold (W)",
+        "rating": 68.2,
+        "slope": 121,
+        "yds": 5049
       }
     ],
     "pars": [
-      4,
-      5,
-      4,
-      3,
-      4,
-      4,
-      3,
       5,
       4,
       4,
@@ -3304,30 +3539,37 @@
       5,
       4,
       4,
+      3,
+      4,
+      4,
+      3,
+      4,
       5,
       3,
+      4,
+      5,
       4,
       4
     ],
     "hdcps": [
-      9,
-      1,
-      7,
-      15,
-      3,
-      5,
-      17,
-      11,
-      13,
-      4,
       16,
-      2,
-      8,
       6,
+      4,
       10,
+      8,
+      14,
+      2,
       18,
       12,
-      14
+      15,
+      13,
+      7,
+      3,
+      17,
+      9,
+      1,
+      11,
+      5
     ]
   },
   {
@@ -3337,68 +3579,68 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 71.7,
-        "slope": 136,
-        "yds": 6868
+        "rating": 73.7,
+        "slope": 143,
+        "yds": 7264
       },
       {
         "name": "Blue",
-        "rating": 69.5,
-        "slope": 130,
-        "yds": 6388
+        "rating": 71.3,
+        "slope": 137,
+        "yds": 6566
       },
       {
         "name": "White",
-        "rating": 67.2,
-        "slope": 123,
-        "yds": 5928
+        "rating": 68.7,
+        "slope": 126,
+        "yds": 6039
       },
       {
-        "name": "Gold",
-        "rating": 64.5,
-        "slope": 115,
-        "yds": 5368
+        "name": "Red",
+        "rating": 65.1,
+        "slope": 112,
+        "yds": 5266
       }
     ],
     "pars": [
       4,
+      5,
       4,
       3,
       5,
       4,
       4,
+      4,
+      3,
+      4,
       5,
       3,
       4,
       4,
-      3,
       5,
       4,
-      4,
       3,
-      5,
-      4,
       4
     ],
     "hdcps": [
-      9,
-      3,
-      15,
-      1,
       7,
       5,
+      1,
       11,
-      17,
+      3,
+      9,
       13,
+      17,
+      15,
       4,
-      16,
-      2,
-      8,
       6,
+      14,
+      16,
       18,
       10,
+      8,
       12,
-      14
+      2
     ]
   },
   {
@@ -3407,44 +3649,56 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Black",
+        "rating": 72.7,
+        "slope": 135,
+        "yds": 7128
+      },
+      {
         "name": "Blue",
-        "rating": 70.5,
+        "rating": 70.4,
         "slope": 131,
-        "yds": 6549
+        "yds": 6562
       },
       {
         "name": "White",
-        "rating": 68,
-        "slope": 124,
-        "yds": 6069
-      },
-      {
-        "name": "Gold",
-        "rating": 65.2,
-        "slope": 116,
-        "yds": 5509
+        "rating": 67.9,
+        "slope": 127,
+        "yds": 6059
       },
       {
         "name": "Red",
-        "rating": 69,
-        "slope": 122,
-        "yds": 5509
+        "rating": 65.7,
+        "slope": 112,
+        "yds": 5501
+      },
+      {
+        "name": "Red (W)",
+        "rating": 70.3,
+        "slope": 134,
+        "yds": 5501
+      },
+      {
+        "name": "Gold (W)",
+        "rating": 66.1,
+        "slope": 118,
+        "yds": 4690
       }
     ],
     "pars": [
-      4,
-      5,
-      4,
-      3,
-      4,
-      4,
-      3,
       5,
       4,
       4,
       3,
       5,
       4,
+      4,
+      3,
+      4,
+      4,
+      3,
+      5,
+      3,
       4,
       5,
       3,
@@ -3453,23 +3707,23 @@
     ],
     "hdcps": [
       9,
-      1,
-      7,
-      15,
-      3,
-      5,
       17,
-      11,
+      3,
+      15,
+      7,
+      1,
       13,
-      4,
-      16,
-      2,
-      8,
-      6,
-      10,
+      11,
+      5,
+      14,
       18,
-      12,
-      14
+      2,
+      10,
+      6,
+      8,
+      16,
+      4,
+      12
     ]
   },
   {
@@ -3478,69 +3732,75 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 70.7,
-        "slope": 137,
-        "yds": 6678
-      },
-      {
-        "name": "White",
-        "rating": 68.2,
-        "slope": 129,
-        "yds": 6168
+        "name": "Black",
+        "rating": 73.6,
+        "slope": 138,
+        "yds": 7002
       },
       {
         "name": "Gold",
-        "rating": 65.2,
-        "slope": 120,
-        "yds": 5588
+        "rating": 71.0,
+        "slope": 134,
+        "yds": 6394
       },
       {
-        "name": "Red",
+        "name": "Elk",
+        "rating": 70.0,
+        "slope": 131,
+        "yds": 6143
+      },
+      {
+        "name": "Silver",
         "rating": 69.2,
-        "slope": 126,
-        "yds": 5588
+        "slope": 127,
+        "yds": 5982
+      },
+      {
+        "name": "White (W)",
+        "rating": 72.3,
+        "slope": 137,
+        "yds": 5539
       }
     ],
     "pars": [
       4,
+      3,
+      4,
       5,
       3,
       4,
-      4,
-      4,
-      5,
-      3,
-      4,
-      4,
-      3,
       5,
       4,
       4,
+      4,
+      4,
       3,
+      5,
+      3,
+      4,
       5,
       4,
       4
     ],
     "hdcps": [
-      9,
+      13,
+      17,
+      7,
       1,
       15,
-      7,
+      11,
+      9,
       3,
       5,
-      11,
-      17,
-      13,
-      4,
       16,
       2,
-      8,
-      6,
-      18,
       10,
+      4,
+      18,
+      6,
       12,
-      14
+      14,
+      8
     ]
   },
   {
@@ -3549,63 +3809,87 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Black",
+        "rating": 71.2,
+        "slope": 132,
+        "yds": 6784
+      },
+      {
         "name": "Blue",
-        "rating": 69.5,
-        "slope": 130,
-        "yds": 6418
+        "rating": 68.4,
+        "slope": 124,
+        "yds": 6358
+      },
+      {
+        "name": "Silver",
+        "rating": 67.2,
+        "slope": 117,
+        "yds": 5997
+      },
+      {
+        "name": "Gold",
+        "rating": 65.0,
+        "slope": 109,
+        "yds": 5445
+      },
+      {
+        "name": "Gold (W)",
+        "rating": 70.0,
+        "slope": 132,
+        "yds": 5445
       },
       {
         "name": "White",
-        "rating": 67.2,
-        "slope": 123,
-        "yds": 5948
+        "rating": 61.4,
+        "slope": 99,
+        "yds": 4491
       },
       {
-        "name": "Red",
-        "rating": 68.9,
-        "slope": 121,
-        "yds": 5448
+        "name": "White (W)",
+        "rating": 64.3,
+        "slope": 118,
+        "yds": 4491
       }
     ],
     "pars": [
       4,
       4,
       5,
-      3,
-      4,
       4,
       3,
-      5,
+      4,
       4,
       4,
       3,
       5,
       4,
-      4,
-      5,
       3,
       4,
+      4,
+      3,
+      4,
+      5,
       4
     ],
     "hdcps": [
-      7,
-      3,
-      1,
-      15,
-      9,
-      5,
-      17,
-      11,
-      13,
+      14,
       4,
-      16,
-      2,
-      8,
       6,
-      10,
+      2,
+      16,
       18,
+      8,
+      10,
       12,
-      14
+      13,
+      17,
+      7,
+      1,
+      9,
+      15,
+      11,
+      5,
+      3
     ]
   },
   {
@@ -3615,27 +3899,45 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 72.2,
-        "slope": 141,
-        "yds": 6918
-      },
-      {
-        "name": "Blue",
-        "rating": 69.7,
-        "slope": 134,
-        "yds": 6418
-      },
-      {
-        "name": "White",
-        "rating": 67.2,
-        "slope": 126,
-        "yds": 5918
+        "rating": 72.5,
+        "slope": 142,
+        "yds": 7035
       },
       {
         "name": "Gold",
-        "rating": 64.5,
-        "slope": 117,
-        "yds": 5348
+        "rating": 70.8,
+        "slope": 136,
+        "yds": 6499
+      },
+      {
+        "name": "White",
+        "rating": 68.4,
+        "slope": 129,
+        "yds": 6128
+      },
+      {
+        "name": "Silver",
+        "rating": 65.7,
+        "slope": 116,
+        "yds": 5450
+      },
+      {
+        "name": "Silver (W)",
+        "rating": 71.3,
+        "slope": 141,
+        "yds": 5450
+      },
+      {
+        "name": "Green",
+        "rating": 62.8,
+        "slope": 107,
+        "yds": 4744
+      },
+      {
+        "name": "Green (W)",
+        "rating": 67.4,
+        "slope": 127,
+        "yds": 4744
       }
     ],
     "pars": [
@@ -3645,38 +3947,38 @@
       3,
       4,
       4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
       5,
       3,
       4,
-      4
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      3,
+      4,
+      5
     ],
     "hdcps": [
+      9,
       7,
       3,
-      1,
-      15,
-      9,
-      5,
       17,
-      11,
+      15,
       13,
-      4,
+      5,
+      11,
+      1,
       16,
-      2,
-      8,
-      6,
       10,
-      18,
       12,
-      14
+      14,
+      8,
+      2,
+      18,
+      4,
+      6
     ]
   },
   {
@@ -3685,69 +3987,69 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Black",
-        "rating": 72.5,
-        "slope": 139,
+        "name": "Monument",
+        "rating": 72.7,
+        "slope": 137,
         "yds": 7007
       },
       {
-        "name": "Blue",
-        "rating": 69.9,
+        "name": "Redlands",
+        "rating": 70.4,
         "slope": 132,
-        "yds": 6467
+        "yds": 6486
       },
       {
-        "name": "White",
-        "rating": 67.5,
-        "slope": 125,
-        "yds": 5967
+        "name": "Canyon",
+        "rating": 67.6,
+        "slope": 118,
+        "yds": 5821
       },
       {
-        "name": "Gold",
-        "rating": 64.7,
-        "slope": 117,
-        "yds": 5397
+        "name": "Desert (W)",
+        "rating": 69.2,
+        "slope": 113,
+        "yds": 4790
       }
     ],
     "pars": [
       4,
-      5,
       4,
       3,
       4,
-      4,
-      3,
       5,
       4,
       4,
       3,
-      5,
-      4,
       4,
       5,
+      4,
       3,
+      5,
       4,
+      5,
+      4,
+      3,
       4
     ],
     "hdcps": [
+      5,
+      11,
+      15,
+      17,
+      3,
       9,
       1,
-      7,
-      15,
-      3,
-      5,
-      17,
-      11,
       13,
-      4,
-      16,
-      2,
-      8,
-      6,
+      7,
       10,
+      2,
       18,
+      16,
       12,
-      14
+      6,
+      4,
+      14,
+      8
     ]
   },
   {
@@ -3756,62 +4058,74 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Black",
+        "rating": 70.5,
+        "slope": 127,
+        "yds": 6442
+      },
+      {
         "name": "Blue",
-        "rating": 68.7,
-        "slope": 125,
-        "yds": 6368
+        "rating": 68.2,
+        "slope": 124,
+        "yds": 6235
       },
       {
         "name": "White",
-        "rating": 66.7,
-        "slope": 119,
-        "yds": 5918
+        "rating": 66.2,
+        "slope": 117,
+        "yds": 5850
       },
       {
-        "name": "Red",
-        "rating": 68.7,
-        "slope": 119,
-        "yds": 5418
+        "name": "White (W)",
+        "rating": 71.9,
+        "slope": 135,
+        "yds": 5850
+      },
+      {
+        "name": "Yellow (W)",
+        "rating": 66.0,
+        "slope": 108,
+        "yds": 4967
       }
     ],
     "pars": [
       4,
-      4,
-      3,
-      5,
-      4,
-      4,
       5,
       3,
       4,
       4,
-      3,
       5,
       4,
+      3,
+      4,
+      4,
       4,
       3,
       5,
+      3,
+      4,
+      4,
       4,
       4
     ],
     "hdcps": [
+      11,
+      7,
+      15,
+      5,
       9,
       3,
-      15,
-      1,
-      7,
-      5,
-      11,
-      17,
       13,
-      4,
-      16,
-      2,
+      17,
+      1,
       8,
+      2,
+      16,
       6,
       18,
-      10,
       12,
+      10,
+      4,
       14
     ]
   },
@@ -3822,62 +4136,62 @@
     "tees": [
       {
         "name": "Blue",
-        "rating": 69.5,
-        "slope": 127,
-        "yds": 6418
+        "rating": 69.0,
+        "slope": 125,
+        "yds": 6267
       },
       {
         "name": "White",
-        "rating": 67.2,
-        "slope": 121,
-        "yds": 5948
+        "rating": 66.4,
+        "slope": 118,
+        "yds": 5797
       },
       {
-        "name": "Red",
-        "rating": 68.9,
-        "slope": 120,
-        "yds": 5448
+        "name": "Red (W)",
+        "rating": 69.1,
+        "slope": 126,
+        "yds": 5127
       }
     ],
     "pars": [
       4,
       5,
       4,
-      3,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
       5,
       3,
       4,
+      4,
+      4,
+      3,
+      4,
+      3,
+      4,
+      5,
+      4,
+      3,
+      4,
+      5,
       4
     ],
     "hdcps": [
-      9,
       1,
-      7,
-      15,
-      3,
       5,
+      9,
+      7,
+      13,
+      3,
       17,
       11,
-      13,
-      4,
-      16,
-      2,
-      8,
-      6,
-      18,
-      10,
+      15,
       12,
-      14
+      16,
+      6,
+      4,
+      2,
+      18,
+      14,
+      10,
+      8
     ]
   },
   {
@@ -3886,69 +4200,75 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 70.2,
-        "slope": 130,
-        "yds": 6568
-      },
-      {
-        "name": "White",
-        "rating": 67.7,
-        "slope": 123,
-        "yds": 6068
+        "name": "Black",
+        "rating": 73.7,
+        "slope": 133,
+        "yds": 7210
       },
       {
         "name": "Gold",
-        "rating": 64.9,
-        "slope": 115,
-        "yds": 5498
+        "rating": 70.9,
+        "slope": 122,
+        "yds": 6623
       },
       {
-        "name": "Red",
-        "rating": 68.7,
-        "slope": 121,
-        "yds": 5498
+        "name": "Silver",
+        "rating": 67.9,
+        "slope": 117,
+        "yds": 6058
+      },
+      {
+        "name": "Bronze",
+        "rating": 64.8,
+        "slope": 104,
+        "yds": 5321
+      },
+      {
+        "name": "Bronze (W)",
+        "rating": 69.6,
+        "slope": 126,
+        "yds": 5321
       }
     ],
     "pars": [
       4,
       4,
       3,
-      5,
       4,
+      5,
       4,
       5,
       3,
       4,
       4,
-      3,
       5,
       4,
+      3,
+      4,
       4,
       3,
       5,
-      4,
       4
     ],
     "hdcps": [
-      9,
-      3,
-      15,
-      1,
-      7,
       5,
       11,
-      17,
+      15,
       13,
-      4,
-      16,
-      2,
+      7,
+      3,
+      1,
+      17,
+      9,
+      14,
       8,
-      6,
-      18,
       10,
+      18,
       12,
-      14
+      2,
+      16,
+      4,
+      6
     ]
   },
   {
@@ -3958,27 +4278,45 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 72.7,
-        "slope": 137,
-        "yds": 7141
-      },
-      {
-        "name": "Blue",
-        "rating": 70.2,
-        "slope": 130,
-        "yds": 6591
-      },
-      {
-        "name": "White",
-        "rating": 67.7,
-        "slope": 123,
-        "yds": 6091
+        "rating": 74.7,
+        "slope": 139,
+        "yds": 7411
       },
       {
         "name": "Gold",
-        "rating": 64.9,
-        "slope": 115,
-        "yds": 5521
+        "rating": 72.6,
+        "slope": 130,
+        "yds": 7016
+      },
+      {
+        "name": "Blue",
+        "rating": 70.6,
+        "slope": 121,
+        "yds": 6499
+      },
+      {
+        "name": "White",
+        "rating": 68.2,
+        "slope": 118,
+        "yds": 6113
+      },
+      {
+        "name": "Silver",
+        "rating": 65.8,
+        "slope": 107,
+        "yds": 5522
+      },
+      {
+        "name": "Red",
+        "rating": 64.4,
+        "slope": 104,
+        "yds": 5227
+      },
+      {
+        "name": "Red (W)",
+        "rating": 69.1,
+        "slope": 122,
+        "yds": 5227
       }
     ],
     "pars": [
@@ -3987,37 +4325,37 @@
       4,
       3,
       4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
       5,
       3,
       4,
-      4
+      4,
+      4,
+      5,
+      4,
+      3,
+      4,
+      4,
+      4,
+      3,
+      5
     ],
     "hdcps": [
-      9,
-      1,
-      7,
-      15,
-      3,
-      5,
-      17,
       11,
       13,
-      4,
-      16,
+      17,
+      5,
+      3,
+      9,
+      15,
+      7,
+      1,
+      18,
+      6,
       2,
       8,
-      6,
+      16,
       10,
-      18,
+      4,
       12,
       14
     ]
@@ -4029,68 +4367,80 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 72.2,
+        "rating": 72.6,
         "slope": 138,
-        "yds": 6948
+        "yds": 6942
       },
       {
         "name": "Blue",
-        "rating": 69.7,
-        "slope": 131,
-        "yds": 6468
-      },
-      {
-        "name": "White",
-        "rating": 67.2,
-        "slope": 124,
-        "yds": 5988
+        "rating": 70.5,
+        "slope": 132,
+        "yds": 6466
       },
       {
         "name": "Gold",
-        "rating": 64.5,
-        "slope": 116,
-        "yds": 5418
+        "rating": 69.2,
+        "slope": 128,
+        "yds": 6185
+      },
+      {
+        "name": "White",
+        "rating": 66.0,
+        "slope": 119,
+        "yds": 5656
+      },
+      {
+        "name": "Green",
+        "rating": 63.1,
+        "slope": 108,
+        "yds": 4930
+      },
+      {
+        "name": "Green (W)",
+        "rating": 68.0,
+        "slope": 121,
+        "yds": 4930
       }
     ],
     "pars": [
       4,
+      5,
+      3,
+      4,
       4,
       5,
       3,
       4,
       4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      5,
-      4,
       4,
       5,
       3,
+      4,
+      5,
+      3,
+      4,
       4,
       4
     ],
     "hdcps": [
+      13,
       7,
-      3,
-      1,
       15,
       9,
       5,
+      1,
       17,
       11,
-      13,
-      4,
+      3,
       16,
-      2,
-      8,
-      6,
       10,
+      8,
+      2,
+      14,
       18,
       12,
-      14
+      4,
+      6
     ]
   },
   {
@@ -4100,45 +4450,41 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 72.5,
-        "slope": 140,
-        "yds": 6942
+        "rating": 73.7,
+        "slope": 147,
+        "yds": 7044
       },
       {
         "name": "Blue",
-        "rating": 70.2,
-        "slope": 133,
-        "yds": 6472
+        "rating": 70.9,
+        "slope": 136,
+        "yds": 6458
       },
       {
         "name": "White",
-        "rating": 67.7,
-        "slope": 126,
-        "yds": 5992
-      },
-      {
-        "name": "Gold",
-        "rating": 64.9,
-        "slope": 118,
-        "yds": 5432
+        "rating": 67.8,
+        "slope": 122,
+        "yds": 5819
       },
       {
         "name": "Red",
-        "rating": 69.2,
-        "slope": 125,
-        "yds": 5432
+        "rating": 62.6,
+        "slope": 110,
+        "yds": 4828
+      },
+      {
+        "name": "Red (W)",
+        "rating": 67.0,
+        "slope": 126,
+        "yds": 4828
       }
     ],
     "pars": [
       4,
-      5,
-      4,
       3,
       4,
       4,
-      3,
       5,
-      4,
       4,
       3,
       5,
@@ -4147,27 +4493,31 @@
       5,
       3,
       4,
+      4,
+      5,
+      4,
+      3,
       4
     ],
     "hdcps": [
       9,
-      1,
-      7,
-      15,
-      3,
-      5,
-      17,
-      11,
       13,
-      4,
+      3,
+      11,
+      5,
+      1,
+      17,
+      15,
+      7,
       16,
-      2,
-      8,
       6,
-      10,
-      18,
       12,
-      14
+      10,
+      8,
+      18,
+      2,
+      14,
+      4
     ]
   },
   {
@@ -4177,37 +4527,44 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 71.2,
-        "slope": 135,
-        "yds": 6773
-      },
-      {
-        "name": "Blue",
-        "rating": 69.2,
-        "slope": 129,
-        "yds": 6323
-      },
-      {
-        "name": "White",
-        "rating": 66.7,
-        "slope": 122,
-        "yds": 5853
+        "rating": 71.8,
+        "slope": 137,
+        "yds": 7015
       },
       {
         "name": "Gold",
-        "rating": 64.2,
-        "slope": 114,
-        "yds": 5293
+        "rating": 69.1,
+        "slope": 129,
+        "yds": 6332
+      },
+      {
+        "name": "Blue",
+        "rating": 66.9,
+        "slope": 121,
+        "yds": 5923
+      },
+      {
+        "name": "White",
+        "rating": 64.9,
+        "slope": 107,
+        "yds": 5356
+      },
+      {
+        "name": "White (W)",
+        "rating": 69.3,
+        "slope": 133,
+        "yds": 5356
+      },
+      {
+        "name": "Red (W)",
+        "rating": 65.0,
+        "slope": 116,
+        "yds": 4636
       }
     ],
     "pars": [
-      4,
-      4,
-      3,
       5,
       4,
-      4,
-      5,
       3,
       4,
       4,
@@ -4215,30 +4572,35 @@
       5,
       4,
       4,
-      3,
-      5,
       4,
-      4
+      3,
+      4,
+      5,
+      3,
+      4,
+      5,
+      3,
+      5
     ],
     "hdcps": [
+      17,
+      11,
+      5,
+      1,
+      15,
       9,
       3,
-      15,
-      1,
       7,
-      5,
-      11,
-      17,
       13,
       4,
-      16,
-      2,
-      8,
-      6,
-      18,
+      14,
       10,
       12,
-      14
+      8,
+      2,
+      6,
+      16,
+      18
     ]
   },
   {
@@ -4247,69 +4609,81 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Professional",
+        "rating": 74.6,
+        "slope": 145,
+        "yds": 7328
+      },
+      {
         "name": "Black",
-        "rating": 71.7,
-        "slope": 136,
-        "yds": 6867
+        "rating": 72.6,
+        "slope": 141,
+        "yds": 6919
       },
       {
         "name": "Blue",
-        "rating": 69.5,
-        "slope": 130,
-        "yds": 6387
+        "rating": 70.2,
+        "slope": 133,
+        "yds": 6420
       },
       {
         "name": "White",
-        "rating": 67.2,
-        "slope": 123,
-        "yds": 5927
+        "rating": 68.4,
+        "slope": 121,
+        "yds": 5958
       },
       {
-        "name": "Gold",
-        "rating": 64.5,
-        "slope": 115,
-        "yds": 5347
+        "name": "White (W)",
+        "rating": 74.1,
+        "slope": 141,
+        "yds": 5958
+      },
+      {
+        "name": "Green (W)",
+        "rating": 69.3,
+        "slope": 131,
+        "yds": 5177
       }
     ],
     "pars": [
-      4,
-      5,
-      3,
-      4,
-      4,
       5,
       4,
-      3,
       4,
       4,
       3,
       5,
       4,
+      3,
+      4,
+      4,
+      5,
+      4,
+      4,
+      3,
       4,
       3,
       5,
-      4,
       4
     ],
     "hdcps": [
-      9,
-      1,
+      13,
       15,
-      7,
       3,
-      5,
       11,
       17,
-      13,
-      4,
-      16,
+      7,
+      5,
+      9,
+      1,
       2,
-      8,
+      4,
+      12,
       6,
+      16,
       18,
       10,
-      12,
-      14
+      14,
+      8
     ]
   },
   {
@@ -4318,28 +4692,40 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Black",
-        "rating": 72.2,
-        "slope": 138,
-        "yds": 6918
+        "name": "Tee 1",
+        "rating": 74.7,
+        "slope": 133,
+        "yds": 7563
       },
       {
-        "name": "Blue",
-        "rating": 69.7,
-        "slope": 131,
-        "yds": 6448
+        "name": "Tee 2",
+        "rating": 71.2,
+        "slope": 129,
+        "yds": 6968
       },
       {
-        "name": "White",
-        "rating": 67.2,
-        "slope": 124,
-        "yds": 5958
+        "name": "Tee 3",
+        "rating": 69.5,
+        "slope": 122,
+        "yds": 6528
       },
       {
-        "name": "Gold",
-        "rating": 64.7,
-        "slope": 116,
-        "yds": 5398
+        "name": "Tee 4",
+        "rating": 67.1,
+        "slope": 115,
+        "yds": 5975
+      },
+      {
+        "name": "Tee 4 (W)",
+        "rating": 73.9,
+        "slope": 137,
+        "yds": 5975
+      },
+      {
+        "name": "Tee 5 (W)",
+        "rating": 69.4,
+        "slope": 129,
+        "yds": 5227
       }
     ],
     "pars": [
@@ -4348,39 +4734,39 @@
       5,
       3,
       4,
-      4,
-      3,
       5,
-      4,
-      4,
       3,
-      5,
+      4,
+      4,
+      4,
       4,
       4,
       5,
       3,
       4,
-      4
+      4,
+      3,
+      5
     ],
     "hdcps": [
-      7,
-      3,
-      1,
-      15,
-      9,
-      5,
-      17,
       11,
+      7,
+      1,
+      5,
+      3,
+      9,
+      17,
       13,
-      4,
+      15,
+      12,
       16,
-      2,
       8,
+      2,
+      18,
       6,
       10,
-      18,
-      12,
-      14
+      14,
+      4
     ]
   },
   {
@@ -4389,63 +4775,87 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Black",
+        "rating": 72.0,
+        "slope": 128,
+        "yds": 6967
+      },
+      {
         "name": "Blue",
-        "rating": 68.7,
-        "slope": 123,
-        "yds": 6308
+        "rating": 70.0,
+        "slope": 124,
+        "yds": 6422
       },
       {
         "name": "White",
-        "rating": 66.7,
-        "slope": 117,
-        "yds": 5858
+        "rating": 67.8,
+        "slope": 120,
+        "yds": 6010
       },
       {
-        "name": "Red",
-        "rating": 68.9,
-        "slope": 118,
-        "yds": 5388
+        "name": "Gold",
+        "rating": 64.2,
+        "slope": 106,
+        "yds": 5276
+      },
+      {
+        "name": "Gold (W)",
+        "rating": 69.2,
+        "slope": 125,
+        "yds": 5276
+      },
+      {
+        "name": "Green",
+        "rating": 61.8,
+        "slope": 102,
+        "yds": 4731
+      },
+      {
+        "name": "Green (W)",
+        "rating": 66.2,
+        "slope": 119,
+        "yds": 4731
       }
     ],
     "pars": [
       4,
       4,
-      3,
-      5,
-      4,
-      4,
-      5,
-      3,
-      4,
       4,
       3,
+      4,
+      4,
       5,
+      3,
       4,
       4,
       3,
+      4,
+      4,
       5,
+      3,
+      4,
       4,
       4
     ],
     "hdcps": [
+      11,
       9,
+      1,
+      17,
       3,
       15,
-      1,
-      7,
       5,
-      11,
-      17,
       13,
-      4,
+      7,
       16,
-      2,
-      8,
-      6,
-      18,
-      10,
       12,
-      14
+      8,
+      14,
+      4,
+      18,
+      2,
+      6,
+      10
     ]
   },
   {
@@ -4454,44 +4864,62 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 69.2,
+        "name": "TNT",
+        "rating": 72.7,
+        "slope": 137,
+        "yds": 7017
+      },
+      {
+        "name": "Pick & Shovel",
+        "rating": 70.4,
+        "slope": 130,
+        "yds": 6598
+      },
+      {
+        "name": "Fossil",
+        "rating": 68.3,
+        "slope": 120,
+        "yds": 5944
+      },
+      {
+        "name": "Coal Car",
+        "rating": 67.6,
+        "slope": 116,
+        "yds": 5756
+      },
+      {
+        "name": "Graphite (W)",
+        "rating": 68.8,
         "slope": 125,
-        "yds": 6368
+        "yds": 5084
       },
       {
-        "name": "White",
-        "rating": 66.9,
-        "slope": 119,
-        "yds": 5908
+        "name": "Lantern",
+        "rating": 62.9,
+        "slope": 118,
+        "yds": 4825
       },
       {
-        "name": "Gold",
-        "rating": 64.5,
-        "slope": 111,
-        "yds": 5348
-      },
-      {
-        "name": "Red",
-        "rating": 68.2,
-        "slope": 117,
-        "yds": 5348
+        "name": "Lantern (W)",
+        "rating": 67.6,
+        "slope": 122,
+        "yds": 4825
       }
     ],
     "pars": [
       4,
+      4,
+      4,
       5,
-      4,
       3,
-      4,
-      4,
-      3,
-      5,
-      4,
       4,
       3,
       5,
       4,
+      5,
+      4,
+      4,
+      3,
       4,
       5,
       3,
@@ -4499,24 +4927,24 @@
       4
     ],
     "hdcps": [
+      10,
+      14,
+      12,
+      6,
+      18,
+      2,
+      16,
+      4,
+      8,
       9,
-      1,
+      3,
       7,
       15,
-      3,
+      1,
       5,
       17,
       11,
-      13,
-      4,
-      16,
-      2,
-      8,
-      6,
-      10,
-      18,
-      12,
-      14
+      13
     ]
   },
   {
@@ -4525,69 +4953,81 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Championship",
+        "rating": 75.3,
+        "slope": 143,
+        "yds": 7579
+      },
+      {
         "name": "Black",
-        "rating": 73.2,
+        "rating": 73.5,
         "slope": 141,
-        "yds": 7172
-      },
-      {
-        "name": "Blue",
-        "rating": 70.7,
-        "slope": 134,
-        "yds": 6672
-      },
-      {
-        "name": "White",
-        "rating": 68.2,
-        "slope": 127,
-        "yds": 6172
+        "yds": 7228
       },
       {
         "name": "Gold",
-        "rating": 65.2,
+        "rating": 71.5,
+        "slope": 130,
+        "yds": 6779
+      },
+      {
+        "name": "Silver",
+        "rating": 68.3,
         "slope": 119,
-        "yds": 5592
+        "yds": 6087
+      },
+      {
+        "name": "Copper (W)",
+        "rating": 70.8,
+        "slope": 125,
+        "yds": 5420
+      },
+      {
+        "name": "Jade (W)",
+        "rating": 66.6,
+        "slope": 113,
+        "yds": 4717
       }
     ],
     "pars": [
       4,
       5,
       4,
-      3,
-      4,
       4,
       3,
+      4,
       5,
       4,
-      4,
       3,
+      4,
+      4,
       5,
       4,
-      4,
+      3,
       5,
       3,
       4,
       4
     ],
     "hdcps": [
-      9,
-      1,
-      7,
-      15,
-      3,
-      5,
-      17,
-      11,
       13,
-      4,
-      16,
+      5,
+      3,
+      15,
+      7,
+      1,
+      9,
+      11,
+      17,
+      12,
       2,
       8,
-      6,
+      14,
       10,
+      4,
+      16,
       18,
-      12,
-      14
+      6
     ]
   },
   {
@@ -4597,68 +5037,80 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 72.7,
-        "slope": 140,
-        "yds": 7068
-      },
-      {
-        "name": "Blue",
-        "rating": 70.2,
-        "slope": 133,
-        "yds": 6568
-      },
-      {
-        "name": "White",
-        "rating": 67.7,
-        "slope": 126,
-        "yds": 6068
+        "rating": 72.2,
+        "slope": 137,
+        "yds": 6955
       },
       {
         "name": "Gold",
-        "rating": 64.9,
-        "slope": 118,
-        "yds": 5498
+        "rating": 70.2,
+        "slope": 130,
+        "yds": 6552
+      },
+      {
+        "name": "Blue",
+        "rating": 68.6,
+        "slope": 124,
+        "yds": 6094
+      },
+      {
+        "name": "White",
+        "rating": 66.4,
+        "slope": 119,
+        "yds": 5676
+      },
+      {
+        "name": "Red",
+        "rating": 64.1,
+        "slope": 110,
+        "yds": 5200
+      },
+      {
+        "name": "Red (W)",
+        "rating": 69.0,
+        "slope": 126,
+        "yds": 5200
       }
     ],
     "pars": [
       4,
       4,
-      5,
       3,
       4,
       4,
-      3,
       5,
-      4,
       4,
       3,
       5,
       4,
+      3,
+      4,
       4,
       5,
       3,
       4,
-      4
+      4,
+      5
     ],
     "hdcps": [
-      7,
-      3,
-      1,
-      15,
       9,
+      3,
+      7,
+      11,
       5,
       17,
-      11,
+      1,
       13,
-      4,
-      16,
-      2,
+      15,
       8,
-      6,
+      14,
+      2,
+      16,
+      4,
       10,
-      18,
       12,
-      14
+      6,
+      18
     ]
   },
   {
@@ -4667,69 +5119,81 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Black",
+        "rating": 71.7,
+        "slope": 138,
+        "yds": 6798
+      },
+      {
         "name": "Blue",
-        "rating": 70.2,
-        "slope": 131,
-        "yds": 6548
+        "rating": 70.0,
+        "slope": 132,
+        "yds": 6379
       },
       {
         "name": "White",
-        "rating": 67.7,
-        "slope": 124,
-        "yds": 6068
+        "rating": 67.2,
+        "slope": 121,
+        "yds": 5841
       },
       {
-        "name": "Gold",
-        "rating": 65,
-        "slope": 116,
-        "yds": 5508
+        "name": "Silver",
+        "rating": 63.6,
+        "slope": 106,
+        "yds": 5061
       },
       {
-        "name": "Red",
-        "rating": 68.9,
-        "slope": 122,
-        "yds": 5508
+        "name": "Silver (W)",
+        "rating": 69.1,
+        "slope": 125,
+        "yds": 5061
+      },
+      {
+        "name": "Gold (W)",
+        "rating": 65.1,
+        "slope": 118,
+        "yds": 4384
       }
     ],
     "pars": [
       4,
+      4,
+      4,
       5,
+      4,
+      3,
+      4,
+      3,
+      4,
+      5,
+      4,
       4,
       3,
       4,
       4,
       3,
       5,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      5,
-      3,
-      4,
       4
     ],
     "hdcps": [
-      9,
-      1,
       7,
-      15,
-      3,
       5,
-      17,
-      11,
       13,
+      3,
+      1,
+      17,
+      9,
+      15,
+      11,
       4,
-      16,
-      2,
-      8,
-      6,
-      10,
-      18,
       12,
-      14
+      14,
+      16,
+      6,
+      8,
+      18,
+      2,
+      10
     ]
   },
   {
@@ -4738,69 +5202,81 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Black",
+        "rating": 72.8,
+        "slope": 135,
+        "yds": 7020
+      },
+      {
         "name": "Blue",
-        "rating": 69.7,
-        "slope": 129,
-        "yds": 6428
+        "rating": 70.8,
+        "slope": 130,
+        "yds": 6579
       },
       {
         "name": "White",
-        "rating": 67.2,
+        "rating": 68.2,
         "slope": 122,
-        "yds": 5948
+        "yds": 6041
       },
       {
-        "name": "Gold",
-        "rating": 64.5,
-        "slope": 114,
-        "yds": 5388
+        "name": "Silver",
+        "rating": 64.8,
+        "slope": 112,
+        "yds": 5367
       },
       {
-        "name": "Red",
-        "rating": 68.5,
-        "slope": 120,
-        "yds": 5388
+        "name": "Silver (W)",
+        "rating": 70.4,
+        "slope": 125,
+        "yds": 5367
+      },
+      {
+        "name": "Gold (W)",
+        "rating": 62.1,
+        "slope": 121,
+        "yds": 4726
       }
     ],
     "pars": [
       4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      5,
       3,
       4,
-      4,
-      3,
       5,
       4,
-      4,
-      3,
       5,
       4,
+      3,
+      4,
+      4,
+      4,
+      4,
+      5,
+      4,
+      3,
+      4,
+      3,
       4
     ],
     "hdcps": [
       7,
-      3,
       15,
-      1,
       9,
+      3,
       5,
-      11,
-      17,
+      1,
       13,
-      4,
-      16,
-      2,
+      17,
+      11,
       8,
       6,
+      14,
+      4,
+      2,
       18,
       10,
-      12,
-      14
+      16,
+      12
     ]
   },
   {
@@ -4809,63 +5285,75 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 68.5,
-        "slope": 121,
-        "yds": 6280
-      },
-      {
-        "name": "White",
-        "rating": 66.5,
+        "name": "Black",
+        "rating": 63.3,
         "slope": 115,
-        "yds": 5830
+        "yds": 5048
       },
       {
-        "name": "Red",
-        "rating": 68.7,
-        "slope": 116,
-        "yds": 5350
+        "name": "Blue",
+        "rating": 61.9,
+        "slope": 110,
+        "yds": 4735
+      },
+      {
+        "name": "Silver",
+        "rating": 61.3,
+        "slope": 103,
+        "yds": 4378
+      },
+      {
+        "name": "Silver (W)",
+        "rating": 63.9,
+        "slope": 121,
+        "yds": 4378
+      },
+      {
+        "name": "Gold (W)",
+        "rating": 61.3,
+        "slope": 106,
+        "yds": 3895
       }
     ],
     "pars": [
       4,
-      4,
       3,
-      5,
-      4,
-      4,
-      5,
       3,
       4,
       4,
       3,
-      5,
-      4,
       4,
       3,
       4,
+      4,
       5,
-      4
+      4,
+      3,
+      4,
+      3,
+      4,
+      3,
+      3
     ],
     "hdcps": [
       7,
-      3,
-      15,
-      1,
-      9,
-      5,
-      11,
-      17,
       13,
-      4,
-      16,
-      2,
-      8,
-      10,
-      18,
+      17,
+      5,
+      1,
+      11,
+      9,
+      15,
+      3,
       6,
+      2,
+      10,
       12,
-      14
+      4,
+      18,
+      8,
+      14,
+      16
     ]
   },
   {
@@ -4874,69 +5362,75 @@
     "state": "CO",
     "tees": [
       {
-        "name": "Blue",
-        "rating": 70,
-        "slope": 130,
-        "yds": 6518
+        "name": "Championship",
+        "rating": 71.9,
+        "slope": 135,
+        "yds": 6800
       },
       {
-        "name": "White",
-        "rating": 67.5,
-        "slope": 123,
-        "yds": 6038
+        "name": "Middle",
+        "rating": 69.2,
+        "slope": 128,
+        "yds": 6229
       },
       {
-        "name": "Gold",
-        "rating": 64.7,
-        "slope": 115,
-        "yds": 5478
+        "name": "Forward",
+        "rating": 65.6,
+        "slope": 117,
+        "yds": 5519
       },
       {
-        "name": "Red",
-        "rating": 68.7,
-        "slope": 121,
-        "yds": 5478
+        "name": "Forward (W)",
+        "rating": 72.2,
+        "slope": 132,
+        "yds": 5519
+      },
+      {
+        "name": "Other (W)",
+        "rating": 69.5,
+        "slope": 124,
+        "yds": 5077
       }
     ],
     "pars": [
       4,
-      5,
       4,
       3,
-      4,
-      4,
-      3,
-      5,
-      4,
-      4,
-      3,
-      5,
-      4,
       4,
       5,
       3,
       4,
-      4
+      4,
+      5,
+      4,
+      3,
+      5,
+      4,
+      5,
+      4,
+      4,
+      4,
+      3
     ],
     "hdcps": [
       9,
       1,
-      7,
-      15,
-      3,
-      5,
-      17,
       11,
+      7,
+      3,
+      17,
       13,
-      4,
-      16,
-      2,
-      8,
-      6,
-      10,
+      15,
+      5,
+      14,
       18,
+      2,
+      6,
+      4,
+      8,
       12,
-      14
+      10,
+      16
     ]
   },
   {
@@ -4946,68 +5440,92 @@
     "tees": [
       {
         "name": "Black",
-        "rating": 73.5,
-        "slope": 144,
-        "yds": 7118
+        "rating": 73.1,
+        "slope": 143,
+        "yds": 7259
       },
       {
-        "name": "Blue",
-        "rating": 71,
-        "slope": 137,
-        "yds": 6618
-      },
-      {
-        "name": "White",
-        "rating": 68.5,
-        "slope": 130,
-        "yds": 6118
+        "name": "Ram",
+        "rating": 71.0,
+        "slope": 135,
+        "yds": 6813
       },
       {
         "name": "Gold",
-        "rating": 65.5,
-        "slope": 121,
-        "yds": 5548
+        "rating": 69.7,
+        "slope": 127,
+        "yds": 6421
+      },
+      {
+        "name": "Buffalo",
+        "rating": 68.2,
+        "slope": 119,
+        "yds": 5986
+      },
+      {
+        "name": "White",
+        "rating": 66.7,
+        "slope": 112,
+        "yds": 5630
+      },
+      {
+        "name": "Falcon",
+        "rating": 64.6,
+        "slope": 108,
+        "yds": 5158
+      },
+      {
+        "name": "Red",
+        "rating": 62.4,
+        "slope": 107,
+        "yds": 4748
+      },
+      {
+        "name": "Red (W)",
+        "rating": 67.5,
+        "slope": 117,
+        "yds": 4748
       }
     ],
     "pars": [
-      4,
-      5,
-      3,
-      4,
-      4,
       5,
       4,
       3,
       4,
       4,
+      4,
+      5,
+      3,
+      4,
+      4,
+      4,
+      5,
+      3,
+      4,
       3,
       5,
-      4,
-      4,
       3,
-      5,
-      4,
-      4
+      5
     ],
     "hdcps": [
       9,
-      1,
-      15,
-      7,
-      3,
-      5,
-      11,
-      17,
       13,
-      4,
-      16,
-      2,
-      8,
-      6,
+      11,
+      1,
+      17,
+      5,
+      7,
+      15,
+      3,
       18,
-      10,
+      4,
+      2,
+      16,
+      14,
       12,
-      14
+      6,
+      10,
+      8
     ]
   },
   {
@@ -5016,37 +5534,57 @@
     "state": "CO",
     "tees": [
       {
+        "name": "Gold",
+        "rating": 74.8,
+        "slope": 138,
+        "yds": 7435
+      },
+      {
         "name": "Black",
-        "rating": 72,
-        "slope": 136,
-        "yds": 6898
+        "rating": 72.5,
+        "slope": 133,
+        "yds": 6950
       },
       {
         "name": "Blue",
-        "rating": 69.7,
-        "slope": 130,
-        "yds": 6418
+        "rating": 70.9,
+        "slope": 126,
+        "yds": 6589
       },
       {
         "name": "White",
-        "rating": 67.2,
-        "slope": 123,
-        "yds": 5938
+        "rating": 68.0,
+        "slope": 122,
+        "yds": 6032
       },
       {
-        "name": "Gold",
-        "rating": 64.5,
-        "slope": 115,
-        "yds": 5378
+        "name": "Silver",
+        "rating": 64.1,
+        "slope": 110,
+        "yds": 5305
+      },
+      {
+        "name": "Silver (W)",
+        "rating": 69.3,
+        "slope": 130,
+        "yds": 5305
+      },
+      {
+        "name": "Red",
+        "rating": 61.2,
+        "slope": 103,
+        "yds": 4520
+      },
+      {
+        "name": "Red (W)",
+        "rating": 65.0,
+        "slope": 118,
+        "yds": 4520
       }
     ],
     "pars": [
       4,
       4,
-      5,
-      3,
-      4,
-      4,
       3,
       5,
       4,
@@ -5055,30 +5593,34 @@
       5,
       4,
       4,
-      5,
       3,
       4,
-      4
+      4,
+      5,
+      4,
+      4,
+      3,
+      5
     ],
     "hdcps": [
-      7,
-      3,
-      1,
-      15,
-      9,
-      5,
-      17,
-      11,
-      13,
       4,
+      8,
+      14,
       16,
       2,
-      8,
-      6,
       10,
       18,
       12,
-      14
+      6,
+      1,
+      11,
+      13,
+      17,
+      7,
+      3,
+      15,
+      9,
+      5
     ]
   },
   {
@@ -5111,7 +5653,7 @@
         "yds": 5473
       },
       {
-        "name": "Red",
+        "name": "Red (W)",
         "rating": 68.1,
         "slope": 117,
         "yds": 5093
