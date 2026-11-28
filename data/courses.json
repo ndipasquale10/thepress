@@ -5082,6 +5082,83 @@
     ]
   },
   {
+    "name": "Spring Valley Golf Club",
+    "city": "Elizabeth",
+    "state": "CO",
+    "tees": [
+      {
+        "name": "Black",
+        "rating": 72.1,
+        "slope": 135,
+        "yds": 7180
+      },
+      {
+        "name": "Blue",
+        "rating": 69.7,
+        "slope": 127,
+        "yds": 6512
+      },
+      {
+        "name": "White",
+        "rating": 68.0,
+        "slope": 121,
+        "yds": 6163
+      },
+      {
+        "name": "Silver",
+        "rating": 65.2,
+        "slope": 107,
+        "yds": 5473
+      },
+      {
+        "name": "Red",
+        "rating": 68.1,
+        "slope": 117,
+        "yds": 5093
+      }
+    ],
+    "pars": [
+      4,
+      3,
+      4,
+      4,
+      5,
+      4,
+      3,
+      4,
+      5,
+      4,
+      4,
+      4,
+      3,
+      4,
+      4,
+      5,
+      3,
+      5
+    ],
+    "hdcps": [
+      12,
+      18,
+      6,
+      16,
+      8,
+      14,
+      10,
+      2,
+      4,
+      1,
+      17,
+      7,
+      15,
+      13,
+      11,
+      5,
+      9,
+      3
+    ]
+  },
+  {
     "name": "Pebble Beach Golf Links",
     "city": "Pebble Beach",
     "state": "CA",
