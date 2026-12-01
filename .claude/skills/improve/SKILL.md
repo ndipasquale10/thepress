@@ -1,6 +1,6 @@
 ---
 name: improve
-description: Run one improvement cycle on The Press as the team lead - pick the top backlog item, have the subagents build, audit, test and review it, then open a pull request for the owner to merge. Use when asked to "improve the app", "run a cycle", or by the daily scheduled task.
+description: Run one improvement cycle on The Press as the team lead - pick the top backlog item, have the subagents build, audit, test and review it, then open a pull request for the owner to merge. Use when asked to "improve the app", "run a cycle", or by the weekly scheduled task.
 ---
 
 # The Press — improvement cycle (Lead playbook)
@@ -62,10 +62,41 @@ the 3 rounds).
    `index.html` and any tests. Push with `git push -u origin <branch>`.
 3. Open the PR with
    `gh api repos/ndipasquale10/thepress/pulls -f title="[agents] <title>" -f head=<branch> -f base=main -f body=...`.
-   Use the repo's PR template if one exists. The body covers: what changed
-   and why (link the backlog ID), how it was verified (each suite's summary
-   line, auditor/design/code verdicts), screenshots described or attached,
-   risks and how to roll back. End the body with the Claude Code attribution line.
+   The owner reads this to decide whether to merge, so write it for a
+   golfer, not an engineer. Use exactly these sections, in this order:
+
+   ```
+   ## Summary
+   One or two plain sentences: what a player can now do, or what now works
+   better, and why it matters on the course. (Backlog: B-###)
+
+   ## What changes in the app
+   - **Functionality:** each behaviour change as a bullet — before → after.
+     Say "None" if there is none.
+   - **UI:** each visible change as a bullet — which screen, what it looks
+     like now, and what it replaced. Say "None" if there is none.
+   - **Money math:** whether any settlement/scoring result can change, and
+     the money auditor's verdict. Say "Unchanged" if it can't.
+
+   ## Try it
+   Numbered taps to see the change yourself (e.g. Home → Settle → tap the
+   check next to a payment).
+
+   ## Screenshots
+   Before/after of each changed screen, or a description if they couldn't
+   be attached.
+
+   ## How it was checked
+   Each test suite's summary line; QA, design and code review verdicts;
+   tests added. Say plainly if a suite couldn't run.
+
+   ## Risks
+   What could go wrong for existing users (saved rounds, live rounds) and
+   how to roll back.
+   ```
+
+   Keep it short: no file-by-file walkthrough unless asked. End the body
+   with the Claude Code attribution line.
 4. Subscribe to the PR's activity and fix CI failures that appear.
 
 ## Ground rules
