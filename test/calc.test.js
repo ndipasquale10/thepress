@@ -1101,6 +1101,77 @@ console.log('Wolf: uneven teams stay zero-sum on fractional stakes (no money inv
   else { fail++; console.log(`  FAIL - $${label}/point 2v3 sum=${sum} not zero  [${r.join(', ')}]`); }
 });
 
+// --- B-011: equal teams pay every winner exactly the stake, on any stake. The
+// split used to pick its unit from the POT: whole pot -> whole dollars. On a
+// $1.50 2v2 the pot is $3, so the partners got +2/+1 instead of +1.50 each, and
+// which partner got the extra dollar depended on seat order. The unit now comes
+// from the per-player stake: a whole-dollar stake still splits in whole dollars
+// (the 2v3 tests above are unchanged), a fractional stake splits in cents. ---
+console.log('Wolf: equal teams pay each winner exactly the stake on fractional stakes (B-011)');
+function assertWolfExact(expected, msg) {
+  const r = call('calcWolfMoney');
+  const same = Array.isArray(r) && r.length === expected.length && r.every((v, i) => Math.abs(v - expected[i]) < 1e-9);
+  const sum = r.reduce((x, y) => x + y, 0);
+  if (same && Math.abs(sum) < 1e-9) { pass++; console.log(`  ok - ${msg}  [${r.join(', ')}]`); }
+  else { fail++; console.log(`  FAIL - ${msg} (sum ${sum})\n    expected: ${JSON.stringify(expected)}\n    actual:   ${JSON.stringify(r)}`); }
+}
+[[1.5, '1.50'], [2.5, '2.50']].forEach(([val, label]) => {
+  const opts = { wolfVal: val };
+  // Scored: wolf(0)+partner(1) beat the field (2,3), then the field wins.
+  loadState(freshStateLiteral({ players: _P4, gameType: 'wolf', holeCount: 1, handicapMode: 'none', scores: scoresFor([[4], [5], [5], [5]]), wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0 } }, gameOpts: opts }));
+  assertWolfExact([val, val, -val, -val], `$${label} 2v2 scored, wolf pack wins: each partner +$${label}`);
+  loadState(freshStateLiteral({ players: _P4, gameType: 'wolf', holeCount: 1, handicapMode: 'none', scores: scoresFor([[5], [5], [4], [5]]), wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0 } }, gameOpts: opts }));
+  assertWolfExact([-val, -val, val, val], `$${label} 2v2 scored, field wins: each field player +$${label}`);
+  // Seats swapped: wolf(3)+partner(1) vs field(0,2). Same money per player, whatever the seats.
+  loadState(freshStateLiteral({ players: _P4, gameType: 'wolf', holeCount: 1, handicapMode: 'none', scores: scoresFor([[5], [5], [5], [4]]), wolfHoles: { 0: { wolf: 3, partners: [1], hammers: 0 } }, gameOpts: opts }));
+  assertWolfExact([-val, val, -val, val], `$${label} 2v2 scored, other seats: wolf pack +$${label} each`);
+  loadState(freshStateLiteral({ players: _P4, gameType: 'wolf', holeCount: 1, handicapMode: 'none', scores: scoresFor([[4], [5], [5], [5]]), wolfHoles: { 0: { wolf: 3, partners: [1], hammers: 0 } }, gameOpts: opts }));
+  assertWolfExact([val, -val, val, -val], `$${label} 2v2 scored, other seats: field +$${label} each`);
+  // Conceded: the field concedes (wolf pack wins), then the wolf pack concedes.
+  loadState(freshStateLiteral({ players: _P4, gameType: 'wolf', holeCount: 1, scores: {}, wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0, conceded: 'sheep' } }, gameOpts: opts }));
+  assertWolfExact([val, val, -val, -val], `$${label} 2v2 field concedes: each partner +$${label}`);
+  loadState(freshStateLiteral({ players: _P4, gameType: 'wolf', holeCount: 1, scores: {}, wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0, conceded: 'wolf' } }, gameOpts: opts }));
+  assertWolfExact([-val, -val, val, val], `$${label} 2v2 wolf pack concedes: each field player +$${label}`);
+});
+// Bigger equal teams: 8 players 4v4 at $0.75 make a $3 pot, which used to split +1/+1/+1/0.
+loadState(freshStateLiteral({ players: _W8, gameType: 'wolf', holeCount: 1, handicapMode: 'none', scores: scoresFor([[4], [5], [5], [5], [5], [5], [5], [5]]), wolfHoles: { 0: { wolf: 0, partners: [1, 2, 3], hammers: 0 } }, gameOpts: { wolfVal: 0.75 } }));
+assertWolfExact([0.75, 0.75, 0.75, 0.75, -0.75, -0.75, -0.75, -0.75], '$0.75 4v4 scored: each winner +$0.75 (was +1/+1/+1/0)');
+loadState(freshStateLiteral({ players: _W8, gameType: 'wolf', holeCount: 1, scores: {}, wolfHoles: { 0: { wolf: 0, partners: [1, 2, 3], hammers: 0, conceded: 'wolf' } }, gameOpts: { wolfVal: 0.75 } }));
+assertWolfExact([-0.75, -0.75, -0.75, -0.75, 0.75, 0.75, 0.75, 0.75], '$0.75 4v4 wolf pack concedes: each field player +$0.75');
+// A multiplier that lands the stake on whole dollars splits in whole dollars: $1.50 birdie = $3 each.
+loadState(freshStateLiteral({ players: _P4, gameType: 'wolf', holeCount: 1, handicapMode: 'none', scores: scoresFor([[3], [5], [5], [5]]), wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0 } }, gameOpts: { wolfVal: 1.5 } }));
+assertWolfExact([3, 3, -3, -3], '$1.50 2v2 birdie (x2): $3 each way');
+// Fractional uneven teams split in cents, odd cent to the lowest-index winners.
+// 5p 2v3 at $2.50, pair loses: $5 pot over three -> +1.67/+1.67/+1.66 (was +2/+2/+1).
+loadState(freshStateLiteral({ players: _W5, gameType: 'wolf', holeCount: 1, handicapMode: 'none', scores: scoresFor([[5], [5], [4], [5], [5]]), wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0 } }, gameOpts: { wolfVal: 2.5 } }));
+assertWolfExact([-2.5, -2.5, 1.67, 1.67, 1.66], '$2.50 5p 2v3 pair loses: $5 pot splits in cents +1.67/+1.67/+1.66');
+loadState(freshStateLiteral({ players: _W5, gameType: 'wolf', holeCount: 1, scores: {}, wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0, conceded: 'wolf' } }, gameOpts: { wolfVal: 2.5 } }));
+assertWolfExact([-2.5, -2.5, 1.67, 1.67, 1.66], '$2.50 5p 2v3 pair concedes: same cent split');
+// Pair wins at $2.50: $7.50 pot over two -> +3.75 each (unchanged: the pot was already fractional).
+loadState(freshStateLiteral({ players: _W5, gameType: 'wolf', holeCount: 1, handicapMode: 'none', scores: scoresFor([[4], [5], [5], [5], [5]]), wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0 } }, gameOpts: { wolfVal: 2.5 } }));
+assertWolfExact([3.75, 3.75, -2.5, -2.5, -2.5], '$2.50 5p 2v3 pair wins: $7.50 pot -> +3.75 each');
+// Configured fractional smaller-team stake: wolfTeamVal $2.50, pair loses -> $5 pot in cents.
+loadState(freshStateLiteral({ players: _W5, gameType: 'wolf', holeCount: 1, handicapMode: 'none', scores: scoresFor([[5], [5], [4], [5], [5]]), wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0 } }, gameOpts: { wolfVal: 1, wolfTeamVal: 2.5, fieldVal: 2 } }));
+assertWolfExact([-2.5, -2.5, 1.67, 1.67, 1.66], 'wolfTeamVal $2.50 5p 2v3 pair loses: $5 pot splits in cents');
+// Audit (B-011): a fractional stake whose POT is whole used to pay some winners $1 and others $0.
+// 6p 2v4, wolfTeamVal $0.50, pair loses at par: pot 2 x 0.50 = $1.00 over 4 -> +0.25 each (was +1/0/0/0).
+loadState(freshStateLiteral({ players: _W6, gameType: 'wolf', holeCount: 1, handicapMode: 'none', scores: scoresFor([[5], [5], [4], [5], [5], [5]]), wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0 } }, gameOpts: { wolfVal: 2, wolfTeamVal: 0.5, fieldVal: 1 } }));
+assertWolfExact([-0.5, -0.5, 0.25, 0.25, 0.25, 0.25], 'audit: wolfTeamVal $0.50 6p 2v4 pair loses: $1 pot -> +0.25 x4 (was +1/0/0/0)');
+// 8p 2v6 blind pick (2x) at $0.75, pair loses at par: stake 1.50, pot $3.00 over 6 -> +0.50 each (was +1/+1/+1/0/0/0).
+loadState(freshStateLiteral({ players: _W8, gameType: 'wolf', holeCount: 1, handicapMode: 'none', scores: scoresFor([[5], [5], [4], [5], [5], [5], [5], [5]]), wolfHoles: { 0: { wolf: 0, partners: [1], blindPick: true, hammers: 0 } }, gameOpts: { wolfVal: 0.75 } }));
+assertWolfExact([-1.5, -1.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], 'audit: $0.75 8p 2v6 blind pick pair loses: $3 pot -> +0.50 x6 (was +1/+1/+1/0/0/0)');
+// Cent shares through settlement: three $2.50 5p holes, pair (0,1) loses each.
+// Each hole -2.50,-2.50,+1.67,+1.67,+1.66 -> totals -7.50,-7.50,+5.01,+5.01,+4.98 (sum 0).
+// Greedy settle: 0->2 5.01, 1->3 5.01, 0->4 2.49, 1->4 2.49.
+{
+  const lose = { wolf: 0, partners: [1], hammers: 0 };
+  loadState(freshStateLiteral({ players: _W5, gameType: 'wolf', holeCount: 3, handicapMode: 'none', scores: scoresFor([[5, 5, 5], [5, 5, 5], [4, 4, 4], [5, 5, 5], [5, 5, 5]]), wolfHoles: { 0: lose, 1: lose, 2: lose }, gameOpts: { wolfVal: 2.5 } }));
+  const nets = call('roundNetsToCents', Array.from(call('calcWolfMoney')));
+  assertEqual(nets, [-7.5, -7.5, 5.01, 5.01, 4.98], 'audit: $2.50 5p three cent-split holes total to whole cents');
+  assertEqual(call('computeSettlement', nets).map((p) => [p.from, p.to, p.amt]), [[0, 2, 5.01], [1, 3, 5.01], [0, 4, 2.49], [1, 4, 2.49]], 'audit: cent totals settle exactly in minimal payments');
+  assertEqual([call('fmtMoney', 1.66), call('fmtMoney', -2.5), call('fmtMoney', 2)], ['+$1.66', '-$2.50', '+$2'], 'audit: cent shares display as cents');
+}
+
 // --- Uneven teams: the per-player stake for each side is configurable via
 // gameOpts.wolfTeamVal (the smaller/outnumbered team) and gameOpts.fieldVal
 // (the larger team), set from the two Home Screen inputs. The losing side pays
