@@ -22,6 +22,7 @@
 //      breakdown and the per-hole money log both add back up to the total.
 //
 // Seeded and replayable:  SEED=12345 ROUNDS=20000 node test/invariants.test.js
+// (default seed is fixed; SEED=random for a fresh draw)
 // Default is a quick run for `npm test`; raise ROUNDS for a long hunt.
 // Domains narrowed for a filed bug say so next to the narrowing (B-###); widen
 // them when that bug ships.
@@ -125,7 +126,14 @@ const setState = (r) => ctx.__setState(JSON.stringify(r));
 const money = () => Array.from(ctx.calcMoney(), Number);
 
 // ---------- seeded PRNG ----------
-const SEED = process.env.SEED ? Number(process.env.SEED) >>> 0 : (Date.now() ^ (Math.random() * 2 ** 32)) >>> 0;
+// Fixed by default so `npm test` / CI check the same rounds every run and an
+// unrelated PR can't go red on a rare draw. Long hunts: SEED=random ROUNDS=30000.
+const SEED =
+  process.env.SEED === "random"
+    ? (Date.now() ^ (Math.random() * 2 ** 32)) >>> 0
+    : process.env.SEED
+      ? Number(process.env.SEED) >>> 0
+      : 2829626026;
 const ROUNDS = Number(process.env.ROUNDS || 2000);
 function mulberry32(a) {
   return function () {

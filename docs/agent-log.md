@@ -17,3 +17,22 @@ bottom) and reads the last few before starting the next. Format:
 - Outcome: agents, `/improve` playbook, backlog and this log created.
 - Lesson: grep `src/` before trusting a doc's "not shipped": several items
   in the design docs had already shipped.
+
+## 2026-12-01 · B-011 Wolf half-dollar split
+- Outcome: shipped as a PR (number in backlog). First weekly health check run
+  alongside: release notes, speed baseline, new randomized invariant test
+  (~100k rounds hunted, 5 money bugs filed: B-009..B-013).
+- Reviewers caught: the bug hunter's suggested rule would have broken the
+  intended whole-dollar 2v3 split; the Lead narrowed it to "whole dollars only
+  when the stake is whole". Auditor confirmed whole-dollar stakes are
+  byte-identical over 24k rounds and found more fractional cases the old code
+  paid oddly (+1/+1/+1/0). Code review flagged the invariant test's random
+  default seed as a CI flake risk: now fixed seed, SEED=random opt-in.
+- Follow-ups added: B-014 offline after one launch, B-015 dead CSS, B-016
+  flow test broken by #133 tee names (test:flows crashes on main), B-017
+  sub-cent stakes, B-018 Wolf Feed text, B-019 Wolf display slips, B-051
+  (needs decision) whole-dollar splits leaving a winner $0.
+- Lesson: health-check agents running in parallel both picked "next free"
+  backlog ids and collided (two B-009/B-010s). Next time give each agent a
+  reserved id range up front. Also: B-016 should go next so test:flows runs
+  to the end again.

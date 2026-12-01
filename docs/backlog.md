@@ -241,9 +241,64 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: M · impact 2, confidence 2, effort 3
 - **Status**: Ready
 
+### B-016 · Flow test broken by the new course data — score 25.0
+- **Why**: Found by QA (2026-12-01). `test/flows.mjs:2237` ("Strokes come from
+  each player's course handicap on the group's tees") clicks a "Blue" tee at
+  Arrowhead, but #133 renamed Arrowhead's tees (Black Bear / Arrowhead /
+  Silver Fox / Columbine). `npm run test:flows` crashes there on main, so the
+  last 3 flow sections never run.
+- **Done when**: the test picks a tee that exists (ideally looked up from
+  `data/courses.json`, not hard-coded) and checks the same handicap rule;
+  the whole flow suite runs to the end.
+- **Touches**: `test/flows.mjs` only
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Ready
+
+### B-017 · Stakes with fractions of a cent aren't exactly zero-sum — score 6.7
+- **Why**: Found by the money auditor (2026-12-01). Stake inputs have
+  `min="1"` but no `step`, so $1.125 or $1.333 can be typed; Wolf winners get
+  cent-rounded shares while losers pay the exact stake (e.g. 2v2 at $1.333 pays
+  +1.34/+1.33). `roundNetsToCents` hides it on the settle screen.
+- **Done when**: stake inputs accept whole cents only (step 0.01, values
+  rounded on load for old rounds), with a test.
+- **Touches**: setup / game options inputs, `12-games.js` (money)
+- **Size**: XS · impact 2, confidence 5, effort 1.5
+- **Status**: Ready
+
+### B-018 · Wolf Feed: raw svg text and a field concede described backwards — score 6.0
+- **Why**: Found by QA (2026-12-01), also on main. Lone-wolf and concede rows
+  in the Feed show `<svg …>` source as text; a "Field Concedes" hole reads
+  "The pack concedes the hole" (labels swapped around
+  `11-money-display.js:273`). Money is right; the story is wrong. Also
+  "You takes low (par)".
+- **Done when**: icons render, concede labels match who conceded, verb agrees
+  with "You"; a flow test checks the Feed text for both concede directions.
+- **Touches**: `11-money-display.js`
+- **Size**: XS · impact 3, confidence 4, effort 2
+- **Status**: Ready
+
+### B-019 · Small Wolf display slips: "$1.5/pt" and concede counted as unscored — score 4.0
+- **Why**: Found by QA (2026-12-01). The hammer label shows "$1.5/pt"
+  (`10-scoring.js`); the Finish dialog says a conceded hole "hasn't been
+  scored" though its money counts; the hole-strip dot is blank after a
+  lone-wolf hole.
+- **Done when**: money labels use the shared money formatter; conceded holes
+  count as scored in the Finish check; flow test.
+- **Touches**: `10-scoring.js`, `15-screens.js`
+- **Size**: XS · impact 2, confidence 4, effort 2
+- **Status**: Ready
+
 ---
 
 ## Needs decision
+
+### B-051 · Wolf whole-dollar rounding can leave a winner with $0
+- **Question for the owner**: on whole-dollar stakes with uneven teams the
+  losers' pot is split in whole dollars, odd dollars to the first seats
+  (by design: "golfers settle in dollars"). A $0.50 game with a hammer becomes
+  a $1 stake, so 2v3 with the pair losing pays the three winners +$1/+$1/$0.
+  Keep whole-dollar splits, or split in cents always (+$0.67/+$0.67/+$0.66)?
+  Found by the money auditor during B-011.
 
 ### B-050 · New game formats
 - **Question for the owner**: which (if any) to add next — e.g. Rabbit,
