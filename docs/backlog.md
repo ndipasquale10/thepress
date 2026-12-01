@@ -95,6 +95,16 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: M · impact 4, confidence 2, effort 3
 - **Status**: Ready
 
+### B-008 · "What's new" screen in the app — score 3.3
+- **Why**: Players don't know what improved. The release-notes writer
+  produces `docs/whats-new.md` each week, but nothing in the app shows it.
+- **Done when**: after an update, a dismissible "What's new" card on Home
+  shows the latest notes (built into `index.html` at build time, no
+  network); also reachable from Settings → Help; shown once per version.
+- **Touches**: `scripts/build.js`, `15-screens.js`, `19-settings-and-legal.js`, `24-update-check.js`
+- **Size**: S · impact 2.5, confidence 4, effort 3
+- **Status**: Ready
+
 ---
 
 ## Needs decision

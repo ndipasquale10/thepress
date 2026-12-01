@@ -37,4 +37,6 @@ If the pinned Playwright cannot find it, launch with
 Improvement work runs through the `/improve` skill
 (`.claude/skills/improve/SKILL.md`), which coordinates the subagents in
 `.claude/agents/`. The backlog is `docs/backlog.md`; the running memory is
-`docs/agent-log.md`. Agents open pull requests; **a human merges**.
+`docs/agent-log.md`; weekly speed numbers are in `docs/perf-baseline.md`;
+player-facing notes are in `CHANGELOG.md` and `docs/whats-new.md`. Agents
+open pull requests; **a human merges**.

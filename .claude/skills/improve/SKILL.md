@@ -23,12 +23,20 @@ merges it. You never merge, approve, force-push, or push to `main`.
 3. Create your work branch from `origin/main`. If your session instructions
    name a development branch, use that; otherwise `agents/B-###-short-slug`.
 
-## 1. Stock the backlog
-If `docs/backlog.md` has fewer than 5 `Ready` items, run the
-**product-scout** subagent first.
+## 1. Weekly health checks — run these three in parallel
+- **release-notes-writer**: notes for PRs merged since last week
+  (`CHANGELOG.md`, `docs/whats-new.md`).
+- **bug-hunter**: a long randomized hunt; files any bug it finds.
+- **speed-guardian**: records this week's size/launch/offline baseline in
+  `docs/perf-baseline.md` and files anything worth fixing.
+
+Their file changes (notes, baseline, new passing invariant tests, backlog
+items) go into this week's PR as a separate commit. Then, if
+`docs/backlog.md` has fewer than 5 `Ready` items, run **product-scout**.
 
 ## 2. Pick
-Take the highest-scored `Ready` item. Skip items marked `Needs decision`
+**A bug that makes money wrong always goes first**, ahead of any score.
+Otherwise take the highest-scored `Ready` item. Skip items marked `Needs decision`
 (those wait for the owner) and items touching the same files as an open
 agent PR. Mark it `In progress` in the backlog. If it is a course-data
 item, use **course-curator** instead of builder in step 3.
@@ -41,6 +49,9 @@ Run **builder** with the item's full text (Why / Done when / Touches).
   strokes, settlement or payouts (anything in `src/js/app/1[0-3]-*`,
   `06-players`, `07-edit-round`, `17-handicap*`, `26/27-haymarket*`).
 - **qa-tester** always.
+- **speed-guardian** always (size, launch time, airplane-mode launch).
+- **live-rounds-specialist** if the change touches `src/js/cloud/`,
+  `firestore.rules`, live-round state, or the shape of a stored round.
 - **design-reviewer** if `src/css/` or any markup changed — after QA, with
   QA's screenshot paths.
 
@@ -87,8 +98,13 @@ the 3 rounds).
    be attached.
 
    ## How it was checked
-   Each test suite's summary line; QA, design and code review verdicts;
-   tests added. Say plainly if a suite couldn't run.
+   Each test suite's summary line; QA, design, speed (size and launch
+   before → after), live-rounds and code review verdicts; tests added.
+   Say plainly if a suite couldn't run.
+
+   ## This week's health check
+   One line each: bugs the bug hunter found (or "none in N rounds"),
+   speed baseline vs last week, release notes written.
 
    ## Risks
    What could go wrong for existing users (saved rounds, live rounds) and
