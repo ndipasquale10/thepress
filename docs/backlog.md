@@ -34,7 +34,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
   2v3 whole-dollar tests still pass; the `B-011` narrowing in `wolfOrderSensitive()` in
   `test/invariants.test.js` is removed and the hunt passes.
 - **Size**: XS · impact 5, confidence 5, effort 1
-- **Status**: In progress
+- **Status**: Shipped (PR #135)
 
 ### B-009 · Bug: strokes stop at 2 a hole, so playing handicaps over 36 (18 over a nine) lose strokes — score 12.5
 - **Found by**: invariant "strokes given total the course handicap" (`checkStrokes` in

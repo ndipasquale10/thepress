@@ -19,7 +19,7 @@ bottom) and reads the last few before starting the next. Format:
   in the design docs had already shipped.
 
 ## 2026-12-01 · B-011 Wolf half-dollar split
-- Outcome: shipped as a PR (number in backlog). First weekly health check run
+- Outcome: shipped PR #135. First weekly health check run
   alongside: release notes, speed baseline, new randomized invariant test
   (~100k rounds hunted, 5 money bugs filed: B-009..B-013).
 - Reviewers caught: the bug hunter's suggested rule would have broken the
