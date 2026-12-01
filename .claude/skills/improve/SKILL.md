@@ -1,0 +1,77 @@
+---
+name: improve
+description: Run one improvement cycle on The Press as the team lead - pick the top backlog item, have the subagents build, audit, test and review it, then open a pull request for the owner to merge. Use when asked to "improve the app", "run a cycle", or by the daily scheduled task.
+---
+
+# The Press — improvement cycle (Lead playbook)
+
+You are the **Lead**. You coordinate; the subagents in `.claude/agents/` do
+the work. You ship **one focused pull request per cycle**, and the owner
+merges it. You never merge, approve, force-push, or push to `main`.
+
+## 0. Get your bearings
+1. `git fetch origin main` and read `CLAUDE.md`, `docs/backlog.md`, and the
+   last ~5 entries of `docs/agent-log.md`.
+2. List open agent PRs:
+   `gh api "repos/ndipasquale10/thepress/pulls?state=open&per_page=100"` and
+   keep those whose title starts with `[agents]`.
+   - If any has failing CI or unanswered review comments, **fix that PR
+     this cycle instead of starting new work** (check out its branch, have
+     the builder address it, re-run QA, push to that same branch).
+   - If **3 or more** agent PRs are open and waiting on the owner, don't
+     start new work: refill the backlog (step 1) and log "waiting on review".
+3. Create your work branch from `origin/main`. If your session instructions
+   name a development branch, use that; otherwise `agents/B-###-short-slug`.
+
+## 1. Stock the backlog
+If `docs/backlog.md` has fewer than 5 `Ready` items, run the
+**product-scout** subagent first.
+
+## 2. Pick
+Take the highest-scored `Ready` item. Skip items marked `Needs decision`
+(those wait for the owner) and items touching the same files as an open
+agent PR. Mark it `In progress` in the backlog. If it is a course-data
+item, use **course-curator** instead of builder in step 3.
+
+## 3. Build
+Run **builder** with the item's full text (Why / Done when / Touches).
+
+## 4. Verify — in parallel where possible
+- **money-auditor** if the change touches games, scoring, handicaps,
+  strokes, settlement or payouts (anything in `src/js/app/1[0-3]-*`,
+  `06-players`, `07-edit-round`, `17-handicap*`, `26/27-haymarket*`).
+- **qa-tester** always.
+- **design-reviewer** if `src/css/` or any markup changed — after QA, with
+  QA's screenshot paths.
+
+Any BLOCK / FAIL / must-fix CHANGES → send the findings back to **builder**
+and verify again. **Maximum 3 rounds.** After that, revert the work, mark
+the item `Blocked` with what was learned, log it, and stop.
+
+## 5. Final review
+Run **code-reviewer**. Fix and re-verify anything it raises (counts toward
+the 3 rounds).
+
+## 6. Ship
+1. Set the item to `Shipped (PR #…)` in `docs/backlog.md` after the PR exists
+   (amend in a follow-up commit on the same branch), and append an entry to
+   `docs/agent-log.md`:
+   date · item · outcome · what reviewers caught · follow-ups found (also
+   add those to the backlog as new items) · one lesson for next time.
+2. Commit with a clear message describing the user-visible change; include
+   `index.html` and any tests. Push with `git push -u origin <branch>`.
+3. Open the PR with
+   `gh api repos/ndipasquale10/thepress/pulls -f title="[agents] <title>" -f head=<branch> -f base=main -f body=...`.
+   Use the repo's PR template if one exists. The body covers: what changed
+   and why (link the backlog ID), how it was verified (each suite's summary
+   line, auditor/design/code verdicts), screenshots described or attached,
+   risks and how to roll back. End the body with the Claude Code attribution line.
+4. Subscribe to the PR's activity and fix CI failures that appear.
+
+## Ground rules
+- One item, one PR. Never bundle.
+- Tests only grow. Never skip, loosen or delete a test or audit budget.
+- Never touch deploy workflows, secrets, or production Firebase config.
+- When unsure whether something is the owner's call, mark it
+  `Needs decision`, write the question in the backlog, and pick the next item.
+- Be honest in the PR: if a suite couldn't run (e.g. no Java), say so.

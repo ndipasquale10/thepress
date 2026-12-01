@@ -1,0 +1,40 @@
+# The Press — rules for Claude and the agent team
+
+An offline-first golf betting PWA. **The money math is the product**: a wrong
+settlement is the worst bug this app can ship. Read `README.md` and
+`docs/architecture.md` before changing anything structural.
+
+## Hard rules
+
+- **Edit `src/` and `data/`, never `index.html` by hand.** `index.html` is
+  generated: run `npm run build` after every source change and commit both.
+- Run `npm run format` on `src/` before committing (CI checks it).
+- **Tests only grow.** Never delete, skip, loosen or comment out a test or an
+  audit budget to get green. If a test is genuinely wrong, say why in the PR.
+- A raw colour/size literal outside `:root` fails `test/ui-audit.py`. Add a
+  token instead; raise a budget only with a written reason in the same commit.
+- Nothing on the launch path may touch the network. Firebase is loaded lazily
+  by `ensureFirebase()`; keep it that way.
+- Never commit secrets, never deploy, never edit `.github/workflows/deploy-rules.yml`
+  or production Firebase config. `firestore.rules` changes need rules tests.
+- Many recovered functions have single-letter params; rename the ones you touch.
+
+## Commands
+
+| Command | When |
+| --- | --- |
+| `npm run build` | After any change in `src/` or `data/` |
+| `npm test` | Always. Build check + money math + Wolf/Hammer + design audit. Seconds. |
+| `npm ci && npm run test:flows` | Any UI or flow change. Real Chromium. |
+| `npm run test:rules` / `test:live` | Anything touching `firestore.rules` or `src/js/cloud/`. Needs Java. |
+
+In cloud sessions Chromium is preinstalled: do not run `playwright install`.
+If the pinned Playwright cannot find it, launch with
+`executablePath: '/opt/pw-browsers/chromium'`.
+
+## The agent team
+
+Improvement work runs through the `/improve` skill
+(`.claude/skills/improve/SKILL.md`), which coordinates the subagents in
+`.claude/agents/`. The backlog is `docs/backlog.md`; the running memory is
+`docs/agent-log.md`. Agents open pull requests; **a human merges**.
