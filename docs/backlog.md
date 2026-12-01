@@ -105,6 +105,41 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: S · impact 2.5, confidence 4, effort 3
 - **Status**: Ready
 
+### B-009 · App does not open offline after a single launch — score 25.0
+- **Why**: Found by the speed guardian (2026-12-01, `docs/perf-baseline.md`).
+  `sw.js` `install` precaches only the static assets, not the shell, and the
+  first launch is not under the worker's control, so `index.html` is first
+  cached on the *second* launch. A player who installs the app at home, opens
+  it once, and drives to a course with no signal gets `net::ERR_FAILED`
+  instead of the app. Reproduced with the HTTP server stopped: 1 launch then
+  offline fails (with or without the HTTP cache); 2 launches then offline
+  opens and a round starts. `context.setOffline(true)` alone does NOT catch
+  this: in Playwright it does not apply to the worker's own fetches, so the
+  worker quietly fetches the shell from the server and the test passes.
+- **Done when**: `install` also caches the shell (both `./` and
+  `./index.html`, or one normalised key the fetch handler matches for both,
+  keeping the subpath-safe `SHELL_BASE` logic); `CACHE_NAME` bumped; a flow
+  test launches once, stops the server (not just `setOffline`), relaunches
+  in a new tab and starts a round; the update toast test still passes.
+- **Touches**: `sw.js` (repo root, not `src/`), `test/flows.mjs`
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Ready
+
+### B-010 · Find and remove dead CSS — score 1.3
+- **Why**: CSS is 256 KB of the 880 KB shell; `src/css/03-app.css` alone is
+  162 KB. Launch coverage shows 90% of CSS bytes unused on Home, and 73% still
+  untouched after visiting every screen and starting six game types (coverage
+  misses modals, states and media queries, so the true dead share is lower).
+  Launch is already ~0.6 s interactive at 4× CPU, so this is size and
+  maintainability more than speed.
+- **Done when**: selectors with no matching class/id anywhere in `src/` (JS
+  string-built class names included) are listed, reviewed and removed;
+  `index.html` shrinks with no visual change (flow tests and design audit
+  pass); before/after bytes recorded in `docs/perf-baseline.md`.
+- **Touches**: `src/css/03-app.css` and friends
+- **Size**: M · impact 2, confidence 2, effort 3
+- **Status**: Ready
+
 ---
 
 ## Needs decision
