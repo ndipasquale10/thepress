@@ -1,0 +1,589 @@
+#!/usr/bin/env node
+'use strict';
+// Randomized invariant hunt over every money game. Loads the app's inline
+// scripts from index.html into a vm sandbox (the same way calc.test.js does),
+// generates random rounds and checks properties that must hold for ANY round:
+//
+//   1. every settlement sums to $0 and holds no NaN/undefined/Infinity;
+//   2. rounding to cents keeps it zero-sum, and the minimal payments
+//      reproduce each player's net exactly, nobody paying themselves;
+//   3. building the card hole by hole gives the same money as one pass, and
+//      the money replay (computeRunningTotals) agrees with it at every hole;
+//   4. a save -> reload round trip through the stored form changes nothing,
+//      and a finished round's stored money equals what it re-settles to;
+//   5. reordering the roster (with every index-bearing field remapped)
+//      changes nobody's money;
+//   6. when every player has the same net score on every hole, everyone
+//      nets $0 in the symmetric games;
+//   7. strokes per hole follow the stroke index order and total the
+//      playing handicap; playing handicaps are whole, off the low man and
+//      independent of roster order; a picked-up hole nets double bogey;
+//   8. doubling every stake doubles everyone's money, and the per-bet
+//      breakdown and the per-hole money log both add back up to the total.
+//
+// Seeded and replayable:  SEED=12345 ROUNDS=20000 node test/invariants.test.js
+// Default is a quick run for `npm test`; raise ROUNDS for a long hunt.
+// Domains narrowed for a filed bug say so next to the narrowing (B-###); widen
+// them when that bug ships.
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const scriptBlocks = [];
+const scriptTagRe = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;
+let mm;
+while ((mm = scriptTagRe.exec(html))) scriptBlocks.push(mm[1]);
+if (!scriptBlocks.length) {
+  console.error('No inline <script> blocks found in index.html - aborting.');
+  process.exit(1);
+}
+
+function makeElementMock() {
+  const own = { style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } } };
+  return new Proxy(own, {
+    get(target, prop) {
+      if (prop in target) return target[prop];
+      if (prop === 'innerHTML' || prop === 'textContent' || prop === 'value') return '';
+      return () => makeElementMock();
+    },
+    set(target, prop, v) { target[prop] = v; return true; },
+  });
+}
+function makeDocumentMock() {
+  const own = {
+    getElementById: (id) => (id === 'handicap-mode' ? null : makeElementMock()),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    createElement: () => makeElementMock(),
+    addEventListener() {},
+    removeEventListener() {},
+    body: makeElementMock(),
+    documentElement: makeElementMock(),
+  };
+  return new Proxy(own, { get: (t, p) => (p in t ? t[p] : () => makeElementMock()) });
+}
+const memoryStorage = (() => {
+  const store = new Map();
+  return {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+    clear: () => store.clear(),
+  };
+})();
+function makeGenericMock() {
+  return new Proxy(function () {}, { get: () => makeGenericMock(), apply: () => makeGenericMock() });
+}
+const sandbox = {
+  console: { log() {}, warn() {}, error() {}, info() {}, debug() {} },
+  localStorage: memoryStorage,
+  document: makeDocumentMock(),
+  navigator: makeGenericMock(),
+  location: makeGenericMock(),
+  firebase: makeGenericMock(),
+  requestAnimationFrame: () => 0,
+  setTimeout: () => 0,
+  clearTimeout() {},
+  setInterval: () => 0,
+  clearInterval() {},
+  alert() {},
+  confirm() { return true; },
+};
+sandbox.window = sandbox;
+const ctx = vm.createContext(sandbox);
+scriptBlocks.forEach((code, i) => {
+  try {
+    vm.runInContext(code, ctx, { filename: `inline-script-${i}.js` });
+  } catch (err) {
+    console.warn(`(warning) inline script block ${i} threw during load: ${err.message}`);
+  }
+});
+
+const required = ['calcMoney', 'roundNetsToCents', 'computeSettlement', 'computeRunningTotals', 'computeHoleMoney', 'moneyBreakdown', 'netRow', 'saveCurrentRound', 'saveFinishedRound', 'readRounds', 'loadRound', 'setStakeFrom', 'getPlayingHandicaps', 'playingHandicapsFor', 'strokesOnHoleFor', 'pickUpGross', 'invalidateMoneyCache', 'invalidateHdcpCache'];
+for (const fn of required) {
+  if (typeof ctx[fn] !== 'function') {
+    console.error(`FATAL: ${fn} was not found in the loaded script context.`);
+    process.exit(1);
+  }
+}
+// The UI side of loadRound() is not under test; keep it from drawing.
+vm.runInContext(`
+  enterScreen = function () {};
+  renderHole = function () {};
+  renderStrokeSummary = function () {};
+  globalThis.__setState = function (o) {
+    for (const k of Object.keys(state)) delete state[k];
+    Object.assign(state, JSON.parse(o));
+    invalidateHdcpCache();
+    invalidateMoneyCache();
+  };
+  globalThis.__getState = function () { return JSON.stringify(state); };
+  globalThis.__setScores = function (s) { state.scores = JSON.parse(s); invalidateMoneyCache(); };
+`, ctx);
+const setState = (r) => ctx.__setState(JSON.stringify(r));
+const money = () => Array.from(ctx.calcMoney(), Number);
+
+// ---------- seeded PRNG ----------
+const SEED = process.env.SEED ? Number(process.env.SEED) >>> 0 : (Date.now() ^ (Math.random() * 2 ** 32)) >>> 0;
+const ROUNDS = Number(process.env.ROUNDS || 2000);
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let rnd = mulberry32(SEED);
+const ri = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
+const pick = (a) => a[Math.floor(rnd() * a.length)];
+const chance = (p) => rnd() < p;
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+// ---------- round generator ----------
+const GAMES = ['wolf', 'nassau', 'skins', 'match', 'stableford', 'vegas', 'snake', 'bingo', 'dots', 'sixes', 'banker', 'haymarket'];
+const SYMMETRIC = ['wolf', 'nassau', 'skins', 'match', 'stableford', 'vegas', 'sixes', 'banker', 'haymarket'];
+function playerRange(g) {
+  if (g === 'vegas' || g === 'sixes') return [4, 4];
+  if (g === 'wolf') return [3, 8];
+  return [2, 8];
+}
+const stake = () => pick([1, 1, 2, 2, 5, 10, 2.5, 1.5, 3, 20]);
+const sideStake = () => pick([0, 0, 1, 2, 5, 2.5]);
+function genHdcp() {
+  // Plus handicaps through 54, in tenths. Playing handicaps stay inside what
+  // two strokes a hole can carry -- see B-009 for the ones that do not.
+  const v = chance(0.15) ? -ri(0, 60) / 10 : chance(0.7) ? ri(0, 300) / 10 : ri(0, 360) / 10;
+  return Math.round(v * 10) / 10;
+}
+
+function genRound(opts = {}) {
+  const g = opts.game || pick(GAMES);
+  const [lo, hi] = playerRange(g);
+  const n = opts.n || ri(lo, hi);
+  const holeCount = pick([9, 18]);
+  const pars = Array.from({ length: 18 }, () => pick([3, 4, 4, 4, 5]));
+  const hdcps = holeCount === 18 ? shuffle(Array.from({ length: 18 }, (_, i) => i + 1))
+    : shuffle(Array.from({ length: 18 }, (_, i) => i + 1)).slice(0, 9).concat(Array(9).fill(0)).map((v, i) => (i < 9 ? v : i + 1));
+  const players = Array.from({ length: n }, (_, i) => ({ name: 'P' + i, hdcp: genHdcp(), color: '#000' }));
+  const rule = pick([undefined, 2, 3, 3]);
+  const tee = chance(0.5) ? { name: 'T', rating: ri(650, 770) / 10, slope: ri(100, 150), par: 72 } : null;
+  tee && rule === 3 && chance(0.5) && players.forEach((p) => (p.tee = clone(tee)));
+  const r = {
+    id: 'r' + ri(1, 1e9), course: 'C', gameType: g, gameOpts: rule ? { strokeRule: rule } : {},
+    sideBets: { skins: { on: false, val: 2, carry: true }, snake: { on: false, val: 5 }, junk: { on: false, val: 2 } },
+    players, pars, hdcps, scores: {}, bonusPoints: {}, wolfHoles: {}, wolfBreakouts: {}, bankerHoles: {},
+    bankerPresses: {}, confirmedHoles: {}, pickedUp: {}, holeStats: {}, pairings: [], pairingsLocked: false,
+    matchPresses: [], handicapMode: pick(['full', 'full', '80pct', '85pct', '95pct', 'none', 'course']),
+    selectedTee: tee, currentHole: 0, started: true, holeCount, holeStart: holeCount === 9 ? pick([0, 9]) : 0,
+  };
+  const o = r.gameOpts, H = holeCount;
+  if (g === 'nassau') {
+    Object.assign(o, { front: stake(), back: stake(), overall: stake(), press: chance(0.5), pressVal: stake() });
+    if (n >= 4 && chance(0.4)) { const s = shuffle([...Array(n).keys()]); o.nassauTeams = true; o.nassauTeamRoster = [[s[0], s[1]], [s[2], s[3]]]; }
+  } else if (g === 'skins') Object.assign(o, { skinVal: stake(), carry: chance(0.6) });
+  else if (g === 'match') {
+    Object.assign(o, { matchFormat: pick(['perhole', 'nassau']), holeVal: stake(), matchPressVal: stake(), matchFront: stake(), matchBack: stake(), matchOverall: stake() });
+    for (let k = ri(0, 2); k > 0; k--) r.matchPresses.push({ start: ri(1, H - 1), by: 'P' + ri(0, n - 1) });
+  } else if (g === 'stableford') {
+    Object.assign(o, { ptVal: stake(), quotaEnabled: chance(0.3) });
+    o.quotaEnabled && (o.quotas = players.map(() => ri(0, 36)));
+  } else if (g === 'bingo') o.ptVal = stake();
+  else if (g === 'dots') o.dotVal = stake();
+  else if (g === 'snake') o.potVal = stake();
+  else if (g === 'sixes') o.sixesVal = stake();
+  else if (g === 'vegas') { const s = shuffle([0, 1, 2, 3]); Object.assign(o, { vegasVal: stake(), vegasFlip: chance(0.6), vegasTeams: [[s[0], s[1]], [s[2], s[3]]] }); }
+  else if (g === 'haymarket') Object.assign(o, { buyIn: pick([1, 5, 10, 20, 25]), greenieVal: pick([0, 1, 2, 5]), kennyVal: pick([0, 1, 2, 5]) });
+  else if (g === 'banker') {
+    o.bankerVal = stake();
+    if (n % 2 === 0 && n >= 4 && chance(0.35)) { const s = shuffle([...Array(n).keys()]); o.bankerTeams = true; o.bankerTeamRoster = Array.from({ length: n / 2 }, (_, t) => [s[2 * t], s[2 * t + 1]]); }
+    const units = o.bankerTeams ? n / 2 : n;
+    for (let h = 0; h < H; h++) {
+      chance(h === 0 ? 0.9 : 0.25) && (r.bankerHoles[h] = ri(0, units - 1));
+      if (chance(0.15)) { const u = {}; for (let k = 0; k < units; k++) chance(0.3) && (u[k] = 1); r.bankerPresses[h] = { group: chance(0.5) ? 1 : 0, units: u }; }
+    }
+  } else if (g === 'wolf') genWolf(r);
+  // Side bets on top of the main game.
+  if (chance(0.3)) r.sideBets.skins = { on: true, val: sideStake(), carry: chance(0.5) };
+  if (chance(0.2)) r.sideBets.snake = { on: true, val: sideStake() };
+  if (chance(0.2)) r.sideBets.junk = { on: true, val: sideStake() };
+  // Bonus records: bingo/dots/junk categories 0..6, snake 3-putts on key 0.
+  const bonusGame = g === 'bingo' || g === 'dots' || g === 'snake' || r.sideBets.snake.on || r.sideBets.junk.on;
+  if (bonusGame) for (let p = 0; p < n; p++) for (let h = 0; h < H; h++) if (chance(0.3)) {
+    const rec = {}; for (let k = 0; k <= 6; k++) chance(0.25) && (rec[k] = true);
+    (r.bonusPoints[p] = r.bonusPoints[p] || {})[h] = rec;
+  }
+  // A snake's holder is the last 3-putt in roster order when two land on one
+  // hole (B-010), so keep 3-putts to one player per hole here.
+  for (let h = 0; h < H; h++) {
+    let seen = false;
+    for (let p = 0; p < n; p++) { const rec = r.bonusPoints[p] && r.bonusPoints[p][h]; if (rec && rec[0]) { seen ? delete rec[0] : (seen = true); } }
+  }
+  if (g === 'haymarket') for (let h = 0; h < H; h++) if (pars[h] === 3) for (const key of ['hmG', 'hmK']) if (chance(0.6)) {
+    const p = ri(0, n - 1); ((r.bonusPoints[p] = r.bonusPoints[p] || {})[h] = r.bonusPoints[p][h] || {})[key] = true;
+  }
+  // Mid-round stake changes, through the app's own setter.
+  if (chance(0.25)) {
+    const keys = { nassau: ['front', 'back', 'overall', 'pressVal'], skins: ['skinVal'], match: ['holeVal', 'matchPressVal', 'matchFront'], stableford: ['ptVal'], bingo: ['ptVal'], dots: ['dotVal'], wolf: ['wolfVal'], vegas: ['vegasVal'], sixes: ['sixesVal'], banker: ['bankerVal'], haymarket: ['greenieVal', 'kennyVal'] }[g];
+    if (keys) {
+      const go = clone(o);
+      for (let k = ri(1, 2); k > 0; k--) ctx.setStakeFrom(go, pick(keys), stake(), ri(1, H - 1));
+      r.gameOpts = JSON.parse(JSON.stringify(go));
+    }
+  }
+  return r;
+}
+
+function genWolf(r) {
+  const n = r.players.length, H = r.holeCount, o = r.gameOpts;
+  Object.assign(o, { wolfVal: stake(), lone2x: chance(0.7), blind3x: chance(0.3) });
+  if (n >= 5 && n % 2 === 1 && chance(0.7)) Object.assign(o, { wolfTeamVal: stake(), fieldVal: stake() });
+  const fixed = n % 2 === 0 && n >= 4 && chance(0.3);
+  if (fixed) {
+    const s = shuffle([...Array(n).keys()]);
+    r.pairings = Array.from({ length: n / 2 }, (_, t) => [s[2 * t], s[2 * t + 1]]);
+    o.fixedPairs = true;
+  }
+  for (let h = 0; h < H; h++) {
+    if (chance(0.06)) continue; // no pick on this hole
+    const hammers = chance(0.6) ? 0 : ri(1, 3);
+    const conceded = chance(0.1) ? pick(['wolf', 'sheep']) : undefined;
+    let rec;
+    if (fixed) {
+      const T = r.pairings.length, wt = ri(0, T - 1);
+      const allies = shuffle([...Array(T).keys()].filter((t) => t !== wt)).slice(0, chance(0.4) ? 0 : ri(0, Math.max(0, Math.floor(T / 2) - 1)));
+      rec = { fixedPairs: true, wolfTeam: wt, allyTeams: allies, hammers };
+    } else {
+      const w = h % n, others = [...Array(n).keys()].filter((p) => p !== w);
+      const kind = ri(0, 4);
+      if (kind === 0) rec = { wolf: w, partners: [], blind: false, hammers };
+      else if (kind === 1) rec = { wolf: w, partners: [], blind: true, hammers };
+      else if (kind === 2) rec = { wolf: w, partners: [], shuck: pick([...Array(n).keys()]), hammers };
+      else {
+        const maxP = Math.max(1, Math.floor((n - 1) / 2));
+        rec = { wolf: w, partners: shuffle(others).slice(0, ri(1, maxP)), blindPick: kind === 4, hammers };
+      }
+    }
+    conceded && (rec.conceded = conceded);
+    r.wolfHoles[h] = rec;
+    chance(0.05) && (r.wolfBreakouts[h] = ri(0, n - 1));
+  }
+}
+
+// Gross scores (incl. picked-up holes), using the app's own stroke table.
+function fillScores(r, { complete = true } = {}) {
+  setState(r);
+  const hc = ctx.getPlayingHandicaps();
+  const n = r.players.length;
+  r.scores = {}; r.pickedUp = {};
+  const lastHole = complete ? r.holeCount : ri(0, r.holeCount);
+  for (let p = 0; p < n; p++) {
+    r.scores[p] = {};
+    for (let h = 0; h < lastHole; h++) {
+      if (chance(0.06)) {
+        r.pickedUp[h + ':' + p] = 1;
+        r.scores[p][h] = r.pars[h] + 2 + ctx.strokesOnHoleFor(r, hc[p], h);
+      } else r.scores[p][h] = Math.max(1, r.pars[h] + (chance(0.03) ? ri(5, 8) : pick([-2, -1, -1, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 4])));
+    }
+  }
+  return r;
+}
+
+// ---------- checks ----------
+let checks = 0;
+const failures = [];
+function fail(kind, r, detail) {
+  failures.push({ kind, detail, round: r });
+}
+const close = (a, b, tol = 0.005) => Math.abs(a - b) <= tol;
+const cents = (v) => Math.round(v * 100);
+
+function checkSettlement(r, m) {
+  checks++;
+  const n = r.players.length;
+  if (m.length !== n || m.some((v) => typeof v !== 'number' || !Number.isFinite(v))) return fail('non-finite money', r, m);
+  const sum = m.reduce((a, b) => a + b, 0);
+  if (!close(sum, 0)) return fail('settlement not zero-sum', r, { money: m, sum });
+  const rounded = Array.from(ctx.roundNetsToCents(m.slice()), Number);
+  if (rounded.reduce((a, v) => a + cents(v), 0) !== 0) return fail('cents not zero-sum', r, { money: m, rounded });
+  if (rounded.some((v, i) => Math.abs(v - m[i]) > 0.01 + 1e-9)) return fail('cent rounding moved more than a cent', r, { money: m, rounded });
+  const pays = Array.from(ctx.computeSettlement(rounded), (x) => ({ from: x.from, to: x.to, amt: x.amt }));
+  const bal = rounded.map(() => 0);
+  for (const p of pays) {
+    if (p.from === p.to || !(p.amt > 0) || cents(p.amt) / 100 !== p.amt) return fail('bad payment', r, { pays });
+    bal[p.from] -= cents(p.amt); bal[p.to] += cents(p.amt);
+  }
+  if (bal.some((b, i) => b !== cents(rounded[i]))) return fail('payments do not reproduce nets', r, { rounded, pays });
+  if (pays.length > Math.max(0, n - 1)) return fail('more payments than players-1', r, { pays });
+}
+
+// Hole by hole: add each hole's scores (and its bonus records) in turn.
+function checkIncremental(r, full) {
+  checks++;
+  const s = clone(r), H = r.holeCount, n = r.players.length;
+  s.scores = {}; s.bonusPoints = {};
+  for (let p = 0; p < n; p++) s.scores[p] = {};
+  setState(s);
+  const prefix = [];
+  for (let h = 0; h < H; h++) {
+    for (let p = 0; p < n; p++) {
+      r.scores[p] && r.scores[p][h] != null && (s.scores[p][h] = r.scores[p][h]);
+      if (r.bonusPoints[p] && r.bonusPoints[p][h] != null) (s.bonusPoints[p] = s.bonusPoints[p] || {})[h] = r.bonusPoints[p][h];
+    }
+    // A conceded Wolf hole pays without scores, so it is only "played" once reached.
+    Object.keys(r.wolfHoles).forEach((k) => {
+      if (!s.wolfHoles[k]) return;
+      +k <= h ? (s.wolfHoles[k].conceded = r.wolfHoles[k].conceded) : (s.wolfHoles[k].conceded = null);
+    });
+    setState(s);
+    const m = money();
+    if (!close(m.reduce((a, b) => a + b, 0), 0)) return fail('prefix not zero-sum', r, { hole: h, money: m });
+    prefix.push(m);
+  }
+  const last = prefix[prefix.length - 1];
+  if (last.some((v, i) => !close(v, full[i]))) return fail('hole-by-hole total differs from one pass', r, { incremental: last, onePass: full });
+  // The app's own replay must agree with the prefixes at every hole.
+  setState(r);
+  const rt = Array.from(ctx.computeRunningTotals(), (x) => ({ h: x.h, totals: Array.from(x.totals, Number) }));
+  for (const { h, totals } of rt) {
+    if (totals.some((v, i) => !close(v, prefix[h][i], 0.011))) return fail('running total differs from hole-by-hole', r, { hole: h, replay: totals, prefix: prefix[h] });
+  }
+  if (rt.length && rt[rt.length - 1].totals.some((v, i) => !close(v, full[i], 0.011))) return fail('replay final differs from one pass', r, { replay: rt[rt.length - 1].totals, full });
+  const after = money();
+  if (after.some((v, i) => v !== full[i])) return fail('replay left the card changed', r, { after, full });
+  // The per-hole money log adds back up to the total.
+  const rows = Array.from(ctx.computeHoleMoney(), (x) => Array.from(x.deltas, Number));
+  const summed = full.map((_, i) => rows.reduce((a, d) => a + d[i], 0));
+  if (summed.some((v, i) => !close(v, full[i], 0.011 * Math.max(1, rows.length)))) return fail('hole money log does not add up to the total', r, { summed, full });
+}
+
+// The season splits a round's money by bet; the parts must add to the total.
+function checkBreakdown(r, full) {
+  checks++;
+  setState(r);
+  const by = JSON.parse(vm.runInContext('JSON.stringify(moneyBreakdown())', ctx));
+  const parts = Object.values(by);
+  const summed = full.map((_, i) => parts.reduce((a, p) => a + p[i], 0));
+  if (summed.some((v, i) => !close(v, full[i], 0.006 * parts.length))) fail('money breakdown does not add up to the total', r, { by, full });
+}
+
+// A picked-up hole always nets the player double bogey.
+function checkPickUps(r) {
+  checks++;
+  setState(r);
+  for (const k of Object.keys(r.pickedUp)) {
+    const [h, p] = k.split(':').map(Number);
+    const net = ctx.netRow(h)[p];
+    if (net !== r.pars[h] + 2) return fail('picked-up hole does not net double bogey', r, { hole: h, player: p, net });
+  }
+}
+
+// A worse score never earns a player more money, in the games where a
+// worse score cannot open a better bet (skins carries, presses and the
+// rotating banker can, legitimately). In a "most holes wins" bet among three
+// or more, a worse score can hand a hole to a third player and break the
+// leader's lead, so those only count heads-up or as teams.
+function monotoneGame(r) {
+  const g = r.gameType, o = r.gameOpts, duel = r.players.length === 2;
+  if (g === 'skins') return !o.carry;
+  if (g === 'nassau') return !o.press && (duel || !!o.nassauTeams);
+  if (g === 'match') return o.matchFormat !== 'nassau' || duel;
+  return ['stableford', 'vegas', 'sixes', 'wolf'].includes(g);
+}
+function checkMonotone(r, full) {
+  if (!monotoneGame(r) || r.sideBets.skins.on) return;
+  const s = clone(r), p = ri(0, r.players.length - 1), h = ri(0, r.holeCount - 1);
+  if (s.scores[p] == null || s.scores[p][h] == null) return;
+  checks++;
+  s.scores[p][h] += ri(1, 3);
+  delete s.pickedUp[h + ':' + p];
+  setState(s);
+  const m = money();
+  if (m[p] > full[p] + 1e-9) fail('a worse score won more money', r, { player: p, hole: h, from: r.scores[p][h], to: s.scores[p][h], before: full[p], after: m[p] });
+}
+
+// Doubling every stake doubles everyone's money.
+const STAKE_KEYS = ['front', 'back', 'overall', 'pressVal', 'skinVal', 'holeVal', 'matchPressVal', 'matchFront', 'matchBack', 'matchOverall', 'ptVal', 'dotVal', 'potVal', 'sixesVal', 'vegasVal', 'bankerVal', 'wolfVal', 'wolfTeamVal', 'fieldVal', 'buyIn', 'greenieVal', 'kennyVal'];
+function checkStakeScaling(r, full) {
+  if (wolfOrderSensitive(r)) return; // whole-dollar splits do not scale
+  checks++;
+  const s = clone(r), o = s.gameOpts;
+  STAKE_KEYS.forEach((k) => typeof o[k] === 'number' && (o[k] *= 2));
+  o.stakeHist && Object.values(o.stakeHist).forEach((h) => h.forEach((e) => (e.val *= 2)));
+  Object.values(s.sideBets).forEach((b) => {
+    typeof b.val === 'number' && (b.val *= 2);
+    b.stakeHist && b.stakeHist.val && b.stakeHist.val.forEach((e) => (e.val *= 2));
+  });
+  setState(s);
+  const m = money();
+  if (m.some((v, i) => !close(v, 2 * full[i], 0.011))) fail('doubling the stakes did not double the money', r, { full, doubled: m });
+}
+
+function checkSaveReload(r, full) {
+  checks++;
+  setState(Object.assign(clone(r), { roundId: r.id }));
+  ctx.saveCurrentRound();
+  const stored = ctx.readRounds()[r.id];
+  if (!stored) return fail('round not stored', r, null);
+  setState({ players: [], scores: {}, gameOpts: {}, pars: [], hdcps: [] });
+  ctx.loadRound(r.id);
+  const m1 = money();
+  if (m1.some((v, i) => !close(v, full[i]))) return fail('money changed after save/reload', r, { before: full, after: m1 });
+  const rounded = Array.from(ctx.roundNetsToCents(m1.slice()), Number);
+  ctx.saveFinishedRound(rounded, ctx.computeSettlement(rounded));
+  const fin = ctx.readRounds()[r.id];
+  ctx.loadRound(r.id);
+  const m2 = Array.from(ctx.roundNetsToCents(money()), Number);
+  if (!fin || !fin.finished || m2.some((v, i) => cents(v) !== cents(fin.money[i]))) return fail('finished round re-settles differently', r, { stored: fin && fin.money, resettled: m2 });
+  memoryStorage.clear();
+}
+
+// Reorder the roster, remapping every field that holds a player index.
+function permuteRound(r, perm) { // perm[old] = new
+  const s = clone(r), n = r.players.length, P = (i) => perm[i];
+  s.players = []; r.players.forEach((p, i) => (s.players[P(i)] = clone(p)));
+  s.scores = {}; Object.keys(r.scores).forEach((i) => (s.scores[P(+i)] = clone(r.scores[i])));
+  s.bonusPoints = {}; Object.keys(r.bonusPoints).forEach((i) => (s.bonusPoints[P(+i)] = clone(r.bonusPoints[i])));
+  s.pickedUp = {}; Object.keys(r.pickedUp).forEach((k) => { const [h, p] = k.split(':'); s.pickedUp[h + ':' + P(+p)] = 1; });
+  const o = s.gameOpts;
+  o.nassauTeamRoster && (o.nassauTeamRoster = o.nassauTeamRoster.map((t) => t.map(P)));
+  o.vegasTeams && (o.vegasTeams = o.vegasTeams.map((t) => t.map(P)));
+  o.bankerTeamRoster && (o.bankerTeamRoster = o.bankerTeamRoster.map((t) => t.map(P)));
+  if (o.quotas) { const q = []; r.gameOpts.quotas.forEach((v, i) => (q[P(i)] = v)); o.quotas = q; }
+  s.pairings = (r.pairings || []).map((t) => t.map(P));
+  Object.values(s.wolfHoles).forEach((w) => {
+    null != w.wolf && (w.wolf = P(w.wolf));
+    Array.isArray(w.partners) && (w.partners = w.partners.map(P));
+    null != w.shuck && (w.shuck = P(w.shuck));
+  });
+  Object.keys(s.wolfBreakouts).forEach((h) => (s.wolfBreakouts[h] = P(s.wolfBreakouts[h])));
+  if (!o.bankerTeams) {
+    Object.keys(s.bankerHoles).forEach((h) => (s.bankerHoles[h] = P(s.bankerHoles[h])));
+    Object.values(s.bankerPresses).forEach((pr) => { const u = {}; Object.keys(pr.units || {}).forEach((k) => (u[P(+k)] = pr.units[k])); pr.units = u; });
+  }
+  return s;
+}
+// Wolf splits an uneven losers' pot odd-dollar-first by roster order, by
+// design, so the field's seat order matters when team sizes differ.
+// A fractional stake on equal teams is split the same whole-dollar way (B-011).
+function wolfOrderSensitive(r) {
+  if (r.gameType !== 'wolf') return false;
+  const o = r.gameOpts, vals = [o.wolfVal, o.wolfTeamVal, o.fieldVal];
+  o.stakeHist && Object.values(o.stakeHist).forEach((h) => h.forEach((e) => vals.push(e.val)));
+  if (vals.some((v) => v != null && !Number.isInteger(v))) return true;
+  return Object.values(r.wolfHoles).some((w) => !w.fixedPairs && null == w.shuck && w.partners && w.partners.length && 1 + w.partners.length !== r.players.length - 1 - w.partners.length);
+}
+function checkPermutation(r, full) {
+  if (wolfOrderSensitive(r)) return;
+  checks++;
+  const n = r.players.length;
+  // Sixes pairs by seat; only seat swaps that keep its three pairings are fair.
+  const perm = r.gameType === 'sixes' ? pick([[1, 0, 3, 2], [3, 2, 1, 0], [2, 3, 0, 1]]) : shuffle([...Array(n).keys()]);
+  const s = permuteRound(r, perm);
+  setState(s);
+  const m = money();
+  const bad = full.some((v, i) => !close(v, m[perm[i]]));
+  if (bad) fail('roster order changed money', r, { perm, before: full, after: r.players.map((_, i) => m[perm[i]]) });
+}
+
+// Everyone shoots the same net on every hole (picked-up holes included).
+function checkAllTie(game) {
+  checks++;
+  const r = genRound({ game });
+  r.bonusPoints = {};
+  r.sideBets.snake.on = false; r.sideBets.junk.on = false;
+  if (game === 'wolf') Object.values(r.wolfHoles).forEach((w) => delete w.conceded);
+  if (game === 'stableford') r.gameOpts.quotaEnabled = false;
+  if (game === 'haymarket') { const hc = r.players[0].hdcp; r.players.forEach((p) => { p.hdcp = hc; p.tee = r.players[0].tee; }); }
+  setState(r);
+  const hc = ctx.getPlayingHandicaps();
+  r.scores = {}; r.pickedUp = {};
+  for (let h = 0; h < r.holeCount; h++) {
+    const up = chance(0.08), net = Math.max(1, r.pars[h] + ri(-1, 2));
+    r.players.forEach((_, p) => {
+      r.scores[p] = r.scores[p] || {};
+      const st = ctx.strokesOnHoleFor(r, hc[p], h);
+      if (up) { r.pickedUp[h + ':' + p] = 1; r.scores[p][h] = r.pars[h] + 2 + st; } else r.scores[p][h] = net + st;
+    });
+  }
+  setState(r);
+  const m = money();
+  if (m.some((v) => !close(v, 0))) fail('all-tie round moved money', r, { money: m });
+}
+
+// Strokes on each hole follow the stroke index and total the handicap.
+function checkStrokes() {
+  checks++;
+  const H = pick([9, 18]);
+  const hdcps = shuffle(Array.from({ length: 18 }, (_, i) => i + 1));
+  const r = { holeCount: H, hdcps, gameOpts: { strokeRule: pick([undefined, 2, 3]) } };
+  const halves = H === 9 && r.gameOpts.strokeRule >= 2;
+  // Two strokes a hole is the most the table gives (B-009).
+  const hc = ri(0, halves ? 18 : 36);
+  const holes = [...Array(H).keys()];
+  const st = holes.map((h) => ctx.strokesOnHoleFor(r, hc, h));
+  const total = st.reduce((a, b) => a + b, 0);
+  const expected = halves || H === 18 ? hc : null;
+  if (expected != null && total !== expected) return fail('strokes do not total the handicap', { r, hc }, { st, total });
+  // Harder holes (lower index among the holes played) never get fewer strokes.
+  for (const a of holes) for (const b of holes) if (hdcps[a] < hdcps[b] && st[a] < st[b]) return fail('strokes out of index order', { r, hc }, { st });
+  if (st.some((v) => v < 0 || v > 2 || !Number.isInteger(v))) return fail('bad stroke count', { r, hc }, { st });
+}
+function checkPlayingHandicaps(r) {
+  checks++;
+  const hc = Array.from(ctx.playingHandicapsFor(r), Number);
+  if (hc.some((v) => !Number.isInteger(v) || v < 0) || (hc.length && Math.min(...hc) !== 0)) return fail('playing handicaps not whole, non-negative, off the low man', r, { hc });
+  const perm = shuffle([...Array(r.players.length).keys()]);
+  const s = permuteRound(r, perm);
+  const hc2 = Array.from(ctx.playingHandicapsFor(s), Number);
+  if (hc.some((v, i) => v !== hc2[perm[i]])) fail('playing handicaps depend on roster order', r, { hc, hc2, perm });
+}
+
+// ---------- run ----------
+const t0 = Date.now();
+console.log(`invariants: seed=${SEED} rounds=${ROUNDS}  (replay: SEED=${SEED} ROUNDS=${ROUNDS} node test/invariants.test.js)`);
+const perGame = {};
+for (let k = 0; k < ROUNDS; k++) {
+  const game = GAMES[k % GAMES.length];
+  perGame[game] = (perGame[game] || 0) + 1;
+  let r;
+  try {
+    r = fillScores(genRound({ game }), { complete: chance(0.8) });
+    setState(r);
+    const full = money();
+    checkSettlement(r, full);
+    checkPlayingHandicaps(r);
+    if (Object.keys(r.scores[0] || {}).length === r.holeCount) checkIncremental(r, full);
+    checkPermutation(r, full);
+    checkBreakdown(r, full);
+    checkPickUps(r);
+    checkStakeScaling(r, full);
+    checkMonotone(r, full);
+    if (k % 3 === 0) checkSaveReload(r, full);
+    if (SYMMETRIC.includes(game) && k % 2 === 0) checkAllTie(game);
+    checkStrokes();
+  } catch (err) {
+    fail('threw: ' + err.message, r, err.stack && err.stack.split('\n').slice(0, 4).join(' | '));
+  }
+  if (failures.length >= 20) break;
+}
+const secs = ((Date.now() - t0) / 1000).toFixed(1);
+console.log(`  ${checks} checks over ${ROUNDS} rounds in ${secs}s: ${Object.entries(perGame).map(([g, c]) => g + ' ' + c).join(', ')}`);
+if (failures.length) {
+  const byKind = {};
+  failures.forEach((f) => (byKind[f.kind] = byKind[f.kind] || f));
+  for (const [kind, f] of Object.entries(byKind)) {
+    console.log(`\n  FAIL - ${kind}  (${failures.filter((x) => x.kind === kind).length}x)`);
+    console.log('    detail: ' + JSON.stringify(f.detail));
+    console.log('    round:  ' + JSON.stringify(f.round));
+  }
+  console.log(`\nFAILED (seed ${SEED})`);
+  process.exit(1);
+}
+console.log('  ok - all invariants held');
