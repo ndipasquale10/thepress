@@ -15537,6 +15537,22 @@ function getWolfTeams(e) {
   for (let e = 0; e < state.players.length; e++) t.includes(e) || a.push(e);
   return { wolfPack: t, field: a, isLone: !e.partners || 0 === e.partners.length };
 }
+/* Split the losers' pot across the winners, odd unit to the lowest-index winners.
+   On a whole-dollar stake the unit is a whole dollar (the intended behaviour --
+   golfers settle in dollars), so $1 x 3 losers over 2 winners pays +2/+1. On a
+   fractional stake the unit is a cent, so equal teams pay every winner exactly
+   the stake ($1.50 2v2 is +1.50/+1.50, B-011: it used to switch to dollars
+   whenever the POT happened to be whole and paid +2/+1, by seat order). Either
+   way the shares add up to the pot exactly (an older split floored to dollars
+   and counted leftover DOLLARS as players, inventing 50c a hole at $2.50 2v3).
+   Shares are units / scale, not units * 0.01, so cents carry no float noise. */
+function splitWolfPot(stake, loserCount, winnerCount) {
+  const scale = Number.isInteger(stake) ? 1 : 100,
+    total = Math.round(loserCount * stake * scale),
+    each = Math.floor(total / winnerCount),
+    leftover = total - each * winnerCount;
+  return Array.from({ length: winnerCount }, (_, ix) => (each + (ix < leftover ? 1 : 0)) / scale);
+}
 function calcWolfMoney() {
   const e = state.players.length,
     T = state.gameOpts,
@@ -15599,29 +15615,18 @@ function calcWolfMoney() {
           });
         });
       else {
-        const W = uu > 0 ? pk : fd,
-          L = uu > 0 ? fd : pk,
+        const winners = uu > 0 ? pk : fd,
+          losers = uu > 0 ? fd : pk,
           sm = (null != t.wolfTeamVal ? t.wolfTeamVal : t.wolfVal) * cc * cd,
           lg = (null != t.fieldVal ? t.fieldVal : t.wolfVal) * cc * cd,
-          st = L.length < W.length ? sm : lg,
-          P = L.length * st,
-          /* Split the losers' pot across the winners, odd unit to the lowest-index
-   winners. The unit is a whole dollar while the pot is whole dollars (the
-   intended behaviour -- golfers settle in dollars), but this used to floor to
-   dollars unconditionally and then treat the leftover DOLLARS as a COUNT of
-   players, which invented money on any fractional stake: $2.50/point with 2
-   winners and 3 losers paid out $8 against $7.50 collected. A fractional pot
-   now splits in cents, so it stays exactly zero-sum for any stake. */
-          un = Number.isInteger(P) ? 1 : 0.01,
-          tot = Math.round(P / un),
-          per = Math.floor(tot / W.length),
-          rem = tot - per * W.length;
-        (L.forEach((p) => {
-          a[p] -= st;
-        }),
-          W.forEach((p, ix) => {
-            a[p] += (per + (ix < rem ? 1 : 0)) * un;
-          }));
+          stake = losers.length < winners.length ? sm : lg,
+          shares = splitWolfPot(stake, losers.length, winners.length);
+        losers.forEach((seat) => {
+          a[seat] -= stake;
+        });
+        winners.forEach((seat, ix) => {
+          a[seat] += shares[ix];
+        });
       }
       continue;
     }
@@ -15697,29 +15702,18 @@ function calcWolfMoney() {
         });
       });
     else if (0 !== u) {
-      const W = u > 0 ? l : r,
-        L = u > 0 ? r : l,
+      const winners = u > 0 ? l : r,
+        losers = u > 0 ? r : l,
         sm = (null != t.wolfTeamVal ? t.wolfTeamVal : t.wolfVal) * b,
         lg = (null != t.fieldVal ? t.fieldVal : t.wolfVal) * b,
-        st = L.length < W.length ? sm : lg,
-        P = L.length * st,
-        /* Split the losers' pot across the winners, odd unit to the lowest-index
-   winners. The unit is a whole dollar while the pot is whole dollars (the
-   intended behaviour -- golfers settle in dollars), but this used to floor to
-   dollars unconditionally and then treat the leftover DOLLARS as a COUNT of
-   players, which invented money on any fractional stake: $2.50/point with 2
-   winners and 3 losers paid out $8 against $7.50 collected. A fractional pot
-   now splits in cents, so it stays exactly zero-sum for any stake. */
-        un = Number.isInteger(P) ? 1 : 0.01,
-        tot = Math.round(P / un),
-        per = Math.floor(tot / W.length),
-        rem = tot - per * W.length;
-      (L.forEach((p) => {
-        a[p] -= st;
-      }),
-        W.forEach((p, ix) => {
-          a[p] += (per + (ix < rem ? 1 : 0)) * un;
-        }));
+        stake = losers.length < winners.length ? sm : lg,
+        shares = splitWolfPot(stake, losers.length, winners.length);
+      losers.forEach((seat) => {
+        a[seat] -= stake;
+      });
+      winners.forEach((seat, ix) => {
+        a[seat] += shares[ix];
+      });
     }
   }
   return a;

@@ -469,14 +469,12 @@ function permuteRound(r, perm) { // perm[old] = new
   }
   return s;
 }
-// Wolf splits an uneven losers' pot odd-dollar-first by roster order, by
-// design, so the field's seat order matters when team sizes differ.
-// A fractional stake on equal teams is split the same whole-dollar way (B-011).
+// Wolf splits an uneven losers' pot odd-unit-first by roster order, by
+// design, so the field's seat order matters when team sizes differ. Equal
+// teams pay every winner exactly the stake on any stake (B-011), so they are
+// always checked.
 function wolfOrderSensitive(r) {
   if (r.gameType !== 'wolf') return false;
-  const o = r.gameOpts, vals = [o.wolfVal, o.wolfTeamVal, o.fieldVal];
-  o.stakeHist && Object.values(o.stakeHist).forEach((h) => h.forEach((e) => vals.push(e.val)));
-  if (vals.some((v) => v != null && !Number.isInteger(v))) return true;
   return Object.values(r.wolfHoles).some((w) => !w.fixedPairs && null == w.shuck && w.partners && w.partners.length && 1 + w.partners.length !== r.players.length - 1 - w.partners.length);
 }
 function checkPermutation(r, full) {
