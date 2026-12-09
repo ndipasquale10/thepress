@@ -19,7 +19,14 @@
 //      playing handicap; playing handicaps are whole, off the low man and
 //      independent of roster order; a picked-up hole nets double bogey;
 //   8. doubling every stake doubles everyone's money, and the per-bet
-//      breakdown and the per-hole money log both add back up to the total.
+//      breakdown and the per-hole money log both add back up to the total;
+//   9. Stableford, BBB, Dots, Snake, no-carry Skins and the Junk side bet
+//      pay exactly what an independent statement of their rules says, and
+//      Haymarket pays out its pot exactly once (half to first place);
+//  10. a phone joining the live round settles exactly as the host does, and
+//      the live payload holds no nested array (Firestore refuses them);
+//  11. undoing any run of edits (scores, pick-ups, bonus awards) restores
+//      the money exactly.
 //
 // Seeded and replayable:  SEED=12345 ROUNDS=20000 node test/invariants.test.js
 // (default seed is fixed; SEED=random for a fresh draw)
@@ -101,7 +108,7 @@ scriptBlocks.forEach((code, i) => {
   }
 });
 
-const required = ['calcMoney', 'roundNetsToCents', 'computeSettlement', 'computeRunningTotals', 'computeHoleMoney', 'moneyBreakdown', 'netRow', 'saveCurrentRound', 'saveFinishedRound', 'readRounds', 'loadRound', 'setStakeFrom', 'getPlayingHandicaps', 'playingHandicapsFor', 'strokesOnHoleFor', 'pickUpGross', 'invalidateMoneyCache', 'invalidateHdcpCache'];
+const required = ['calcMoney', 'roundNetsToCents', 'computeSettlement', 'computeRunningTotals', 'computeHoleMoney', 'moneyBreakdown', 'netRow', 'saveCurrentRound', 'saveFinishedRound', 'readRounds', 'loadRound', 'setStakeFrom', 'getPlayingHandicaps', 'playingHandicapsFor', 'strokesOnHoleFor', 'pickUpGross', 'invalidateMoneyCache', 'invalidateHdcpCache', 'mainGameMoney', 'sideBetParts', 'haymarketPayout', 'liveRoundPayload', 'applyLiveDoc', 'pushUndo', 'doUndo', 'setPickUp', 'addBonus', 'removeBonus'];
 for (const fn of required) {
   if (typeof ctx[fn] !== 'function') {
     console.error(`FATAL: ${fn} was not found in the loaded script context.`);
@@ -551,6 +558,152 @@ function checkPlayingHandicaps(r) {
   if (hc.some((v, i) => v !== hc2[perm[i]])) fail('playing handicaps depend on roster order', r, { hc, hc2, perm });
 }
 
+// ---------- per-game oracles ----------
+// Independent re-statements of each points game's rules, straight from the
+// game descriptions, compared against the app's money. Net scores come from
+// the gross card and strokesOnHoleFor(), not from the app's own net table.
+function oracleNets(r) {
+  setState(r);
+  const hc = Array.from(ctx.getPlayingHandicaps(), Number);
+  return (h) => r.players.map((_, p) => {
+    const g = r.scores[p] && r.scores[p][h];
+    return g == null ? null : g - ctx.strokesOnHoleFor(r, hc[p], h);
+  });
+}
+// "Each player pays every other the difference in points" -- the shape every
+// points game (Stableford, BBB, Dots, Junk) settles in.
+const pairwise = (pts, val) => pts.map((a) => pts.reduce((s, b) => s + (a - b) * val, 0));
+const flatStakes = (r) => !r.gameOpts.stakeHist;
+function bonusKeys(r, p, h) {
+  const rec = r.bonusPoints[p] && r.bonusPoints[p][h];
+  return rec && typeof rec === 'object' ? Object.keys(rec).filter((k) => rec[k]) : [];
+}
+function checkOracle(r, full) {
+  const g = r.gameType, o = r.gameOpts, n = r.players.length, H = r.holeCount;
+  // Side bets settle on top of the main game; compare the main game alone.
+  setState(r);
+  const main = Array.from(vm.runInContext('mainGameMoney()', ctx), Number);
+  let want = null;
+  if (g === 'stableford' && flatStakes(r) && !o.quotaEnabled) {
+    // Modified Stableford on net: albatross+ 8, eagle 5, birdie 2, par 0, bogey -1, worse -3.
+    const net = oracleNets(r), pts = Array(n).fill(0);
+    for (let h = 0; h < H; h++) net(h).forEach((v, p) => {
+      if (v == null) return;
+      const d = v - r.pars[h];
+      pts[p] += d <= -3 ? 8 : d === -2 ? 5 : d === -1 ? 2 : d === 0 ? 0 : d === 1 ? -1 : -3;
+    });
+    want = pairwise(pts, o.ptVal);
+  } else if ((g === 'bingo' || g === 'dots') && flatStakes(r)) {
+    // A point per award on the card (Haymarket picks are not points).
+    const pts = r.players.map((_, p) => { let c = 0; for (let h = 0; h < H; h++) c += bonusKeys(r, p, h).filter((k) => k !== 'hmG' && k !== 'hmK').length; return c; });
+    want = pairwise(pts, g === 'bingo' ? o.ptVal : o.dotVal);
+  } else if (g === 'snake') {
+    // The last player to 3-putt holds the snake and pays everyone the pot.
+    let holder = -1;
+    for (let h = 0; h < H; h++) for (let p = 0; p < n; p++) bonusKeys(r, p, h).includes('0') && (holder = p);
+    want = r.players.map((_, p) => (holder < 0 ? 0 : p === holder ? -(n - 1) * o.potVal : o.potVal));
+  } else if (g === 'skins' && !o.carry && flatStakes(r)) {
+    // No carry: a hole's outright low net takes the skin off everybody.
+    const net = oracleNets(r), sk = Array(n).fill(0);
+    for (let h = 0; h < H; h++) {
+      const row = net(h);
+      if (row.some((v) => v == null)) continue;
+      const lo = Math.min(...row), w = row.filter((v) => v === lo);
+      w.length === 1 && sk[row.indexOf(lo)]++;
+    }
+    want = pairwise(sk, o.skinVal);
+  } else if (g === 'haymarket') {
+    checkHaymarketPot(r, main);
+  }
+  if (want) {
+    checks++;
+    if (want.some((v, i) => !close(v, main[i]))) fail(`${g} money differs from its rules`, r, { want, got: main });
+  }
+  // The Junk side bet: a point per Greenie/Sandy/Barkie/Birdie/Eagle/Polie
+  // (record keys 1-6); 3-putts (key 0) and Haymarket picks are not junk.
+  if (r.sideBets.junk.on && g !== 'bingo' && g !== 'dots' && !r.sideBets.junk.stakeHist) {
+    checks++;
+    const pts = r.players.map((_, p) => { let c = 0; for (let h = 0; h < H; h++) c += bonusKeys(r, p, h).filter((k) => ['1', '2', '3', '4', '5', '6'].includes(k)).length; return c; });
+    const want2 = pairwise(pts, +r.sideBets.junk.val || 0);
+    const got = JSON.parse(vm.runInContext('JSON.stringify(sideBetParts())', ctx)).junk;
+    if (!got || want2.some((v, i) => !close(v, got[i]))) fail('junk side bet differs from its rules', r, { want: want2, got });
+  }
+}
+// Haymarket is a pot: every buy-in paid out exactly once, nobody loses more
+// than their buy-in, first place takes half (split on a tie) and nobody
+// outside first place wins more than first place's half.
+function checkHaymarketPot(r, m) {
+  checks++;
+  const buy = +r.gameOpts.buyIn || 0, n = r.players.length;
+  if (!m.some((v) => v !== 0)) return; // nothing played yet
+  if (m.some((v) => v < -buy - 1e-9)) return fail('haymarket: a player lost more than the buy-in', r, { money: m, buy });
+  const po = JSON.parse(vm.runInContext('JSON.stringify(haymarketPayout())', ctx));
+  const recv = po.recv.reduce((a, b) => a + b, 0);
+  if (!close(recv, buy * n)) return fail('haymarket: payouts do not add up to the pot', r, { recv: po.recv, pot: buy * n });
+  if (po.first.some((i) => !close(m[i] + buy, buy * n / 2 / po.first.length))) return fail('haymarket: first place did not take half the pot', r, { money: m, first: po.first });
+  if (m.some((v, i) => !po.first.includes(i) && v + buy > buy * n / 2 + 1e-9)) fail('haymarket: someone outside first won more than half the pot', r, { money: m });
+}
+
+// The live round: what the host publishes (liveRoundPayload) and a joining
+// phone reads back (applyLiveDoc) must settle to the same money. Firestore
+// refuses nested arrays, so the payload must not carry any either.
+// Narrowed: Wolf fixed pairs (B-021: pairings are not in the payload) and the
+// team rosters held as nested arrays in gameOpts (B-022).
+const LIVE_NESTED_KNOWN = /^\.gameOpts\.(vegasTeams|nassauTeamRoster|bankerTeamRoster)\[/; // B-022
+function nestedArrayPath(v, path = '') {
+  if (Array.isArray(v)) {
+    for (let i = 0; i < v.length; i++) {
+      if (Array.isArray(v[i])) return path + '[' + i + ']';
+      const q = nestedArrayPath(v[i], path + '[' + i + ']');
+      if (q) return q;
+    }
+  } else if (v && typeof v === 'object') {
+    for (const k of Object.keys(v)) { const q = nestedArrayPath(v[k], path + '.' + k); if (q) return q; }
+  }
+  return null;
+}
+function checkLiveRoundTrip(r, full) {
+  if (r.gameOpts.fixedPairs) return; // B-021
+  // A live round is a round started today: rule 3, tees stamped on the roster.
+  if (!(r.gameOpts.strokeRule >= 3)) return;
+  checks++;
+  const s = clone(r);
+  s.selectedTee && s.players.forEach((p) => (p.tee = p.tee || { name: s.selectedTee.name, rating: s.selectedTee.rating, slope: s.selectedTee.slope, par: s.selectedTee.par }));
+  setState(s);
+  const host = money();
+  const payload = vm.runInContext(`(function () {
+    const was = currentUser; currentUser = { uid: 'host' };
+    try { return JSON.stringify(liveRoundPayload('ABCDEF'), (k, v) => (k === 'updatedAt' ? undefined : v)); }
+    finally { currentUser = was; }
+  })()`, ctx);
+  const doc = JSON.parse(payload);
+  const nested = nestedArrayPath(doc);
+  if (nested && !LIVE_NESTED_KNOWN.test(nested)) return fail('live round payload holds a nested array', r, { path: nested });
+  setState({ players: [], scores: {}, gameOpts: {}, pars: [], hdcps: [], pairings: [], sideBets: {} });
+  vm.runInContext(`applyLiveDoc({ id: 'ABCDEF', data: () => (${payload}) }, 'ABCDEF'); invalidateHdcpCache(); invalidateMoneyCache();`, ctx);
+  const joined = money();
+  if (joined.some((v, i) => !close(v, host[i]))) fail('a phone joining the live round settles differently', r, { host, joined });
+}
+
+// Undo after any run of edits puts the money back exactly.
+function checkUndo(r, full) {
+  checks++;
+  setState(r);
+  vm.runInContext('undoStack.length = 0; _undoKey = null;', ctx);
+  const H = r.holeCount, n = r.players.length;
+  const steps = ri(1, 4);
+  for (let k = 0; k < steps; k++) {
+    const p = ri(0, n - 1), h = ri(0, H - 1), what = ri(0, 3);
+    if (what === 0) vm.runInContext(`pushUndo(); state.scores[${p}] = state.scores[${p}] || {}; state.scores[${p}][${h}] = ${ri(1, 9)}; invalidateMoneyCache();`, ctx);
+    else if (what === 1) vm.runInContext(`state.scores[${p}] && setPickUp(${p}, ${h})`, ctx);
+    else if (what === 2) vm.runInContext(`addBonus(${p}, ${h}, ${ri(0, 6)})`, ctx);
+    else vm.runInContext(`removeBonus(${p}, ${h})`, ctx);
+  }
+  for (let k = 0; k < steps; k++) vm.runInContext('doUndo()', ctx);
+  const m = money();
+  if (m.some((v, i) => v !== full[i])) fail('undo did not restore the money', r, { before: full, after: m });
+}
+
 // ---------- run ----------
 const t0 = Date.now();
 console.log(`invariants: seed=${SEED} rounds=${ROUNDS}  (replay: SEED=${SEED} ROUNDS=${ROUNDS} node test/invariants.test.js)`);
@@ -572,6 +725,9 @@ for (let k = 0; k < ROUNDS; k++) {
     checkStakeScaling(r, full);
     checkMonotone(r, full);
     if (k % 3 === 0) checkSaveReload(r, full);
+    checkOracle(r, full);
+    if (k % 3 === 1) checkLiveRoundTrip(r, full);
+    if (k % 3 === 2) checkUndo(r, full);
     if (SYMMETRIC.includes(game) && k % 2 === 0) checkAllTie(game);
     checkStrokes();
   } catch (err) {

@@ -288,7 +288,193 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: XS · impact 2, confidence 4, effort 2
 - **Status**: Ready
 
+### B-030 · Run the offline / launch-network / update guard in `npm` and CI — score 20.0
+- **Why**: Found by the speed guardian (2026-12-09, `docs/perf-baseline.md`).
+  Every flow test runs from `file://`, where the service worker never
+  registers, so nothing automated checks the app's core promises: no
+  other-origin request before the first screen (Firebase only via
+  `ensureFirebase()`), opening with no signal, and the "New version ready"
+  update prompt. A regression in `sw.js` or the launch path would only be
+  caught by the weekly manual measurement. `test/offline-launch.mjs` now
+  covers all three over HTTP (server stopped for airplane mode, not just
+  `setOffline`); it passes today (13/0) with the one-launch offline case
+  reported as a known failure for B-014.
+- **Done when**: an `npm run test:offline` script runs
+  `node test/offline-launch.mjs` and CI runs it alongside `test:flows`;
+  when B-014 ships, `KNOWN_FAIL_SINGLE_LAUNCH` is set to `false` in the same
+  PR so the one-launch case is enforced.
+- **Touches**: `package.json`, the CI test workflow (not `deploy-rules.yml`)
+- **Size**: XS · impact 4, confidence 5, effort 1
+- **Status**: Ready
+
 ---
+
+### B-020 · Bug: Junk side bet without Snake records a Greenie as a 3-putt, so Greenies pay $0 — score 25.0
+- **Found by**: bug hunter, 2026-12-09, reading the bonus buttons while adding the Junk oracle to
+  `test/invariants.test.js`, then confirmed by rendering the hole in the sandbox and tapping the button.
+  The hunt cannot see it: the money math is right for what gets stored, but the button stores the wrong key.
+- **Minimal round**: 2 players A, B, hdcp 0, 9 holes, par 4. `gameType: "skins"`,
+  `gameOpts: { skinVal: 1, carry: false, strokeRule: 3 }`,
+  `sideBets: { junk: { on: true, val: 2 }, snake: { on: false }, skins: { on: false } }`.
+  On hole 1, tap **Greenie** for A.
+- **Expected**: A records a Greenie (`bonusPoints[0][0] = { 1: true }`) and the Junk bet pays `[2, -2]`.
+- **Actual**: the button is `addBonus(0,0,0)`, so it stores key 0, which is "3-Putt": `{ 0: true }`.
+  Junk pays `[0, 0]`. The Greenie button never lights up (it checks key 1), and every other button
+  is off by one: Sandy stores Greenie, ..., Polie stores Eagle. Those still pay, because junk
+  categories are all worth the same, but the card records the wrong thing. If the Snake side bet is
+  turned on later, a player who won a Greenie suddenly holds the snake.
+- **Suspected function**: `renderHole()` in `src/js/app/10-scoring.js`, bonus section. With side
+  bets the button list is `_idx = [snake ? 0, junk ? 1..6]`, and `awarded` / `removeBonusCategory`
+  use `_ci(c)`, but the add call is `addBonus(${s},${e},${c})` with the raw button position.
+  It should be `addBonus(s, e, _ci(c))`. Snake and Junk together happen to line up, so only Junk alone is wrong.
+- **Done when**: every side-bet button stores the category it shows, for Junk alone, Snake alone and
+  both; a test renders the hole, takes each button's `data-act`, and checks the stored key.
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: In progress
+
+### B-021 · Bug: In a live Wolf round with fixed pairs, joining phones settle without the pairings — score 12.5
+- **Found by**: bug hunter, 2026-12-09, new live round-trip invariant (`checkLiveRoundTrip` in
+  `test/invariants.test.js`, `SEED=2829626026`). It failed on 86 of 500 Wolf rounds, every one with
+  `fixedPairs`. Fixed-pairs rounds are now skipped there with a `B-021` note.
+- **Minimal round**: 4 players A–D, hdcp 0, 9 holes, par 4, `gameType: "wolf"`,
+  `gameOpts: { wolfVal: 1, lone2x: false, fixedPairs: true, strokeRule: 3 }`,
+  `pairings: [[0,2],[1,3]]`, `pairingsLocked: true`,
+  `wolfHoles: { 0: { fixedPairs: true, wolfTeam: 0, allyTeams: [], hammers: 0 } }`, hole 1 gross `[4,5,5,5]`.
+- **Expected**: the host and every joined phone or spectator show `[2, -2, 2, -2]`.
+- **Actual**: the host shows `[2, -2, 2, -2]`. A phone that joins via `applyLiveDoc` shows
+  `[0, 0, 0, 0]` when it has no pairings, or `[2, 2, -2, -2]` once the Wolf section fills in the
+  default pairs `[[0,1],[2,3]]`. The snapshot handler never sends pairings either, so the phones
+  never agree.
+- **Suspected function**: `liveRoundPayload()` / `applyLiveDoc()` / `subscribeLiveUpdates()` in
+  `src/js/cloud/02-live-rounds.js`. `pairings` and `pairingsLocked` are not in the payload or in
+  `liveProgress()`. `pairings` is a nested array, which Firestore refuses (see B-022), so it has to
+  be encoded (for example `{ "0": [0,2], "1": [1,3] }`) on the way out and decoded on the way in.
+- **Done when**: a joined phone settles a fixed-pairs Wolf round exactly as the host does; the
+  `B-021` skip in `checkLiveRoundTrip` is removed and the hunt passes.
+- **Size**: S · impact 5, confidence 5, effort 2
+- **Status**: Ready
+
+### B-022 · Bug: Going live fails for every Vegas round and for team Nassau / team Banker (nested arrays) — score 8.0
+- **Found by**: bug hunter, 2026-12-09, the live round-trip invariant's "no nested arrays in the
+  payload" check. 500 of 500 Vegas rounds, 157 of 500 Nassau and 77 of 500 Banker failed on
+  `SEED=2829626026`. Those three paths are allowed in `LIVE_NESTED_KNOWN` with a `B-022` note.
+  Confirmed against the real SDK (firebase 10, scratch probe): `setDoc(doc, { gameOpts: { vegasTeams: [[0,1],[2,3]] } })`
+  throws `Function setDoc() called with invalid data. Nested arrays are not supported`.
+  `stakeAt()`'s comment in `12-games.js` already says Firestore refuses nested arrays.
+- **Minimal round**: any Vegas round. Setup always writes `gameOpts.vegasTeams: [[0,1],[2,3]]`.
+  The same goes for `gameOpts.nassauTeams` with `nassauTeamRoster: [[0,1],[2,3]]` and for
+  `bankerTeams` with `bankerTeamRoster`.
+- **Expected**: Share → a live code, and friends can join.
+- **Actual**: `shareRoundLive()` retries `set(liveRoundPayload(...))` 5 times and shows "Could not
+  start a live round. Try again." For a round that is already live, Edit Round's
+  `syncEditedRoundLive()` update fails silently (`.catch(() => {})`), so a stake or handicap edit
+  never reaches the other phones.
+- **Suspected function**: `liveRoundPayload()` and `applyLiveDoc()` / `applyLiveSetup()` in
+  `src/js/cloud/02-live-rounds.js`, and `syncEditedRoundLive()` in `src/js/app/07-edit-round.js`.
+  Encode the team arrays as maps (or as `"0,1"` strings) on the way out and decode them on the way in.
+- **Done when**: no live payload contains a nested array (the `LIVE_NESTED_KNOWN` allowance in
+  `test/invariants.test.js` is removed), a joined Vegas round settles like the host's, and
+  `test:live` covers a Vegas round.
+- **Size**: S · impact 4, confidence 4, effort 2
+- **Status**: Ready
+
+### B-023 · Bug: Cloud backup stops for good once any saved round holds a nested array — score 8.0
+- **Found by**: bug hunter, 2026-12-09, following B-022 into the account sync. Confirmed with the
+  same SDK probe: `setDoc(doc, { rounds: { r1: { pairings: [[0,1],[2,3]] } } })` throws "Nested
+  arrays are not supported". An empty `pairings: []` is accepted.
+- **Minimal round**: a signed-in player with one saved Vegas round (`gameOpts.vegasTeams`), or a
+  team Nassau / team Banker round, or a fixed-pairs Wolf round (`pairings: [[0,1],[2,3]]`, which
+  `saveCurrentRound()` stores).
+- **Expected**: every round is backed up to the account and shows up on the player's other devices.
+- **Actual**: `syncRoundsToFirestore()` writes the whole `rounds` map in one `set(..., { merge: true })`.
+  The SDK rejects the write, so no round is backed up from then on, including deletions. The
+  async rejection gets past `safeFirebaseSync()`'s try/catch, so nobody is told.
+- **Suspected function**: `syncRoundsToFirestore()` in `src/js/cloud/01-auth-and-sync.js` (and the
+  merge on read in `syncFromFirestore()`). Encode nested arrays in the stored form for the cloud and
+  decode them on read. Share the codec with B-022.
+- **Done when**: a test runs every stored round shape through the cloud encoder and finds no nested
+  arrays, and the round comes back from the decoder and settles to the same money.
+- **Size**: S · impact 4, confidence 4, effort 2
+- **Status**: Ready
+
+### B-024 · Bug: Changing the Wolf order while viewing an earlier hole erases picks already played — score 25.0
+- **Found by**: bug hunter, 2026-12-09, reading `saveEditRound()` next to `stakeChangeHole()`, then
+  confirmed by driving `saveEditRound()` in the sandbox.
+- **Minimal round**: 4 players A–D, hdcp 0, 9 holes, par 4, `gameType: "wolf"`,
+  `gameOpts: { wolfVal: 1, lone2x: true, strokeRule: 3 }`. Lone wolf on holes 1–3:
+  `wolfHoles: { 0: {wolf:0,partners:[]}, 1: {wolf:1,partners:[]}, 2: {wolf:2,partners:[]} }`.
+  Gross A `[4,4,4]`, B `[5,3,5]`, C `[5,5,5]`, D `[5,5,3]`. The player taps back to hole 1
+  (`currentHole: 0`), opens Edit Round, swaps B and C in the Wolf order, and saves.
+- **Expected**: `[6, 14, -18, -2]` before and after. Holes already played keep paying what they
+  were played for. Only holes not yet played follow the new order.
+- **Actual**: `[6, -2, -2, -2]`. The picks for holes 2 and 3 are deleted, so their money is gone.
+  From hole 4 (`currentHole: 3`) the same edit changes nothing.
+- **Suspected function**: `saveEditRound()` in `src/js/app/07-edit-round.js`:
+  `for (let h = state.currentHole; h < maxHole(); h++) … delete state.wolfHoles[h]`. Start from
+  `stakeChangeHole()` (the first hole not yet scored or conceded), as the stake edit does just below it.
+- **Done when**: a wolf-order edit never removes a pick on a scored or conceded hole, wherever the
+  player is looking; regression test for the round above.
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Ready
+
+### B-025 · Bug: Adding a dot to a legacy numeric bonus record drops points (3 dots + 1 = 2) — score 15.0
+- **Found by**: bug hunter, 2026-12-09, reading `getBonusCount()` while writing the Dots/BBB oracle,
+  then confirmed with `addBonus()` in the sandbox.
+- **Minimal round**: 2 players, hdcp 0, `gameType: "dots"`, `gameOpts: { dotVal: 1, strokeRule: 3 }`,
+  hole 1 gross `[4, 4]`, legacy record `bonusPoints: { 0: { 0: 3 } }` (a count, as older versions stored it).
+  Then A gets one more dot on hole 1 (`addBonus(0, 0, 1)`).
+- **Expected**: A has 4 dots: `[4, -4]`.
+- **Actual**: before the tap `[3, -3]`, after it `[2, -2]`. `addBonus()` rewrites the count as
+  `{ __legacy: 3, 1: true }` and `getBonusCount()` counts object keys, so the 3 becomes 1.
+  `getBonusCountIn()` (Junk) ignores `__legacy` entirely.
+- **Suspected function**: `getBonusCount()` in `src/js/app/10-scoring.js`: count `__legacy` as its
+  value, not as one key. Or convert numeric records on load instead of on the first edit.
+- **Confidence 3**: this only matters if saved rounds with numeric records still exist on players'
+  phones. The `"number" == typeof a` branches suggest they did.
+- **Done when**: editing a legacy record never changes the points it already had; regression test.
+- **Size**: XS · impact 5, confidence 3, effort 1
+- **Status**: Ready
+
+### B-026 · Bug: Dots or BBB with the Snake side bet: a Greenie / Bingo hands that player the snake — score 12.5
+- **Found by**: bug hunter, 2026-12-09, same code as B-020, confirmed by rendering the hole and
+  tapping the button in the sandbox.
+- **Minimal round**: 2 players A, B, hdcp 0, 9 holes, par 4. `gameType: "dots"`,
+  `gameOpts: { dotVal: 1, strokeRule: 3 }`, `sideBets: { snake: { on: true, val: 5 } }` (setup
+  allows it). On hole 1, tap **Greenie** for A. With `gameType: "bingo"`, tap **Bingo**: same result.
+- **Expected**: A wins a dot and nobody 3-putted: `[1, -1]`.
+- **Actual**: `[-4, 4]`. A main-game button stores keys 0..5 (Dots) / 0..2 (BBB), and the snake
+  reads key 0 as a 3-putt, so A holds the snake and pays $5. The screen also has no 3-Putt button,
+  because with a Dots/BBB/Snake main game `_side` is false and the side-bet buttons are never drawn.
+  The same goes for a Snake main game with Junk on: Junk can never be recorded.
+- **Suspected function**: `renderHole()` bonus section in `src/js/app/10-scoring.js` (the `_side` /
+  `_idx` choice), together with the shared key space in `bonusPoints`. Give Dots and BBB categories
+  their own keys (or offset them past the side-bet keys) and draw the active side bets' buttons next
+  to the main game's. Existing Dots/BBB rounds store keys 0..5, so reading them needs a migration or
+  a per-game key map.
+- **Done when**: no main-game award changes a side bet; with Snake on, a 3-Putt button is offered
+  in Dots/BBB; a test drives the buttons for every game × side-bet combination.
+- **Size**: S · impact 5, confidence 5, effort 2
+- **Status**: Ready
+
+### B-027 · Bug: A picked-up hole stops netting double bogey once a handicap is edited — score 12.5
+- **Found by**: bug hunter, 2026-12-09, extending the hunt's "picked-up hole nets double bogey"
+  check to Edit Round, confirmed by driving `setPickUp()` and `saveEditRound()` in the sandbox.
+- **Minimal round**: 2 players, A hdcp 10, B hdcp 0, 18 holes, par 4, stroke index = hole number.
+  `gameType: "skins"`, `gameOpts: { skinVal: 1, carry: false, strokeRule: 3 }`. Hole 1: B gross 6,
+  A picks up (`setPickUp(0, 0)` stores gross 7 = par + 2 + 1 stroke). Then Edit Round corrects B's
+  handicap from 0 to 10 and saves.
+- **Expected**: A's pick-up still nets double bogey (6), the hole is halved: `[0, 0]`.
+- **Actual**: A's gross stays 7, A no longer gets a stroke (playing handicaps are off the low man,
+  now both 0), net 7: `[-1, 1]`. Any edit that moves strokes does this: a handicap (anyone's, because
+  of the low man), the handicap mode, or a live-round setup change through `applyLiveSetup()`.
+- **Suspected function**: `pickUpGross()` / `setPickUp()` in `src/js/app/10-scoring.js` store a gross
+  worked out from today's strokes. Re-derive the gross of every `pickedUp` cell after anything that
+  changes playing handicaps (`saveEditRound()`, `applyLiveSetup()`), or have `netRow()` score a
+  picked-up cell as par + 2 directly.
+- **Done when**: a picked-up hole nets par + 2 after any handicap or mode change; the hunt's
+  `checkPickUps` runs again after a random handicap edit and passes.
+- **Size**: S · impact 5, confidence 5, effort 2
+- **Status**: Ready
 
 ## Needs decision
 
