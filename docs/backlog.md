@@ -252,7 +252,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
   the whole flow suite runs to the end.
 - **Touches**: `test/flows.mjs` only
 - **Size**: XS · impact 5, confidence 5, effort 1
-- **Status**: Ready
+- **Status**: In progress
 
 ### B-017 · Stakes with fractions of a cent aren't exactly zero-sum — score 6.7
 - **Why**: Found by the money auditor (2026-12-01). Stake inputs have

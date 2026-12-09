@@ -2248,22 +2248,27 @@ section("Strokes come from each player's course handicap on the group's tees");
     document.querySelector("#course-results .course-item").click();
     const c = window._selectedCourse,
       first = state.selectedTee && state.selectedTee.name,
-      blueAt = c.tees.findIndex((t) => t.name === "Blue");
-    document.querySelectorAll(".tee-option")[blueAt].click();
+      // Not the first tee, so the tap has to change it. Picked by position, not
+      // by name, so renaming a course's tees can't break this test (B-016).
+      teeAt = 1;
+    if (!c.tees[teeAt]) return { missing: c.tees.map((t) => t.name) };
+    document.querySelectorAll(".tee-option")[teeAt].click();
     return {
       first,
       tees: c.tees.map((t) => t.name),
       par: c.pars.reduce((a, b) => a + b, 0),
-      blue: c.tees[blueAt],
+      tee: c.tees[teeAt],
       chosen: state.selectedTee && state.selectedTee.name,
       pickers: document.querySelectorAll(".player-card .ptee-chip").length,
       chOnRow: document.querySelector('.player-card[data-pidx="0"] .roster-ch')?.textContent || "",
     };
   });
+  if (set.missing) throw new Error("Arrowhead needs at least two tees for this test: " + set.missing);
+  const teeName = set.tee.name;
   ok(set.first === set.tees[0], "picking a course sets its first tee as the round's tee", `${set.first} of ${set.tees}`);
-  ok(set.chosen === "Blue", "tapping a tee makes it the group's tee", set.chosen);
+  ok(set.chosen === teeName && teeName !== set.first, "tapping a tee makes it the group's tee", set.chosen);
   ok(set.pickers === 0, "there is no per-player tee choice: everyone plays the same tees");
-  const ch = (i) => Math.round(i * (set.blue.slope / 113) + (set.blue.rating - set.par));
+  const ch = (i) => Math.round(i * (set.tee.slope / 113) + (set.tee.rating - set.par));
   const youCh = ch(15.2), daveCh = ch(4);
   ok(new RegExp("Course\\s*" + youCh).test(set.chOnRow), "the roster shows the course handicap beside the index", set.chOnRow);
 
@@ -2282,14 +2287,15 @@ section("Strokes come from each player's course handicap on the group's tees");
     };
   });
   ok(r.holes === 18, "an 18-hole round", String(r.holes));
-  ok(r.tees.every((t) => t === "Blue"), "every player leaves the first tee on the group's tees", JSON.stringify(r.tees));
+  ok(r.tees.every((t) => t === teeName), "every player leaves the first tee on the group's tees", JSON.stringify(r.tees));
   ok(
     JSON.stringify(r.ph) === JSON.stringify([youCh - daveCh, 0]),
     "strokes are the course-handicap difference, not the index difference",
     `got ${r.ph}, course ${youCh} vs ${daveCh}, index diff ${Math.round(15.2 - 4)}`
   );
   ok(r.ph[0] !== Math.round(15.2 - 4), "which on a sloped course is more than the raw indexes give", `${r.ph[0]}`);
-  ok(new RegExp("Course " + youCh + " \\(Blue\\)").test(r.summary) && new RegExp("Course " + daveCh + " \\(Blue\\)").test(r.summary), "the stroke summary shows each player's course handicap", r.summary.slice(0, 300));
+  const inParens = " \\(" + teeName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\)";
+  ok(new RegExp("Course " + youCh + inParens).test(r.summary) && new RegExp("Course " + daveCh + inParens).test(r.summary), "the stroke summary shows each player's course handicap", r.summary.slice(0, 300));
   ok(errors.length === 0, "course handicap: no page errors", errors[0] || "");
   await ctx.close();
 }
