@@ -36,3 +36,12 @@ bottom) and reads the last few before starting the next. Format:
   backlog ids and collided (two B-009/B-010s). Next time give each agent a
   reserved id range up front. Also: B-016 should go next so test:flows runs
   to the end again.
+
+## 2026-12-09 · B-016 Flow test broken by renamed Arrowhead tees
+- Outcome: shipped PR #137 (the owner asked for it straight after #136).
+- Fix: the test picks Arrowhead's second tee by position and reads its name, rating and
+  slope from the data, so renaming tees can't break it again. test:flows: 434 passed, 0 failed,
+  run to the end (before: crashed after 401).
+- Reviewers caught: nothing; code review confirmed the check is the same or stricter.
+- Lesson: in cloud sessions the pinned Playwright needs
+  `executablePath: '/opt/pw-browsers/chromium'`. Run a sed'd temp copy and delete it afterwards.
