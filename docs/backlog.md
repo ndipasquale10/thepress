@@ -476,6 +476,29 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: S · impact 5, confidence 5, effort 2
 - **Status**: Ready
 
+### B-028 · Awarded bonus chips look disabled (40% opacity) — score 6.0
+- **Found by**: QA and design review during B-020 (2026-12-09).
+- **Why**: `.bonus-btn.awarded { opacity: 0.4; cursor: default; }` (`src/css/03-app.css` ~1638)
+  makes the "on" chip look greyed out and untappable, while tapping it removes the bonus. Text at
+  40% opacity falls well under 4.5:1 contrast in all three skins (worst in sunlight/broadcast).
+- **Done when**: an awarded chip reads as a filled "on" chip from existing tokens (e.g. `--green`
+  background, `--on-solid` text, plus a check glyph so it doesn't rely on colour), `cursor: pointer`,
+  optional `aria-label="Remove <category>"` when on; contrast ≥ 4.5:1 in every skin, checked by
+  the UI audit or a flow test.
+- **Touches**: `src/css/03-app.css`, maybe `10-scoring.js` markup
+- **Size**: XS · impact 3, confidence 4, effort 2
+- **Status**: Ready
+
+### B-029 · Bonus chip hover colour sticks after a tap on phones — score 3.0
+- **Found by**: design review during B-020 (2026-12-09), seen in a landscape broadcast screenshot.
+- **Why**: `.bonus-btn:hover` is solid green; on touch screens the hover state can stay after a tap,
+  so a chip that isn't awarded looks awarded. Also the "Handicaps set from your round history" toast
+  is cut off at landscape width.
+- **Done when**: `.bonus-btn:hover` is wrapped in `@media (hover: hover)`; the toast fits at 844×390.
+- **Touches**: `src/css/03-app.css`
+- **Size**: XS · impact 2, confidence 3, effort 2
+- **Status**: Ready
+
 ## Needs decision
 
 ### B-051 · Wolf whole-dollar rounding can leave a winner with $0
