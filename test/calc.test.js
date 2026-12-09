@@ -108,6 +108,9 @@ for (const fn of required) {
   }
 }
 
+// Kept before later tests stub renderHole out, for render-level checks (B-020).
+const realRenderHole = context.renderHole;
+
 let pass = 0;
 let fail = 0;
 
@@ -2144,6 +2147,73 @@ console.log('Haymarket points: score rows, the quota board and the scorecard all
   const rib = call('haymarketRibbonHTML');
   assertEqual([/7\/39 <small>pts<\/small>/.test(rib), /needs 32</.test(rib), /needs 21</.test(rib), (rib.match(/hm-rib-tag/g) || []).length], [true, true, true, 1], 'the top strip labels points vs quota, shows what each still needs, and tags one leader');
   assertEqual([call('haymarketNeedText', { pts: 30, quota: 27, played: 4 }), call('haymarketNeedText', { pts: 40, quota: 39, played: 18 }), call('haymarketNeedText', { pts: 35, quota: 39, played: 18 })], ['+3 over', 'Made it +1', 'Short 4'], 'past quota it reads "over"; at the end "Made it" or "Short"');
+}
+
+console.log('Side-bet bonus buttons: each button stores the category it shows (B-020)');
+{
+  // Render the real hole into a captured #score-inputs, then run each button's data-act.
+  const doc = sandbox.document;
+  const origGet = doc.getElementById;
+  const scoreInputs = { innerHTML: '' };
+  doc.getElementById = (id) => (id === 'score-inputs' ? scoreInputs : origGet(id));
+  vm.runInContext('isSpectator=false;', context);
+  const renderButtons = (player) => {
+    realRenderHole.call(context);
+    const rows = scoreInputs.innerHTML.split('class="bonus-row"').slice(1);
+    const btns = [];
+    const re = /<button class="bonus-btn( awarded)?" aria-pressed="\w+" data-act="([^"]+)">([^<]+)<\/button>/g;
+    let mm;
+    while ((mm = re.exec(rows[player]))) btns.push({ awarded: !!mm[1], act: mm[2], label: mm[3] });
+    return btns;
+  };
+  const sideState = (snake, junk) => freshStateLiteral({
+    players: [{ name: 'A', hdcp: 0 }, { name: 'B', hdcp: 0 }], holeCount: 9, currentHole: 0,
+    pars: Array(18).fill(4), gameType: 'skins', gameOpts: { skinVal: 1, carry: false, strokeRule: 3 },
+    scores: { 0: {}, 1: {} }, bonusPoints: { 0: {}, 1: {} },
+    sideBets: { skins: { on: false, val: 1, carry: false }, snake: { on: snake, val: 5 }, junk: { on: junk, val: 2 } },
+  });
+  const cats = call('eval', 'SIDE_CATS');
+  for (const [snake, junk, name] of [[false, true, 'Junk alone'], [true, false, 'Snake alone'], [true, true, 'Snake + Junk']]) {
+    loadState(sideState(snake, junk));
+    const labels = renderButtons(0).map((b) => b.label);
+    const want = [].concat(snake ? ['3-Putt'] : [], junk ? ['Greenie', 'Sandy', 'Barkie', 'Birdie', 'Eagle', 'Polie'] : []);
+    assertEqual(labels, want, `${name}: the buttons shown are ${want.join(', ')}`);
+    const stored = [], lit = [], cleared = [];
+    labels.forEach((label, pos) => {
+      loadState(sideState(snake, junk));
+      vm.runInContext(renderButtons(0)[pos].act, context);
+      const rec = JSON.parse(vm.runInContext('JSON.stringify(state.bonusPoints[0][0])', context));
+      stored.push(Object.keys(rec).map((k) => cats[k]).join('+'));
+      const after = renderButtons(0)[pos];
+      lit.push(after.awarded);
+      vm.runInContext(after.act, context);
+      cleared.push(vm.runInContext('Object.keys(state.bonusPoints[0][0]).length', context));
+    });
+    assertEqual(stored, labels, `${name}: tapping each button stores the category on its label`);
+    assertEqual(lit, labels.map(() => true), `${name}: the tapped button lights up as awarded`);
+    assertEqual(cleared, labels.map(() => 0), `${name}: tapping a lit button removes that same category`);
+  }
+  // The backlog round: Junk alone, Greenie for A on hole 1 pays A $2 from B.
+  loadState(sideState(false, true));
+  const greenie = renderButtons(0).find((b) => b.label === 'Greenie');
+  vm.runInContext(greenie.act, context);
+  assertEqual(JSON.parse(vm.runInContext('JSON.stringify(state.bonusPoints[0][0])', context)), { 1: true }, 'Junk alone: Greenie for A stores key 1 (Greenie), not key 0 (3-Putt)');
+  assertEqual(JSON.parse(vm.runInContext('JSON.stringify(sideBetParts().junk)', context)), [2, -2], 'Junk alone: a Greenie pays A $2 from B');
+  doc.getElementById = origGet;
+  vm.runInContext('state.sideBets = defaultSideBets()', context);
+}
+
+console.log('Side-bet keys: a Greenie never counts as a 3-putt for the snake, and a 3-putt is never junk');
+{
+  loadState(freshStateLiteral({
+    players: [{ name: 'A', hdcp: 0 }, { name: 'B', hdcp: 0 }], holeCount: 9, pars: Array(18).fill(4),
+    gameType: 'skins', gameOpts: { skinVal: 1, carry: false, strokeRule: 3 }, scores: { 0: {}, 1: {} },
+    bonusPoints: { 0: { 0: { 1: true } }, 1: { 0: { 0: true } } },
+    sideBets: { skins: { on: false, val: 1, carry: false }, snake: { on: true, val: 5 }, junk: { on: true, val: 2 } },
+  }));
+  const parts = JSON.parse(vm.runInContext('JSON.stringify(sideBetParts())', context));
+  assertEqual([parts.junk, parts.snake], [[2, -2], [5, -5]], 'A\'s Greenie pays Junk to A; B\'s 3-putt makes B hold the snake');
+  vm.runInContext('state.sideBets = defaultSideBets()', context);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
