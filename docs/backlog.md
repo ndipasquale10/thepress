@@ -330,7 +330,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Done when**: every side-bet button stores the category it shows, for Junk alone, Snake alone and
   both; a test renders the hole, takes each button's `data-act`, and checks the stored key.
 - **Size**: XS · impact 5, confidence 5, effort 1
-- **Status**: In progress
+- **Status**: Shipped (PR #136)
 
 ### B-021 · Bug: In a live Wolf round with fixed pairs, joining phones settle without the pairings — score 12.5
 - **Found by**: bug hunter, 2026-12-09, new live round-trip invariant (`checkLiveRoundTrip` in

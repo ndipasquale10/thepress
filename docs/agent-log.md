@@ -38,7 +38,7 @@ bottom) and reads the last few before starting the next. Format:
   to the end again.
 
 ## 2026-12-09 · B-020 Junk side bet buttons stored the wrong category
-- Outcome: shipped as the PR for this week (see backlog). Health check alongside:
+- Outcome: shipped PR #136. Health check alongside:
   release notes (week of Nov 30), speed baseline (size flat, airplane mode still
   fails after a single launch, B-014), new `test/offline-launch.mjs` guard (B-030
   to wire it into CI), bug hunt of 182k rounds with three new invariant groups
