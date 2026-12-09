@@ -2216,5 +2216,80 @@ console.log('Side-bet keys: a Greenie never counts as a 3-putt for the snake, an
   vm.runInContext('state.sideBets = defaultSideBets()', context);
 }
 
+console.log('Bonus buttons, audit of B-020: main games and no side bets keep their keys; old shifted rounds settle as stored');
+{
+  const doc = sandbox.document;
+  const origGet = doc.getElementById;
+  const scoreInputs = { innerHTML: '' };
+  doc.getElementById = (id) => (id === 'score-inputs' ? scoreInputs : origGet(id));
+  vm.runInContext('isSpectator=false;', context);
+  const buttons = (player) => {
+    realRenderHole.call(context);
+    const rows = scoreInputs.innerHTML.split('class="bonus-row"').slice(1);
+    if (!rows.length) return null;
+    const btns = [];
+    const re = /<button class="bonus-btn( awarded)?" aria-pressed="\w+" data-act="([^"]+)">([^<]+)<\/button>/g;
+    let mm;
+    while ((mm = re.exec(rows[player]))) btns.push({ awarded: !!mm[1], act: mm[2], label: mm[3] });
+    return btns;
+  };
+  const base = (over) => freshStateLiteral(Object.assign({
+    players: [{ name: 'A', hdcp: 0 }, { name: 'B', hdcp: 0 }], holeCount: 9, currentHole: 0,
+    pars: Array(18).fill(4), scores: { 0: {}, 1: {} }, bonusPoints: { 0: {}, 1: {} },
+    sideBets: { skins: { on: false, val: 1, carry: false }, snake: { on: false, val: 5 }, junk: { on: false, val: 2 } },
+  }, over));
+  const mains = [
+    ['dots', { dotVal: 1, strokeRule: 3 }, ['Greenie', 'Sandy', 'Barkie', 'Birdie', 'Eagle', 'Polie']],
+    ['bingo', { ptVal: 1, strokeRule: 3 }, ['Bingo', 'Bango', 'Bongo']],
+    ['snake', { potVal: 5, strokeRule: 3 }, ['3-Putt']],
+  ];
+  for (const [gameType, gameOpts, want] of mains) {
+    const mk = () => base({ gameType, gameOpts });
+    loadState(mk());
+    assertEqual(buttons(0).map((b) => b.label), want, `${gameType} main game: buttons are ${want.join(', ')}`);
+    const keys = [], lit = [], cleared = [];
+    want.forEach((label, pos) => {
+      loadState(mk());
+      vm.runInContext(buttons(0)[pos].act, context);
+      keys.push(Object.keys(JSON.parse(vm.runInContext('JSON.stringify(state.bonusPoints[0][0])', context))).map(Number));
+      const after = buttons(0)[pos];
+      lit.push(after.awarded);
+      vm.runInContext(after.act, context);
+      cleared.push(vm.runInContext('Object.keys(state.bonusPoints[0][0]).length', context));
+    });
+    assertEqual(keys, want.map((_, i) => [i]), `${gameType} main game: button n still stores key n (unchanged)`);
+    assertEqual(lit, want.map(() => true), `${gameType} main game: the tapped button lights up`);
+    assertEqual(cleared, want.map(() => 0), `${gameType} main game: tapping it again removes it`);
+  }
+  // Dots: one Greenie for A in a 2-player $1 dot game pays A $1 from B.
+  loadState(base({ gameType: 'dots', gameOpts: { dotVal: 1, strokeRule: 3 } }));
+  vm.runInContext(buttons(0)[0].act, context);
+  assertEqual(JSON.parse(vm.runInContext('JSON.stringify(calcBonusMoney())', context)), [1, -1], 'dots: one dot for A pays [1, -1]');
+  // Skins with no side bets: no bonus section at all.
+  loadState(base({ gameType: 'skins', gameOpts: { skinVal: 1, carry: false, strokeRule: 3 } }));
+  assertEqual(buttons(0), null, 'skins with no side bets draws no bonus buttons');
+  // A Junk-alone round saved before the fix: A tapped Greenie (stored 0), B tapped Sandy (stored 1).
+  // There is no migration, so it settles exactly as stored: B +$2 from A (the truth was $0 each),
+  // and B's old Sandy now shows as a lit Greenie.
+  const legacy = () => base({
+    gameType: 'skins', gameOpts: { skinVal: 1, carry: false, strokeRule: 3 },
+    bonusPoints: { 0: { 0: { 0: true } }, 1: { 0: { 1: true } } },
+    sideBets: { skins: { on: false, val: 1, carry: false }, snake: { on: false, val: 5 }, junk: { on: true, val: 2 } },
+  });
+  loadState(legacy());
+  assertEqual(JSON.parse(vm.runInContext('JSON.stringify(sideBetParts().junk)', context)), [-2, 2], 'old shifted round: junk settles from the stored keys, unchanged by the fix');
+  assertEqual(buttons(1).filter((b) => b.awarded).map((b) => b.label), ['Greenie'], 'old shifted round: B\'s stored key 1 shows as Greenie');
+  assertEqual(buttons(0).filter((b) => b.awarded).length, 0, 'old shifted round: A\'s stored key 0 has no button with Junk alone');
+  vm.runInContext('removeBonus(0,0)', context);
+  assertEqual(vm.runInContext('Object.keys(state.bonusPoints[0][0]).length', context), 0, 'Clear removes a hidden stored 3-putt key');
+  // Turning Snake on later puts the snake on A, who tapped Greenie before the fix.
+  const withSnake = legacy();
+  withSnake.sideBets.snake.on = true;
+  loadState(withSnake);
+  assertEqual(JSON.parse(vm.runInContext('JSON.stringify(sideBetParts().snake)', context)), [-5, 5], 'old shifted round: turning Snake on later puts the snake on A');
+  doc.getElementById = origGet;
+  vm.runInContext('state.sideBets = defaultSideBets()', context);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);
