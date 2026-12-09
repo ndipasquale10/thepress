@@ -187,11 +187,21 @@ function renderHole() {
           : "snake" === state.gameType
             ? ["3-Putt"]
             : ["Greenie", "Sandy", "Barkie", "Birdie", "Eagle", "Polie"];
-    const _ci = (c) => (_idx ? _idx[c] : c);
+    // Button position -> stored bonusPoints key. With side bets the list skips
+    // Snake's 3-Putt (key 0) when only Junk is on, so the two differ.
+    const _ci = (pos) => (_idx ? _idx[pos] : pos);
     _h += `<div class="bonus-section">\n      <div class="bonus-header">${_side ? (sideBetActive("snake") && sideBetActive("junk") ? "Award Junk &amp; 3-Putts" : sideBetActive("snake") ? "Award 3-Putts" : "Award Junk") : "bingo" === state.gameType ? "Award Points" : "snake" === state.gameType ? "Award 3-Putts" : "Award Dots"}</div>\n      ${state.players
-      .map((a, s) => {
-        const n = getBonusCount(s, e);
-        return `<div class="bonus-row">\n          <span class="bonus-player">${avatarHTML(a, 10)}${esc(a.name)} <strong class="bonus-count">${n} pt${1 !== n ? "s" : ""}</strong></span>\n          <div class="bonus-btns">${t.map((l, c) => `<button class="bonus-btn${isBonusAwarded(s, e, _ci(c)) ? " awarded" : ""}" aria-pressed="${isBonusAwarded(s, e, _ci(c)) ? "true" : "false"}" data-act="${isBonusAwarded(s, e, _ci(c)) ? `removeBonusCategory(${s},${e},${_ci(c)})` : `addBonus(${s},${e},${c})`}">${l}</button>`).join("")}<button class="bonus-btn undo" data-act="removeBonus(${s},${e})" aria-label="Clear bonus points for this hole">Clear</button></div>\n        </div>`;
+      .map((player, pi) => {
+        const n = getBonusCount(pi, e);
+        return `<div class="bonus-row">\n          <span class="bonus-player">${avatarHTML(player, 10)}${esc(player.name)} <strong class="bonus-count">${n} pt${1 !== n ? "s" : ""}</strong></span>\n          <div class="bonus-btns">${t
+          .map((label, pos) => {
+            const key = _ci(pos),
+              on = isBonusAwarded(pi, e, key);
+            return `<button class="bonus-btn${on ? " awarded" : ""}" aria-pressed="${on ? "true" : "false"}" data-act="${on ? `removeBonusCategory(${pi},${e},${key})` : `addBonus(${pi},${e},${key})`}">${label}</button>`;
+          })
+          .join(
+            "",
+          )}<button class="bonus-btn undo" data-act="removeBonus(${pi},${e})" aria-label="Clear bonus points for this hole">Clear</button></div>\n        </div>`;
       })
       .join("")}\n    </div>`;
   }
