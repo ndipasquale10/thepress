@@ -30,9 +30,16 @@ merges it. You never merge, approve, force-push, or push to `main`.
 - **speed-guardian**: records this week's size/launch/offline baseline in
   `docs/perf-baseline.md` and files anything worth fixing.
 
-Their file changes (notes, baseline, new passing invariant tests, backlog
-items) go into this week's PR as a separate commit. Then, if
-`docs/backlog.md` has fewer than 5 `Ready` items, run **product-scout**.
+**Only you write backlog items.** Tell each of the three to return the
+backlog items it wants filed (full text, without an ID) instead of editing
+`docs/backlog.md`: when parallel agents each picked the "next free" ID they
+collided. You assign the IDs in order and write the items yourself. The
+same goes for follow-ups any later agent reports.
+
+Their other file changes (notes, baseline, new passing invariant tests) and
+the items you filed go into this week's PR as a separate commit. Then, if
+`docs/backlog.md` has fewer than 5 `Ready` items, run **product-scout**
+(alone, so it may edit the backlog directly; tell it the next free ID).
 
 ## 2. Pick
 **A bug that makes money wrong always goes first**, ahead of any score.
@@ -44,7 +51,21 @@ item, use **course-curator** instead of builder in step 3.
 ## 3. Build
 Run **builder** with the item's full text (Why / Done when / Touches).
 
-## 4. Verify — in parallel where possible
+## 4. Gate — run every suite once, before any reviewer
+Run `npm run gate` yourself (about 4 minutes). It runs build, format check,
+`npm test` and `test:flows`, plus `test:rules` and `test:live` when the
+change touches `src/js/cloud/` or `firestore.rules`, and writes each suite's
+log to `build/gate/` with one line per suite in `build/gate/summary.txt`.
+- **Fails** → send the failing logs straight back to **builder** and gate
+  again. Start no reviewer on a change that doesn't pass: their work would
+  be wasted. Counts toward the 3 rounds.
+- **Passes** → go to step 5 and give every reviewer the path
+  `build/gate/summary.txt`. They read those results and **do not re-run
+  those suites**; they spend their time on the checks only they do.
+
+Gate again after every builder fix, before the reviewers look again.
+
+## 5. Verify — in parallel where possible
 - **money-auditor** if the change touches games, scoring, handicaps,
   strokes, settlement or payouts (anything in `src/js/app/1[0-3]-*`,
   `06-players`, `07-edit-round`, `17-handicap*`, `26/27-haymarket*`).
@@ -55,15 +76,15 @@ Run **builder** with the item's full text (Why / Done when / Touches).
 - **design-reviewer** if `src/css/` or any markup changed — after QA, with
   QA's screenshot paths.
 
-Any BLOCK / FAIL / must-fix CHANGES → send the findings back to **builder**
-and verify again. **Maximum 3 rounds.** After that, revert the work, mark
+Any BLOCK / FAIL / must-fix CHANGES → send the findings back to **builder**,
+gate again, and verify again. **Maximum 3 rounds.** After that, revert the work, mark
 the item `Blocked` with what was learned, log it, and stop.
 
-## 5. Final review
-Run **code-reviewer**. Fix and re-verify anything it raises (counts toward
+## 6. Final review
+Run **code-reviewer** with the gate summary. Fix and re-verify anything it raises (counts toward
 the 3 rounds).
 
-## 6. Ship
+## 7. Ship
 1. Set the item to `Shipped (PR #…)` in `docs/backlog.md` after the PR exists
    (amend in a follow-up commit on the same branch), and append an entry to
    `docs/agent-log.md`:
@@ -98,7 +119,7 @@ the 3 rounds).
    be attached.
 
    ## How it was checked
-   Each test suite's summary line; QA, design, speed (size and launch
+   The lines of `build/gate/summary.txt` from the last gate; QA, design, speed (size and launch
    before → after), live-rounds and code review verdicts; tests added.
    Say plainly if a suite couldn't run.
 

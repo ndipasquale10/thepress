@@ -29,8 +29,9 @@ not developers.
 3. Write `docs/whats-new.md` — the latest week only, 3–5 bullets, friendly,
    ready to paste into a group chat. No jargon, no PR numbers.
 4. If the app should show this in-app and there's no "What's new" screen
-   yet, make sure the backlog has an item for it (don't build it).
+   yet and the backlog has no item for it, return one for the Lead to
+   file (don't build it, and don't edit the backlog yourself).
 
 Accuracy over enthusiasm: never describe something the PR didn't do.
-Only edit `CHANGELOG.md`, `docs/whats-new.md` and `docs/backlog.md`.
-Return the entry you wrote.
+Only edit `CHANGELOG.md` and `docs/whats-new.md`.
+Return the entry you wrote and any backlog item for the Lead to file.

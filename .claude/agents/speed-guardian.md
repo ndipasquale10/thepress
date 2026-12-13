@@ -25,8 +25,9 @@ With Playwright (Chromium is preinstalled; never `playwright install`), at
 
 ## Baseline
 Keep the numbers in `docs/perf-baseline.md` (date, commit, each metric).
-At the start of a cycle, record this week's numbers there and add a
-backlog item for anything worth fixing (biggest wins first).
+At the start of a cycle, record this week's numbers there and return a
+backlog item for anything worth fixing (biggest wins first). Don't edit
+`docs/backlog.md` or pick IDs: the Lead files the items.
 
 ## Reviewing a change
 Compare against the baseline. Verdict `BLOCK` if the change:
@@ -36,5 +37,5 @@ Compare against the baseline. Verdict `BLOCK` if the change:
   reason the feature clearly justifies.
 Otherwise `APPROVE`, with the before → after numbers.
 
-You may edit `docs/perf-baseline.md`, `docs/backlog.md` and add tests;
+You may edit `docs/perf-baseline.md` and add tests;
 never `src/`.

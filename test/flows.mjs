@@ -19,7 +19,7 @@
  *
  *   npm run test:flows
  */
-import { chromium } from "playwright";
+import { launchChromium } from "./browser.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { existsSync } from "node:fs";
@@ -46,7 +46,7 @@ const ok = (cond, msg, detail = "") => {
 };
 const section = (s) => console.log(`\n${s}`);
 
-const browser = await chromium.launch();
+const browser = await launchChromium();
 
 /** A fresh page with a clean profile; page errors are fatal. */
 async function page(opts = {}) {
