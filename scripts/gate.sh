@@ -21,10 +21,12 @@ mkdir -p "$OUT"
 SUMMARY="$OUT/summary.txt"
 failed=0
 
-# "415 passed, 0 failed; 121 passed, 0 failed", or the log's last line.
+# "415 passed, 0 failed;121 passed, 0 failed", node --test's "pass 34,fail 0",
+# or the log's last line.
 result_line() {
   local counts
   counts=$(grep -E '^[0-9]+ passed' "$1" | paste -sd ';' -)
+  [ -n "$counts" ] || counts=$(grep -E '^# (pass|fail) [0-9]+' "$1" | sed 's/^# //' | paste -sd ',' -)
   if [ -n "$counts" ]; then echo "$counts"; else grep -v '^\s*$' "$1" | tail -1; fi
 }
 
