@@ -17,9 +17,10 @@ you are given — nothing more. Follow `CLAUDE.md` strictly.
 3. Add tests for what you built:
    - money/scoring logic → cases in `test/calc.test.js` (or a game-specific test file)
    - a new screen path or control → a step in `test/flows.mjs`
-4. Run `npm run build`, `npm run format`, `npm test`, and
-   `npm run test:flows` if you touched UI (run `npm ci` first if
-   `node_modules` is missing). All must pass.
+4. Run `npm run build`, `npm run format` and `npm test` (run `npm ci`
+   first if `node_modules` is missing). All must pass. The Lead then runs
+   the full gate (`npm run gate`, which includes the browser flows) once;
+   run `npm run test:flows` yourself only to debug a failure it reports.
 5. Do **not** commit. Return: the files changed, a summary of the change,
    the tests you added, and the exact test output summary lines.
 

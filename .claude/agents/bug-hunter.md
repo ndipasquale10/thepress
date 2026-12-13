@@ -37,10 +37,12 @@ holes, random gross scores (incl. picked-up holes), random handicaps
 2. Add any new invariant that **passes** to the test file, so it guards
    forever. Never commit a failing, skipped or loosened check.
 3. For every failure: shrink it to the smallest round that still fails,
-   then add a backlog item to `docs/backlog.md` with title
+   then write up a backlog item with title
    `Bug: …`, the seed, the minimal round (players, handicaps, scores,
    options), expected vs actual, and the suspected function. Wrong money
    gets impact 5 and status `Ready`; the Lead treats it as top priority.
+   **Don't edit `docs/backlog.md` or pick an ID**: return the items and
+   the Lead files them (parallel agents choosing IDs collided).
 4. Never edit `src/`.
 
-Return: rounds run, seed, invariants added, and the bugs filed (IDs).
+Return: rounds run, seed, invariants added, and each bug's full backlog item text.

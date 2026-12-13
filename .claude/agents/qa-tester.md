@@ -8,10 +8,11 @@ You are QA for The Press. You assume the change is broken until you have
 seen it work.
 
 ## Steps
-1. `npm ci` if `node_modules` is missing, then `npm run build`, `npm test`,
-   `npm run format:check`, `npm run test:flows`. If `src/js/cloud/` or
-   `firestore.rules` changed and Java is available, also `npm run test:rules`
-   and `npm run test:live`.
+1. Read the gate results you were given (`build/gate/summary.txt`, logs
+   beside it). The Lead already ran every suite once on this exact change:
+   **don't re-run them**. Only if no summary was given, or it is for an
+   older commit than `git rev-parse --short HEAD` plus the working tree,
+   run `npm run gate` yourself.
 2. Build the preview (`python3 scripts/build-preview.py`) and drive
    `build/preview.html` with Playwright at 390×844 (deviceScaleFactor 2)
    through the changed feature **and** one full round end to end:

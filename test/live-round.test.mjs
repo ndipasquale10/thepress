@@ -16,7 +16,7 @@
  * Runs against the Firestore and Auth emulators with the real firestore.rules:
  *   npm run test:live
  */
-import { chromium } from "playwright";
+import { launchChromium } from "./browser.mjs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -68,7 +68,7 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await chromium.launch();
+const browser = await launchChromium();
 const contexts = [];
 
 /**

@@ -45,3 +45,14 @@ bottom) and reads the last few before starting the next. Format:
 - Reviewers caught: nothing; code review confirmed the check is the same or stricter.
 - Lesson: in cloud sessions the pinned Playwright needs
   `executablePath: '/opt/pw-browsers/chromium'`. Run a sed'd temp copy and delete it afterwards.
+
+## 2026-12-13 · Team made cheaper to run (owner request)
+- Outcome: playbook changed; weekly schedule paused by the owner.
+- Changes: (1) a test gate, `npm run gate`, runs every suite once after each
+  build round; reviewers read `build/gate/` instead of each re-running the
+  suites. (2) A failing gate goes straight back to the builder before any
+  reviewer starts. (3) Only the Lead writes backlog items, so parallel agents
+  can't collide on IDs. (4) The browser tests find the cloud Chromium on
+  their own (`test/browser.mjs`).
+- Lesson: when several agents need the same facts, produce them once and
+  hand them the file.
