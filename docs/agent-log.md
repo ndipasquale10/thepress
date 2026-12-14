@@ -37,6 +37,25 @@ bottom) and reads the last few before starting the next. Format:
   reserved id range up front. Also: B-016 should go next so test:flows runs
   to the end again.
 
+## 2026-12-09 · B-020 Junk side bet buttons stored the wrong category
+- Outcome: shipped PR #136. Health check alongside:
+  release notes (week of Nov 30), speed baseline (size flat, airplane mode still
+  fails after a single launch, B-014), new `test/offline-launch.mjs` guard (B-030
+  to wire it into CI), bug hunt of 182k rounds with three new invariant groups
+  (rule oracles, live round trip, undo) that filed 8 bugs, B-020..B-027.
+- Picked B-020 over B-009 (last week's plan): it makes money wrong in a common
+  setup (Junk on, Snake off: every Greenie paid $0), and the fix was one line.
+- Reviewers caught: nothing that had to be fixed. The auditor pinned how rounds saved
+  before the fix settle (no migration, because a stored key 0 can't be told apart from a
+  real 3-putt) and the unchanged keys for the Dots/BBB/Snake main games. QA and design flagged
+  the awarded chip's 40% opacity. B-026 has a different root cause (keys shared between the
+  main game and side bets) and stays its own item.
+- Follow-ups added: B-028 awarded chips look disabled, B-029 hover sticks on touch.
+- Lesson: the reserved id ranges per health-check agent worked, with no collisions.
+  test:flows still crashes at B-016 (and the pinned Playwright needs the
+  /opt/pw-browsers path in cloud sessions), so B-016 should really go next,
+  ahead of non-money items, so the UI suite can protect money fixes.
+
 ## 2026-12-09 · B-016 Flow test broken by renamed Arrowhead tees
 - Outcome: shipped PR #137 (the owner asked for it straight after #136).
 - Fix: the test picks Arrowhead's second tee by position and reads its name, rating and

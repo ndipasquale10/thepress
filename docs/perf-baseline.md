@@ -28,6 +28,93 @@ to `index.html` / 5% to launch time without a reason the feature justifies.
 - **Update flow**: load until the worker controls the page, change the served
   `index.html`, reload, and wait for the "New version ready" toast.
 
+## 2026-12-09 · commit dd7327a (branch agents/B-009-strokes-over-36)
+
+Only app change since 2026-12-01: `src/js/app/12-games.js` (B-011, Wolf
+half-dollar stakes). `node scripts/build.js --check`: `index.html` up to date.
+
+### Size
+
+| Item | Bytes | vs 12-01 | Notes |
+| --- | ---: | ---: | --- |
+| `index.html` total | 880,055 | −207 | 251,733 gzipped (level 9), +144 |
+| — CSS (`<style>`) | 255,651 | +15 | includes 60,368 inline fonts (2 woff2 faces, base64) |
+| — JS (`<script>`) | 589,232 | −156 | includes 54,033 inline course DB (140 courses) |
+| — markup / other | 35,172 | −66 | includes 2,325 inline SVG |
+| Inline fonts | 60,368 | +10 | Archivo, InstrumentSerif (already woff2) |
+| Inline images (`data:image`) | 3,660 | 0 | |
+| `build/preview.html` | 880,590 | | demo seed in, Firebase SDK list emptied |
+| `html2canvas.min.js` | 198,689 | 0 | |
+| `logo.png` / `logo-192.png` / `logo-64.png` | 34,750 / 8,654 / 2,023 | 0 | |
+| `manifest.json` | 592 | 0 | |
+| **Everything `sw.js` caches** | **1,124,763** | **−207** | shell + the 5 static assets (`sw.js` itself 5,516, `CACHE_NAME` v9) |
+
+Byte splits here count whole `<style>`/`<script>` elements including tags;
+the small deltas in fonts/CSS vs last week are counting method, not content.
+(`build-preview.py` prints the preview size as characters — "880,042
+bytes" — the file is 880,590 bytes.)
+
+### Launch (4× CPU, median of 5 cold loads, ms)
+
+Two full runs of 5 cold loads each; both shown, second run is the headline.
+
+| Build | FCP | First screen | DCL | Interactive | Long tasks | Longest task | Interactive range |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Real `index.html` (first run, empty storage) | 256 | 350 | 338 | **350** (run 1: 338) | 2 | 75 | 313–563 |
+| Preview (demo season seeded) | 228 | 348 | 337 | **515** (run 1: 538) | 2 | 62 | 478–545 |
+| Preview, warm (worker-controlled repeat launch) | 284 | 471 | 451 | 471 (run 1: 409) | 2 | 126 | 383–500 |
+
+vs 12-01: real interactive 620 → 350 (−44%), preview 676 → 515 (−24%), warm
+531 → 471. The app barely changed (one games file, −207 bytes), so this is
+the host/harness, not a speed-up: treat 12-01's launch row as noisy and
+**use this week's numbers as the comparison point** for the 5% rule. Both
+runs this week agree within ~10%.
+
+### Airplane mode (HTTP server stopped + `setOffline(true)`)
+
+| Scenario | Opens offline | Round startable |
+| --- | --- | --- |
+| Launched **once** with signal, then offline (`/` and `/index.html`) | **FAIL** (`net::ERR_FAILED`) — still B-014 | — |
+| Launched twice with signal, then offline (`/` and `/index.html`) | PASS (served by worker) | PASS (Skins, 4 players → scoring screen; "Offline · scores still saving" chip shown; no page errors) |
+
+Cache after one launch holds only the 5 static assets; the shell key (`/` or
+`/index.html`) appears only after the second launch. Unchanged from 12-01.
+This week `setOffline(true)` alone (server left running) also failed the
+one-launch case, i.e. it did not quietly pass via the worker — keep stopping
+the server anyway.
+
+### Launch network
+
+PASS, 10/10 cold loads (5 real, 5 preview). No other-origin request before
+the first screen. Real `index.html`: first other-origin request is
+`firebase-app-compat.js` (www.gstatic.com), 23–69 ms after the first screen.
+Preview: none at all. Same-origin before first screen on a first launch:
+the document, `sw.js`, then the worker's precache (manifest, 3 logos,
+`html2canvas.min.js`).
+
+### Update flow
+
+PASS. Worker in control after one reload; changing the served shell and
+reloading shows "New version ready — tap to reload" ~310 ms after the reload
+(4× CPU; 12-01 noted ~120 ms, likely unthrottled timing), and the next
+reload serves the new shell.
+
+### Console errors
+
+None from the app (no `pageerror`). Only `Failed to load resource:
+net::ERR_FAILED` for (a) the Firebase SDK request the harness aborts after
+the first screen, and (b) offline runs: the worker's background revalidate
+of `/` or `/index.html` with the server stopped (caught in `sw.js`, by
+design).
+
+### New guard
+
+`test/offline-launch.mjs` (added this week, not yet wired into `npm` / CI —
+see B-030): serves a temp copy of the repo root over HTTP and checks launch
+network, offline after two launches with the server stopped (both `/` and
+`/index.html`, round starts), and the update toast. One-launch offline is
+reported as a known failure until B-014 ships. 13 passed, 0 failed.
+
 ## 2026-12-01 · commit a3f92be (app identical to aba41c6)
 
 ### Size
