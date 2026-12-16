@@ -348,6 +348,19 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: S · impact 2, confidence 3, effort 2
 - **Status**: Ready
 
+### B-038 · Stroke display polish on hole entry and the scorecard — score 4.0
+- **Why**: Found by QA and the design reviewer during B-009 (2026-12-16). None of these change money.
+  - On a picked-up row with **2 strokes**, the "●● 2 strokes" badge runs about 12px over the "−" button (also on main before B-009). B-009 fixed this only for 3+ strokes, to keep 1–2 stroke rows identical.
+  - On a picked-up row with 3+ strokes, the "−" button sits about 17px left of the rows above, which hurts one-handed muscle memory.
+  - At 320px wide the badges cover "−" on every stroke row (main), and with 3+ strokes a picked-up result is clipped at the card's right edge.
+  - The scorecard's "•N" count is `--fs-3xs` (~10px), the smallest text on the card; consider `--fs-2xs`.
+  - The Strokes modal's `.stroke-dot-label` dots aren't `aria-hidden`, so a screen reader reads "black circle" five times before "(5 strokes)".
+  - `#stroke-summary` is hidden by CSS (`display: none`) but still rendered; if it ever shows, its groups run together on one line. Remove it or give each group its own line with "(N strokes)".
+- **Done when**: every stroke row's badge clears the stepper at 320 and 390 wide with the stepper column fixed in place (e.g. a token width on `.score-result`); the dot labels are `aria-hidden`; the hidden summary is removed or fixed; flow test at 320 wide; design audit passes.
+- **Touches**: `10-scoring.js`, `13-scorecard-and-results.js`, `09-start-round.js`, `src/css/07-setup-history.css`
+- **Size**: S · impact 2, confidence 4, effort 2
+- **Status**: Ready
+
 ---
 
 ## Needs decision

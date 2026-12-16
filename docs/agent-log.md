@@ -56,3 +56,23 @@ bottom) and reads the last few before starting the next. Format:
   their own (`test/browser.mjs`).
 - Lesson: when several agents need the same facts, produce them once and
   hand them the file.
+
+## 2026-12-16 · B-009 Strokes past two a hole
+- Outcome: PR opened (see backlog). Weekly health check ran alongside: release
+  notes (#135 only, matching open PR #136's wording), speed baseline (app
+  byte-identical to 12-09; launch numbers swing 30–40% across sessions on the
+  same code), bug hunt (~300k rounds, 6 new invariants, 4 new bugs: B-031..B-034).
+- Reviewers caught: (1) money auditor — the first build re-settled saved rounds
+  with handicaps over 36, breaking the "a saved round settles as paid" rule
+  above `STROKE_RULE`. Fixed by stamping rule 4 on new rounds and keeping the
+  capped table for older ones (proved byte-identical to main over 58M lookups).
+  (2) QA — the "●●●●● 5 strokes" badge covered the "−" button, so the score
+  couldn't be lowered. Fixed with a one-dot-and-count form. (3) QA again — the
+  width fix grew ordinary 1–2 stroke pick-up rows; scoped to 3+ rows. (4) Auditor —
+  a test leaked side bets into later tests. (5) Code review — single-letter names
+  in touched lines.
+- Follow-ups added: B-031..B-038, B-052 (needs decision: Vegas with a net ≤ 0).
+- Lesson: any change to how strokes or money are computed must go behind a
+  new `strokeRule` stamp from the start — say so in the builder's brief. And
+  ask QA to compare ordinary rounds pixel-for-pixel against main on every UI
+  round, not just the scenario being fixed.
