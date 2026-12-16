@@ -2421,5 +2421,17 @@ console.log('Strokes past two a hole, round 2: rules before 4 are byte-for-byte 
   assertEqual([q[0], q[1]], [q[2], q[2]], 'Haymarket quotas are the same for no rule, rule 3 and rule 4');
 }
 
+console.log('Strokes past two a hole: 3+ strokes draw one dot and the count on the hole screen (B-009)');
+{
+  assertEqual([1, 2, 3, 5].map((n) => call('strokeDots', n)), ['●', '●●', '●', '●'], 'the row badge: 1 and 2 dots as before, one dot for 3+ (its text says "N strokes")');
+  assertEqual([1, 2, 3, 5].map((n) => call('strokeDots', n, true)), ['●', '●●', '●3', '●5'], 'the dots over the score: 1 and 2 as before, one dot and the count for 3+');
+  loadState(freshStateLiteral({
+    players: [{ name: 'A', hdcp: 0 }, { name: 'B', hdcp: 40 }],
+    handicapMode: 'full', gameType: 'skins', holeCount: 18, selectedTee: { rating: 72, slope: 113, par: 72 },
+    gameOpts: { strokeRule: 4, carry: true, skinVal: 1 }, scores: scoresFor([[4], [5]]),
+  }));
+  assertEqual([call('maxStrokesOnHole', 40), call('maxStrokesOnHole', 36), call('maxStrokesOnHole', 0)], [3, 2, 0], 'maxStrokesOnHole finds the most strokes on any hole');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);

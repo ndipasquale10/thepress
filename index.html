@@ -8340,15 +8340,32 @@ body.confirm-bar-open #app {
   border-radius: var(--radius-pill);
   background: var(--gold-t);
 }
-/* Three or more strokes on a hole: one dot and the count. */
+/* Three or more strokes on a hole: one dot and the count. The count is taller
+   than a dot, so a row that has one gets more room above the score. */
 .sc-dots-n {
   align-items: center;
 }
 .sc-dots-n b {
   font-size: var(--fs-3xs);
   font-weight: 700;
-  line-height: var(--lh-tight);
+  line-height: 1;
   color: var(--gold-t);
+}
+.scorecard-tbl .sc-dots-n {
+  top: 0;
+}
+.scorecard-tbl tr.many-strokes td {
+  padding-top: calc(var(--sp-1) + var(--fs-3xs));
+}
+/* The row's stroke badge never sits on the score stepper. The name column may
+   shrink to nothing (min-width: 0), and a wide "Picked up / max 11 -> Net 6"
+   result squeezed it until the badge ran over the − button. A column with a
+   badge keeps the badge's width; the result wraps to make room instead. */
+.score-row .strokes-badge {
+  white-space: nowrap;
+}
+.score-row .player-info:has(.strokes-badge) {
+  min-width: min-content;
 }
 .sc-legend {
   display: flex;
@@ -12950,8 +12967,8 @@ function renderHole() {
                 : 1 === i
                   ? "Bogey"
                   : `+${i}`,
-        m = o > 0 ? `<span class="stroke-dots">${"●".repeat(o)}</span>` : "";
-      _h += `<div class="score-row${hs ? "" : " unscored"}${o ? " gets-stroke" : ""}"${o ? ` style="--pc:${esc(playerColor(s))}"` : ""}>\n      <div class="player-info" data-act="quickScore(${n},${e})" role="button" tabindex="0" aria-label="Enter score for ${esc(s.name)}${o ? `, ${o} stroke${o > 1 ? "s" : ""} on this hole` : ""}">\n        <div class="player-name">${avatarHTML(s, 12)}${esc(s.name)}</div>\n        ${o ? `<div class="strokes-badge">${m} ${o} stroke${o > 1 ? "s" : ""}</div>` : ""}\n      </div>\n      <div class="score-counter">\n        <button data-act="adjScore(${n},${e},-1)">−</button>\n        <div class="score-val ${c}${_pu ? " picked-up" : ""}"${o ? ` data-dots="${"●".repeat(o)}"` : ""} data-act="quickScore(${n},${e})" role="button" tabindex="0" aria-label="${_pu ? `Picked up, scored ${l}. Edit score` : "Edit score"}">${_pu ? "X" : l}</div>\n        <button data-act="adjScore(${n},${e},1)">+</button>\n      </div>\n      ${_hm ? haymarketResultHTML(l, state.pars[e], _pu) : `<div class="score-result ${c}">${d}<br><span class="net-label">${_pu ? `max ${l} → Net ${r}` : `${l} → Net ${r}`}</span></div>`}\n    </div>`;
+        m = o > 0 ? `<span class="stroke-dots">${strokeDots(o)}</span>` : "";
+      _h += `<div class="score-row${hs ? "" : " unscored"}${o ? " gets-stroke" : ""}"${o ? ` style="--pc:${esc(playerColor(s))}"` : ""}>\n      <div class="player-info" data-act="quickScore(${n},${e})" role="button" tabindex="0" aria-label="Enter score for ${esc(s.name)}${o ? `, ${o} stroke${o > 1 ? "s" : ""} on this hole` : ""}">\n        <div class="player-name">${avatarHTML(s, 12)}${esc(s.name)}</div>\n        ${o ? `<div class="strokes-badge">${m} ${o} stroke${o > 1 ? "s" : ""}</div>` : ""}\n      </div>\n      <div class="score-counter">\n        <button data-act="adjScore(${n},${e},-1)">−</button>\n        <div class="score-val ${c}${_pu ? " picked-up" : ""}"${o ? ` data-dots="${strokeDots(o, !0)}"` : ""} data-act="quickScore(${n},${e})" role="button" tabindex="0" aria-label="${_pu ? `Picked up, scored ${l}. Edit score` : "Edit score"}">${_pu ? "X" : l}</div>\n        <button data-act="adjScore(${n},${e},1)">+</button>\n      </div>\n      ${_hm ? haymarketResultHTML(l, state.pars[e], _pu) : `<div class="score-result ${c}">${d}<br><span class="net-label">${_pu ? `max ${l} → Net ${r}` : `${l} → Net ${r}`}</span></div>`}\n    </div>`;
     }),
     "match" === state.gameType)
   ) {
@@ -15922,6 +15939,14 @@ function stablefordHolePoints(k) {
     return n <= -3 ? 8 : -2 === n ? 5 : -1 === n ? 2 : 0 === n ? 0 : 1 === n ? -1 : -3;
   });
 }
+/* Stroke dots for a hole. One or two are drawn as dots; three or more (a
+   playing handicap over 36) as one dot and the count, which is as wide as
+   two dots -- a row of five crowded the score stepper (B-009). `withCount`
+   is for the dots that ride the score box; the row's badge already says
+   "N strokes" beside them. */
+function strokeDots(n, withCount) {
+  return n >= 3 ? "●" + (withCount ? n : "") : "●".repeat(n);
+}
 /* The holes a playing handicap gets strokes on, grouped by how many. Over 36
    (18 on a nine) some holes take three or more; those land in `multis`, one
    { n, holes } group per count, fewest strokes first. */
@@ -16091,7 +16116,7 @@ function showScorecard() {
   ((s += `<td class="total-col">${l + r}</td><td></td></tr>`),
     state.players.forEach((e, t) => {
       const hc = a[t];
-      s += `<tr${hc > 0 ? ' class="has-strokes"' : ""}><td style="white-space:nowrap">${esc(e.name)}${_hmNoStrokes ? "" : ` (${a[t]})`}</td>`;
+      s += `<tr${hc > 0 ? ` class="has-strokes${maxStrokesOnHole(hc) >= 3 ? " many-strokes" : ""}"` : ""}><td style="white-space:nowrap">${esc(e.name)}${_hmNoStrokes ? "" : ` (${a[t]})`}</td>`;
       let l = 0,
         r = 0,
         i = 0;
@@ -16156,7 +16181,11 @@ function showScorecard() {
     (s += "</tbody></table>"),
     a.some((h) => h > 0) &&
       (s +=
-        '<div class="sc-legend"><span class="sc-dots" aria-hidden="true"><i></i></span> a handicap stroke on that hole</div>'),
+        '<div class="sc-legend"><span class="sc-dots" aria-hidden="true"><i></i></span> a handicap stroke on that hole' +
+        (a.some((h) => maxStrokesOnHole(h) >= 3)
+          ? '<span class="sc-dots sc-dots-n" aria-hidden="true"><i></i><b>3</b></span> three strokes on that hole'
+          : "") +
+        "</div>"),
     (s += soloStatsSummaryHTML()),
     (s += scorecardMoneyHTML()),
     (t.innerHTML = s),
@@ -16316,6 +16345,11 @@ function shareScorecard() {
    the strokes fall before anyone tees off. Three or more strokes (a playing
    handicap over 36) would not fit as dots in the corner, so they show as one
    dot and the count. */
+function maxStrokesOnHole(hc) {
+  let most = 0;
+  for (let k = 0; k < maxHole(); k++) most = Math.max(most, getStrokesOnHole(hc, k));
+  return most;
+}
 function scoreCellHTML(gross, hole, hc) {
   const k = getStrokesOnHole(hc, hole),
     cls = cellClass(gross, state.pars[hole]) + (k ? " has-stroke" : "");
