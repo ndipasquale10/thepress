@@ -2,6 +2,10 @@
 
 Newest first. Written for players; PR numbers are for reference.
 
+## Week of November 30, 2026
+### Fixed
+- Wolf at a half-dollar stake ($1.50, $2.50...) now pays each winner exactly the stake. Before, when two partners beat the other two, one got $2 and the other $1 depending on where they sat; now both get $1.50. With uneven teams the winners' shares split to the cent instead of the dollar (a 2-on-4 at $1.50 now pays $0.75 each instead of $1/$1/$1/$0). Whole-dollar Wolf games are unchanged. Past fractional-stake Wolf rounds show the corrected split if reopened, which can differ from what was paid that day by up to $1 per winner. (#135)
+
 ## Week of November 23, 2026
 ### New
 - Play Haymarket, a Chicago-style quota game: your quota is 39 minus your course handicap (20 on a nine), you earn points for bogey (1), par (2), birdie (4) and eagle or better (8), and par 3s pay a Greenie (closest to the pin) and a Kenny (furthest away who still makes par). (#128)

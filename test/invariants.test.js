@@ -19,7 +19,18 @@
 //      playing handicap; playing handicaps are whole, off the low man and
 //      independent of roster order; a picked-up hole nets double bogey;
 //   8. doubling every stake doubles everyone's money, and the per-bet
-//      breakdown and the per-hole money log both add back up to the total.
+//      breakdown and the per-hole money log both add back up to the total;
+//   9. an Edit Round stake change (from stakeChangeHole()) never reprices a
+//      hole already played, in the games that settle hole by hole;
+//  10. front or back nine is only a label; adding the same whole number to
+//      every index changes nobody's strokes; a nine with hand-typed duplicate
+//      or blank stroke indexes still totals the half handicap;
+//  11. the simple games match an independent rules oracle (Stableford, Match
+//      per hole, Skins without carry, individual Nassau without presses,
+//      Sixes, Vegas);
+//  12. ragged cards (a score missing here and there) keep 1, 2, 4, 5 and 8;
+//  13. viewing a finished round from a fresh launch shows the money it was
+//      settled for.
 //
 // Seeded and replayable:  SEED=12345 ROUNDS=20000 node test/invariants.test.js
 // (default seed is fixed; SEED=random for a fresh draw)
@@ -101,7 +112,7 @@ scriptBlocks.forEach((code, i) => {
   }
 });
 
-const required = ['calcMoney', 'roundNetsToCents', 'computeSettlement', 'computeRunningTotals', 'computeHoleMoney', 'moneyBreakdown', 'netRow', 'saveCurrentRound', 'saveFinishedRound', 'readRounds', 'loadRound', 'setStakeFrom', 'getPlayingHandicaps', 'playingHandicapsFor', 'strokesOnHoleFor', 'pickUpGross', 'invalidateMoneyCache', 'invalidateHdcpCache'];
+const required = ['calcMoney', 'roundNetsToCents', 'computeSettlement', 'computeRunningTotals', 'computeHoleMoney', 'moneyBreakdown', 'netRow', 'saveCurrentRound', 'saveFinishedRound', 'readRounds', 'loadRound', 'viewFinishedRound', 'setStakeFrom', 'stakeAt', 'stakeChangeHole', 'getPlayingHandicaps', 'playingHandicapsFor', 'strokesOnHoleFor', 'pickUpGross', 'invalidateMoneyCache', 'invalidateHdcpCache'];
 for (const fn of required) {
   if (typeof ctx[fn] !== 'function') {
     console.error(`FATAL: ${fn} was not found in the loaded script context.`);
@@ -113,6 +124,9 @@ vm.runInContext(`
   enterScreen = function () {};
   renderHole = function () {};
   renderStrokeSummary = function () {};
+  // viewFinishedRound() ends in finishRound(true), which only draws the
+  // results; record the money it would show instead.
+  finishRound = function () { globalThis.__viewed = JSON.stringify(roundNetsToCents(calcMoney())); };
   globalThis.__setState = function (o) {
     for (const k of Object.keys(state)) delete state[k];
     Object.assign(state, JSON.parse(o));
@@ -165,9 +179,8 @@ function playerRange(g) {
 const stake = () => pick([1, 1, 2, 2, 5, 10, 2.5, 1.5, 3, 20]);
 const sideStake = () => pick([0, 0, 1, 2, 5, 2.5]);
 function genHdcp() {
-  // Plus handicaps through 54, in tenths. Playing handicaps stay inside what
-  // two strokes a hole can carry -- see B-009 for the ones that do not.
-  const v = chance(0.15) ? -ri(0, 60) / 10 : chance(0.7) ? ri(0, 300) / 10 : ri(0, 360) / 10;
+  // Plus handicaps through 54, in tenths: +10 to 54 is what parseHdcp takes.
+  const v = chance(0.15) ? -ri(0, 100) / 10 : chance(0.7) ? ri(0, 300) / 10 : ri(0, 540) / 10;
   return Math.round(v * 10) / 10;
 }
 
@@ -180,9 +193,9 @@ function genRound(opts = {}) {
   const hdcps = holeCount === 18 ? shuffle(Array.from({ length: 18 }, (_, i) => i + 1))
     : shuffle(Array.from({ length: 18 }, (_, i) => i + 1)).slice(0, 9).concat(Array(9).fill(0)).map((v, i) => (i < 9 ? v : i + 1));
   const players = Array.from({ length: n }, (_, i) => ({ name: 'P' + i, hdcp: genHdcp(), color: '#000' }));
-  const rule = pick([undefined, 2, 3, 3]);
+  const rule = pick([undefined, 2, 3, 3, 4, 4]);
   const tee = chance(0.5) ? { name: 'T', rating: ri(650, 770) / 10, slope: ri(100, 150), par: 72 } : null;
-  tee && rule === 3 && chance(0.5) && players.forEach((p) => (p.tee = clone(tee)));
+  tee && rule >= 3 && chance(0.5) && players.forEach((p) => (p.tee = clone(tee)));
   const r = {
     id: 'r' + ri(1, 1e9), course: 'C', gameType: g, gameOpts: rule ? { strokeRule: rule } : {},
     sideBets: { skins: { on: false, val: 2, carry: true }, snake: { on: false, val: 5 }, junk: { on: false, val: 2 } },
@@ -528,18 +541,21 @@ function checkStrokes() {
   checks++;
   const H = pick([9, 18]);
   const hdcps = shuffle(Array.from({ length: 18 }, (_, i) => i + 1));
-  const r = { holeCount: H, hdcps, gameOpts: { strokeRule: pick([undefined, 2, 3]) } };
+  const r = { holeCount: H, hdcps, gameOpts: { strokeRule: pick([undefined, 2, 3, 4, 4]) } };
   const halves = H === 9 && r.gameOpts.strokeRule >= 2;
-  // Two strokes a hole is the most the table gives (B-009).
-  const hc = ri(0, halves ? 18 : 36);
+  // Past the largest reachable: a +10 against a 54 on a 155 slope is about 88
+  // strokes (about 44 over a nine) before the rating adjustment (B-009).
+  const hc = ri(0, halves ? 55 : 110);
   const holes = [...Array(H).keys()];
   const st = holes.map((h) => ctx.strokesOnHoleFor(r, hc, h));
   const total = st.reduce((a, b) => a + b, 0);
-  const expected = halves || H === 18 ? hc : null;
+  // Rounds before rule 4 keep the table they were paid off: two a hole at most.
+  const laps = halves ? 9 : 18, capped = !(r.gameOpts.strokeRule >= 4);
+  const expected = halves || H === 18 ? (capped ? Math.min(hc, 2 * laps) : hc) : null;
   if (expected != null && total !== expected) return fail('strokes do not total the handicap', { r, hc }, { st, total });
   // Harder holes (lower index among the holes played) never get fewer strokes.
   for (const a of holes) for (const b of holes) if (hdcps[a] < hdcps[b] && st[a] < st[b]) return fail('strokes out of index order', { r, hc }, { st });
-  if (st.some((v) => v < 0 || v > 2 || !Number.isInteger(v))) return fail('bad stroke count', { r, hc }, { st });
+  if (st.some((v) => v < 0 || v > (capped ? Math.min(2, Math.ceil(hc / laps)) : Math.ceil(hc / laps)) || !Number.isInteger(v))) return fail('bad stroke count', { r, hc }, { st });
 }
 function checkPlayingHandicaps(r) {
   checks++;
@@ -549,6 +565,215 @@ function checkPlayingHandicaps(r) {
   const s = permuteRound(r, perm);
   const hc2 = Array.from(ctx.playingHandicapsFor(s), Number);
   if (hc.some((v, i) => v !== hc2[perm[i]])) fail('playing handicaps depend on roster order', r, { hc, hc2, perm });
+}
+
+// An Edit Round stake change applies from stakeChangeHole(): the holes already
+// played keep paying what they were played for. Checked in the games that
+// settle hole by hole (a nine, a segment or a quota settles at its end, at
+// the stake in play there, by design). Only played holes keep their scores,
+// bonus records and picks here, as at the moment of the edit.
+const PER_HOLE_GAMES = ['skins', 'stableford', 'wolf', 'vegas', 'banker', 'bingo', 'dots'];
+function checkStakeEdit(r) {
+  const g = r.gameType, o = r.gameOpts;
+  const perHole = PER_HOLE_GAMES.includes(g) || (g === 'match' && o.matchFormat !== 'nassau');
+  if (!perHole || (g === 'stableford' && o.quotaEnabled)) return;
+  checks++;
+  const s = clone(r);
+  setState(s);
+  const from = ctx.stakeChangeHole();
+  const after = (h) => +h >= from;
+  Object.values(s.bonusPoints).forEach((rec) => Object.keys(rec).forEach((h) => after(h) && delete rec[h]));
+  Object.values(s.scores).forEach((row) => Object.keys(row).forEach((h) => after(h) && delete row[h]));
+  Object.keys(s.wolfHoles).forEach((h) => after(h) && delete s.wolfHoles[h]);
+  Object.keys(s.bankerPresses).forEach((h) => after(h) && delete s.bankerPresses[h]);
+  s.sideBets.snake.on = false; // one pot for the round, paid at the stake in play
+  setState(s);
+  const before = money();
+  const go = clone(s.gameOpts);
+  STAKE_KEYS.forEach((k) => typeof go[k] === 'number' && ctx.setStakeFrom(go, k, pick([1, 2, 3, 5, 7, 2.5]), from));
+  s.gameOpts = JSON.parse(JSON.stringify(go));
+  ['skins', 'junk'].forEach((k) => {
+    const sb = clone(s.sideBets[k]);
+    ctx.setStakeFrom(sb, 'val', pick([0, 1, 3, 4]), from);
+    s.sideBets[k] = JSON.parse(JSON.stringify(sb));
+  });
+  setState(s);
+  const m = money();
+  if (m.some((v, i) => !close(v, before[i]))) fail('a stake edit repriced holes already played', s, { from, before, after: m });
+}
+
+// Which nine is being played (front or back) is only a label.
+function checkHoleStart(r, full) {
+  if (r.holeCount !== 9) return;
+  checks++;
+  const s = clone(r);
+  s.holeStart = 9 - (r.holeStart || 0);
+  setState(s);
+  const m = money();
+  if (m.some((v, i) => !close(v, full[i]))) fail('front/back nine label changed money', r, { full, after: m });
+}
+
+// Off the low man, adding the same whole number to every index changes no
+// strokes. Full handicap, no tees, current rules (an allowance rounds each
+// player's figure, and a tee's slope scales the shift, so those may move).
+function checkHdcpShift(r, full) {
+  if (r.selectedTee || r.players.some((p) => p.tee) || r.gameType === 'haymarket') return;
+  if (!(r.gameOpts.strokeRule >= 3) || !['full', 'none'].includes(r.handicapMode)) return;
+  if (r.holeCount === 9) return; // a nine halves the index first
+  checks++;
+  const s = clone(r), k = ri(-5, 5);
+  s.players.forEach((p) => (p.hdcp = Math.round((p.hdcp + k) * 10) / 10));
+  setState(s);
+  const m = money();
+  if (m.some((v, i) => !close(v, full[i]))) fail('shifting every index by the same amount changed money', r, { k, full, after: m });
+}
+
+// A nine ranks its own holes, so hand-typed duplicate or blank (0) stroke
+// indexes still give exactly the half handicap.
+function checkNineStrokesTyped() {
+  checks++;
+  const hdcps = Array.from({ length: 18 }, () => (chance(0.1) ? 0 : ri(1, 18)));
+  const rule = pick([2, 3, 4, 4]);
+  const r = { holeCount: 9, hdcps, gameOpts: { strokeRule: rule } };
+  const hc = ri(0, 30);
+  const st = [...Array(9).keys()].map((h) => ctx.strokesOnHoleFor(r, hc, h));
+  const total = st.reduce((a, b) => a + b, 0);
+  // Rounds before rule 4 keep the two-strokes-a-hole table (B-009), so a nine tops out at 18.
+  const expected = rule >= 4 ? hc : Math.min(hc, 18);
+  if (total !== expected) fail('typed nine indexes: strokes do not total the handicap', { hdcps, hc, rule }, { st, total });
+}
+
+// ---- rules oracle: the simple games, written out again from the rules ----
+function oracleNets(r) {
+  setState(r);
+  const hc = Array.from(ctx.getPlayingHandicaps(), Number);
+  return Array.from({ length: r.holeCount }, (_, h) => r.players.map((_, p) => {
+    const g = r.scores[p] && r.scores[p][h];
+    return g == null ? null : g - ctx.strokesOnHoleFor(r, hc[p], h);
+  }));
+}
+function oracleMoney(r) {
+  const g = r.gameType, o = r.gameOpts, n = r.players.length, H = r.holeCount, N = oracleNets(r);
+  const out = Array(n).fill(0);
+  const at = (k, h) => ctx.stakeAt(o, k, h);
+  const played = (h) => N[h].every((v) => v != null);
+  const soleLow = (row) => {
+    const lo = Math.min(...row), w = row.map((v, i) => (v === lo ? i : -1)).filter((i) => i >= 0);
+    return w.length === 1 ? w[0] : -1;
+  };
+  const payAll = (w, v) => { for (let i = 0; i < n; i++) if (i !== w) { out[w] += v; out[i] -= v; } };
+  if (g === 'stableford') { // net: eagle+ 8, eagle 5, birdie 2, par 0, bogey -1, worse -3
+    const pts = Array(n).fill(0);
+    for (let h = 0; h < H; h++) N[h].forEach((v, i) => {
+      if (v == null) return;
+      const d = v - r.pars[h];
+      pts[i] += at('ptVal', h) * (d <= -3 ? 8 : d === -2 ? 5 : d === -1 ? 2 : d === 0 ? 0 : d === 1 ? -1 : -3);
+    });
+    if (o.quotaEnabled && o.quotas) pts.forEach((v, i) => (pts[i] = v - (o.quotas[i] || 0) * o.ptVal));
+    const tot = pts.reduce((a, b) => a + b, 0);
+    return pts.map((v) => n * v - tot);
+  }
+  if (g === 'match' && o.matchFormat !== 'nassau') { // each bet: the hole's sole low net collects from everyone
+    const bets = [{ start: 0, key: 'holeVal' }].concat((r.matchPresses || []).map((p) => ({ start: p.start, key: 'matchPressVal' })));
+    for (const b of bets) for (let h = b.start; h < H; h++) if (played(h)) { const w = soleLow(N[h]); w >= 0 && payAll(w, at(b.key, h)); }
+    return out;
+  }
+  if (g === 'skins' && !o.carry) {
+    for (let h = 0; h < H; h++) if (played(h)) { const w = soleLow(N[h]); w >= 0 && payAll(w, +at('skinVal', h) || 0); }
+    return out;
+  }
+  if (g === 'nassau' && !o.press && !o.nassauTeams) { // most holes won takes each nine (and the 18)
+    const segs = [{ s: 0, e: Math.min(8, H - 1), k: 'front' }];
+    H > 9 && segs.push({ s: 9, e: H - 1, k: 'back' }, { s: 0, e: H - 1, k: 'overall' });
+    for (const sg of segs) {
+      const wins = Array(n).fill(0);
+      for (let h = sg.s; h <= sg.e; h++) if (played(h)) { const w = soleLow(N[h]); w >= 0 && wins[w]++; }
+      const top = Math.max(...wins), lead = wins.map((v, i) => (v === top && v > 0 ? i : -1)).filter((i) => i >= 0);
+      lead.length === 1 && payAll(lead[0], at(sg.k, sg.e));
+    }
+    return out;
+  }
+  if (g === 'sixes') { // three segments, partners by seat: 01v23, 02v13, 03v12; best ball
+    const seg = Math.floor(H / 3), pairs = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
+    pairs.forEach(([A, B], k) => {
+      const s0 = k * seg, e0 = k === 2 ? H - 1 : s0 + seg - 1;
+      let a = 0, b = 0;
+      for (let h = s0; h <= e0; h++) if (played(h)) {
+        const x = Math.min(...A.map((i) => N[h][i])), y = Math.min(...B.map((i) => N[h][i]));
+        x < y ? a++ : y < x && b++;
+      }
+      const v = at('sixesVal', e0);
+      if (a !== b) { const [W, L] = a > b ? [A, B] : [B, A]; W.forEach((w) => L.forEach((l) => { out[w] += v; out[l] -= v; })); }
+    });
+    return out;
+  }
+  if (g === 'vegas') { // low digit first; a net birdie flips the other side's number
+    const T = o.vegasTeams;
+    for (let h = 0; h < H; h++) {
+      if (!played(h)) continue;
+      if (N[h].some((x) => x >= 10 || x < 1)) return null; // two-digit / zero nets: B-013
+      const num = (t, flip) => { const a = N[h][t[0]], b = N[h][t[1]], lo = Math.min(a, b), hi = Math.max(a, b); return flip ? 10 * hi + lo : 10 * lo + hi; };
+      const bird = T.map((t) => t.some((i) => N[h][i] < r.pars[h]));
+      const d = num(T[0], o.vegasFlip && bird[1]) - num(T[1], o.vegasFlip && bird[0]), v = at('vegasVal', h);
+      T[0].forEach((i) => (out[i] -= (d * v) / 2));
+      T[1].forEach((i) => (out[i] += (d * v) / 2));
+    }
+    return out;
+  }
+  return null;
+}
+function checkOracle(r, full) {
+  if (r.sideBets.skins.on || r.sideBets.snake.on || r.sideBets.junk.on) return;
+  const want = oracleMoney(r);
+  if (!want) return;
+  checks++;
+  if (want.some((v, i) => !close(v, full[i], 0.011))) fail('money differs from the rules oracle', r, { oracle: want, app: full });
+}
+
+// Viewing a finished round (History) from a fresh launch shows the money it
+// was settled for. Rounds that take strokes from the round's selectedTee
+// rather than each player's stamped tee are left out: viewFinishedRound()
+// does not restore selectedTee (filed by the 2026-12-16 hunt, "Bug: Viewing an
+// old finished round re-strokes it without its tee"); widen when it ships.
+function checkViewFinished(r, full) {
+  if (r.selectedTee && (r.handicapMode === 'course' || r.players.some((p) => !p.tee))) return;
+  checks++;
+  setState(Object.assign(clone(r), { roundId: r.id }));
+  ctx.saveCurrentRound();
+  const rounded = Array.from(ctx.roundNetsToCents(full.slice()), Number);
+  ctx.saveFinishedRound(rounded, ctx.computeSettlement(rounded));
+  setState({ players: [], scores: {}, gameOpts: {}, pars: [], hdcps: [], selectedTee: null, roundId: r.id, started: false });
+  ctx.__viewed = null;
+  ctx.viewFinishedRound(r.id);
+  const m = JSON.parse(ctx.__viewed || 'null');
+  memoryStorage.clear();
+  if (!m || m.some((v, i) => cents(v) !== cents(rounded[i]))) fail('viewing a finished round shows different money', r, { stored: rounded, viewed: m });
+}
+
+// A ragged card: a few scores missing here and there (a player who did not
+// enter a hole, or left). The hole-by-hole replay is not checked on these:
+// it books a part-scored hole's money on the first completed hole (filed by
+// the 2026-12-16 hunt, "Bug: Money log books a part-scored hole's money on
+// hole 1").
+function raggedize(r) {
+  const n = r.players.length;
+  for (let k = ri(1, 3); k > 0; k--) {
+    const p = ri(0, n - 1), h = ri(0, r.holeCount - 1);
+    if (r.scores[p]) { delete r.scores[p][h]; delete r.pickedUp[h + ':' + p]; }
+  }
+  return r;
+}
+function checkRagged(r) {
+  const s = raggedize(clone(r));
+  setState(s);
+  const m = money();
+  checkSettlement(s, m);
+  checkPermutation(s, m);
+  checkBreakdown(s, m);
+  checkPickUps(s);
+  checkStakeScaling(s, m);
+  checkStakeEdit(s);
+  checkSaveReload(s, m);
 }
 
 // ---------- run ----------
@@ -574,6 +799,13 @@ for (let k = 0; k < ROUNDS; k++) {
     if (k % 3 === 0) checkSaveReload(r, full);
     if (SYMMETRIC.includes(game) && k % 2 === 0) checkAllTie(game);
     checkStrokes();
+    checkStakeEdit(r);
+    checkHoleStart(r, full);
+    checkHdcpShift(r, full);
+    checkOracle(r, full);
+    checkNineStrokesTyped();
+    if (k % 3 === 1 && Object.keys(r.scores[0] || {}).length === r.holeCount) checkViewFinished(r, full);
+    if (k % 4 === 2) checkRagged(r);
   } catch (err) {
     fail('threw: ' + err.message, r, err.stack && err.stack.split('\n').slice(0, 4).join(' | '));
   }

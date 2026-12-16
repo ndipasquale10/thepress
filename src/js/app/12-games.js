@@ -1294,16 +1294,38 @@ function stablefordHolePoints(k) {
     return n <= -3 ? 8 : -2 === n ? 5 : -1 === n ? 2 : 0 === n ? 0 : 1 === n ? -1 : -3;
   });
 }
+/* Stroke dots for a hole. One or two are drawn as dots; three or more (a
+   playing handicap over 36) as one dot and the count, which is as wide as
+   two dots -- a row of five crowded the score stepper (B-009). `withCount`
+   is for the dots that ride the score box; the row's badge already says
+   "N strokes" beside them. */
+function strokeDots(n, withCount) {
+  return n >= 3 ? "●" + (withCount ? n : "") : "●".repeat(n);
+}
+/* The holes a playing handicap gets strokes on, grouped by how many. Over 36
+   (18 on a nine) some holes take three or more; those land in `multis`, one
+   { n, holes } group per count, fewest strokes first. */
+function strokeHoleGroups(hc) {
+  const singles = [],
+    doubles = [],
+    byCount = {};
+  for (let k = 0; k < maxHole(); k++) {
+    const n = getStrokesOnHole(hc, k);
+    n >= 3
+      ? (byCount[n] = byCount[n] || []).push(hLbl(k))
+      : 2 === n
+        ? doubles.push(hLbl(k))
+        : 1 === n && singles.push(hLbl(k));
+  }
+  const multis = Object.keys(byCount)
+    .map(Number)
+    .sort((x, y) => x - y)
+    .map((n) => ({ n, holes: byCount[n] }));
+  return { singles, doubles, multis };
+}
 function strokesData() {
   const h = getPlayingHandicaps();
-  return state.players.map((p, i) => {
-    const c = h[i],
-      singles = [],
-      doubles = [];
-    for (let k = 0; k < maxHole(); k++) {
-      const s = getStrokesOnHole(c, k);
-      2 === s ? doubles.push(hLbl(k)) : 1 === s && singles.push(hLbl(k));
-    }
-    return { player: p, name: p.name, h: c, singles, doubles };
-  });
+  return state.players.map((p, i) =>
+    Object.assign({ player: p, name: p.name, h: h[i] }, strokeHoleGroups(h[i])),
+  );
 }

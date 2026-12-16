@@ -588,10 +588,16 @@ function getPlayingHandicaps() {
 /* Rounds started before 9-hole strokes were halved carry no strokeRule, and
    viewing one re-settles it from its card -- so the rule is stamped on the
    round at the first tee and only rounds that carry it play the new way. A
-   saved round must keep settling exactly as it was paid. */
-const STROKE_RULE = 3,
+   saved round must keep settling exactly as it was paid.
+
+   Rule 2 halves strokes over a nine, rule 3 plays off course handicaps, and
+   rule 4 lets strokes go past two a hole: a playing handicap over 36 (18 on a
+   halved nine) gets a third stroke and more, so every stroke lands on the
+   card (B-009). Rounds before rule 4 keep the old table, which stops at two. */
+const STROKE_RULE = 4,
   NINE_HALF_RULE = 2,
-  COURSE_HCP_RULE = 3;
+  COURSE_HCP_RULE = 3,
+  UNCAPPED_STROKES_RULE = 4;
 function halvesStrokes(r) {
   return 9 === r.holeCount && !!r.gameOpts && r.gameOpts.strokeRule >= NINE_HALF_RULE;
 }
@@ -735,17 +741,27 @@ function nineRanks(hdcps) {
   order.forEach((h, i) => (ranks[h] = i + 1));
   return ((_nineRankSrc = hdcps.slice(0, 9)), (_nineRanks = ranks));
 }
-function strokesOnHoleFor(r, hc, h) {
-  const hd = r.hdcps || [];
-  if (halvesStrokes(r)) {
-    const k = nineRanks(hd)[h];
-    return null == k ? 0 : hc >= 9 + k ? 2 : hc >= k ? 1 : 0;
-  }
-  const a = hd[h];
-  return hc >= 18 + a ? 2 : hc >= a ? 1 : 0;
+/* Strokes go round the card hardest hole first: one on every hole whose
+   index is at most the handicap, then a second lap for what is left over 18
+   (9 on a halved nine), a third over 36, and so on. A +5 against a 40 is 45
+   strokes and a 54 index on a steep slope is well over 60, so from rule 4 the
+   table does not stop at two a hole (B-009). Older rounds keep the two-lap
+   table they were paid off; up to 36 (18 on a nine) the two agree. */
+function lapStrokes(round, hc, rank, holes) {
+  if (!(round.gameOpts && round.gameOpts.strokeRule >= UNCAPPED_STROKES_RULE))
+    return hc >= holes + rank ? 2 : hc >= rank ? 1 : 0;
+  return hc >= rank ? 1 + Math.floor((hc - rank) / holes) : 0;
 }
-function getStrokesOnHole(e, t) {
-  return strokesOnHoleFor(state, e, t);
+function strokesOnHoleFor(round, hc, hole) {
+  const hd = round.hdcps || [];
+  if (halvesStrokes(round)) {
+    const rank = nineRanks(hd)[hole];
+    return null == rank ? 0 : lapStrokes(round, hc, rank, 9);
+  }
+  return lapStrokes(round, hc, hd[hole], 18);
+}
+function getStrokesOnHole(hc, hole) {
+  return strokesOnHoleFor(state, hc, hole);
 }
 /* Every format settles by walking holes and asking for a net score, and the
    money replay repeats that walk once per completed hole, so the same few
