@@ -179,9 +179,9 @@ function genRound(opts = {}) {
   const hdcps = holeCount === 18 ? shuffle(Array.from({ length: 18 }, (_, i) => i + 1))
     : shuffle(Array.from({ length: 18 }, (_, i) => i + 1)).slice(0, 9).concat(Array(9).fill(0)).map((v, i) => (i < 9 ? v : i + 1));
   const players = Array.from({ length: n }, (_, i) => ({ name: 'P' + i, hdcp: genHdcp(), color: '#000' }));
-  const rule = pick([undefined, 2, 3, 3]);
+  const rule = pick([undefined, 2, 3, 3, 4, 4]);
   const tee = chance(0.5) ? { name: 'T', rating: ri(650, 770) / 10, slope: ri(100, 150), par: 72 } : null;
-  tee && rule === 3 && chance(0.5) && players.forEach((p) => (p.tee = clone(tee)));
+  tee && rule >= 3 && chance(0.5) && players.forEach((p) => (p.tee = clone(tee)));
   const r = {
     id: 'r' + ri(1, 1e9), course: 'C', gameType: g, gameOpts: rule ? { strokeRule: rule } : {},
     sideBets: { skins: { on: false, val: 2, carry: true }, snake: { on: false, val: 5 }, junk: { on: false, val: 2 } },
@@ -527,7 +527,7 @@ function checkStrokes() {
   checks++;
   const H = pick([9, 18]);
   const hdcps = shuffle(Array.from({ length: 18 }, (_, i) => i + 1));
-  const r = { holeCount: H, hdcps, gameOpts: { strokeRule: pick([undefined, 2, 3]) } };
+  const r = { holeCount: H, hdcps, gameOpts: { strokeRule: pick([undefined, 2, 3, 4, 4]) } };
   const halves = H === 9 && r.gameOpts.strokeRule >= 2;
   // Past the largest reachable: a +10 against a 54 on a 155 slope is about 88
   // strokes (about 44 over a nine) before the rating adjustment (B-009).
@@ -535,11 +535,13 @@ function checkStrokes() {
   const holes = [...Array(H).keys()];
   const st = holes.map((h) => ctx.strokesOnHoleFor(r, hc, h));
   const total = st.reduce((a, b) => a + b, 0);
-  const expected = halves || H === 18 ? hc : null;
+  // Rounds before rule 4 keep the table they were paid off: two a hole at most.
+  const laps = halves ? 9 : 18, capped = !(r.gameOpts.strokeRule >= 4);
+  const expected = halves || H === 18 ? (capped ? Math.min(hc, 2 * laps) : hc) : null;
   if (expected != null && total !== expected) return fail('strokes do not total the handicap', { r, hc }, { st, total });
   // Harder holes (lower index among the holes played) never get fewer strokes.
   for (const a of holes) for (const b of holes) if (hdcps[a] < hdcps[b] && st[a] < st[b]) return fail('strokes out of index order', { r, hc }, { st });
-  if (st.some((v) => v < 0 || v > Math.ceil(hc / (halves ? 9 : 18)) || !Number.isInteger(v))) return fail('bad stroke count', { r, hc }, { st });
+  if (st.some((v) => v < 0 || v > (capped ? Math.min(2, Math.ceil(hc / laps)) : Math.ceil(hc / laps)) || !Number.isInteger(v))) return fail('bad stroke count', { r, hc }, { st });
 }
 function checkPlayingHandicaps(r) {
   checks++;
