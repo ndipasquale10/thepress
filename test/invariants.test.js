@@ -165,9 +165,8 @@ function playerRange(g) {
 const stake = () => pick([1, 1, 2, 2, 5, 10, 2.5, 1.5, 3, 20]);
 const sideStake = () => pick([0, 0, 1, 2, 5, 2.5]);
 function genHdcp() {
-  // Plus handicaps through 54, in tenths. Playing handicaps stay inside what
-  // two strokes a hole can carry -- see B-009 for the ones that do not.
-  const v = chance(0.15) ? -ri(0, 60) / 10 : chance(0.7) ? ri(0, 300) / 10 : ri(0, 360) / 10;
+  // Plus handicaps through 54, in tenths: +10 to 54 is what parseHdcp takes.
+  const v = chance(0.15) ? -ri(0, 100) / 10 : chance(0.7) ? ri(0, 300) / 10 : ri(0, 540) / 10;
   return Math.round(v * 10) / 10;
 }
 
@@ -530,8 +529,9 @@ function checkStrokes() {
   const hdcps = shuffle(Array.from({ length: 18 }, (_, i) => i + 1));
   const r = { holeCount: H, hdcps, gameOpts: { strokeRule: pick([undefined, 2, 3]) } };
   const halves = H === 9 && r.gameOpts.strokeRule >= 2;
-  // Two strokes a hole is the most the table gives (B-009).
-  const hc = ri(0, halves ? 18 : 36);
+  // Past the largest reachable: a +10 against a 54 on a 155 slope is about 88
+  // strokes (about 44 over a nine) before the rating adjustment (B-009).
+  const hc = ri(0, halves ? 55 : 110);
   const holes = [...Array(H).keys()];
   const st = holes.map((h) => ctx.strokesOnHoleFor(r, hc, h));
   const total = st.reduce((a, b) => a + b, 0);
@@ -539,7 +539,7 @@ function checkStrokes() {
   if (expected != null && total !== expected) return fail('strokes do not total the handicap', { r, hc }, { st, total });
   // Harder holes (lower index among the holes played) never get fewer strokes.
   for (const a of holes) for (const b of holes) if (hdcps[a] < hdcps[b] && st[a] < st[b]) return fail('strokes out of index order', { r, hc }, { st });
-  if (st.some((v) => v < 0 || v > 2 || !Number.isInteger(v))) return fail('bad stroke count', { r, hc }, { st });
+  if (st.some((v) => v < 0 || v > Math.ceil(hc / (halves ? 9 : 18)) || !Number.isInteger(v))) return fail('bad stroke count', { r, hc }, { st });
 }
 function checkPlayingHandicaps(r) {
   checks++;

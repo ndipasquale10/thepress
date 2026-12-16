@@ -31,6 +31,10 @@ function showStrokes() {
         (s += `<div><span class="stroke-dot-label">●</span> Hole${d.singles.length > 1 ? "s" : ""} ${d.singles.join(", ")}</div>`);
       d.doubles.length &&
         (s += `<div><span class="stroke-dot-label double">●●</span> Hole${d.doubles.length > 1 ? "s" : ""} ${d.doubles.join(", ")} (2 strokes)</div>`);
+      d.multis.forEach(
+        (g) =>
+          (s += `<div><span class="stroke-dot-label double">${"●".repeat(g.n)}</span> Hole${g.holes.length > 1 ? "s" : ""} ${g.holes.join(", ")} (${g.n} strokes)</div>`),
+      );
       s += "</div>";
     }
     s += "</div>";
@@ -358,23 +362,26 @@ function shareScorecard() {
    each handicap stroke on that hole. The card is where people check the
    money after the round, and without the dots a gross 5 that won a hole
    looks like a mistake. Drawn on unplayed holes too, so the card says where
-   the strokes fall before anyone tees off. */
-function scoreCellHTML(v, h, hc) {
-  const k = getStrokesOnHole(hc, h),
-    cls = cellClass(v, state.pars[h]) + (k ? " has-stroke" : "");
+   the strokes fall before anyone tees off. Three or more strokes (a playing
+   handicap over 36) would not fit as dots in the corner, so they show as one
+   dot and the count. */
+function scoreCellHTML(gross, hole, hc) {
+  const k = getStrokesOnHole(hc, hole),
+    cls = cellClass(gross, state.pars[hole]) + (k ? " has-stroke" : "");
   return (
     '<td class="' +
     cls.trim() +
     '">' +
     (k
-      ? '<span class="sc-dots" aria-hidden="true">' +
-        "<i></i>".repeat(k) +
+      ? (k >= 3
+          ? '<span class="sc-dots sc-dots-n" aria-hidden="true"><i></i><b>' + k + "</b>"
+          : '<span class="sc-dots" aria-hidden="true">' + "<i></i>".repeat(k)) +
         '</span><span class="sr-only">' +
         k +
         (1 === k ? " stroke, " : " strokes, ") +
         "</span>"
       : "") +
-    (v ?? "-") +
+    (gross ?? "-") +
     "</td>"
   );
 }

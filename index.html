@@ -8340,6 +8340,16 @@ body.confirm-bar-open #app {
   border-radius: var(--radius-pill);
   background: var(--gold-t);
 }
+/* Three or more strokes on a hole: one dot and the count. */
+.sc-dots-n {
+  align-items: center;
+}
+.sc-dots-n b {
+  font-size: var(--fs-3xs);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+  color: var(--gold-t);
+}
 .sc-legend {
   display: flex;
   align-items: center;
@@ -12549,17 +12559,25 @@ function nineRanks(hdcps) {
   order.forEach((h, i) => (ranks[h] = i + 1));
   return ((_nineRankSrc = hdcps.slice(0, 9)), (_nineRanks = ranks));
 }
-function strokesOnHoleFor(r, hc, h) {
-  const hd = r.hdcps || [];
-  if (halvesStrokes(r)) {
-    const k = nineRanks(hd)[h];
-    return null == k ? 0 : hc >= 9 + k ? 2 : hc >= k ? 1 : 0;
-  }
-  const a = hd[h];
-  return hc >= 18 + a ? 2 : hc >= a ? 1 : 0;
+/* Strokes go round the card hardest hole first: one on every hole whose
+   index is at most the handicap, then a second lap for what is left over 18
+   (9 on a halved nine), a third over 36, and so on. A +5 against a 40 is 45
+   strokes and a 54 index on a steep slope is well over 60, so the table must
+   not stop at two a hole (B-009). For any handicap up to 36 (18 on a nine)
+   this gives exactly what the old two-lap table gave. */
+function lapStrokes(hc, rank, holes) {
+  return hc >= rank ? 1 + Math.floor((hc - rank) / holes) : 0;
 }
-function getStrokesOnHole(e, t) {
-  return strokesOnHoleFor(state, e, t);
+function strokesOnHoleFor(round, hc, hole) {
+  const hd = round.hdcps || [];
+  if (halvesStrokes(round)) {
+    const rank = nineRanks(hd)[hole];
+    return null == rank ? 0 : lapStrokes(hc, rank, 9);
+  }
+  return lapStrokes(hc, hd[hole], 18);
+}
+function getStrokesOnHole(hc, hole) {
+  return strokesOnHoleFor(state, hc, hole);
 }
 /* Every format settles by walking holes and asking for a net score, and the
    money replay repeats that walk once per completed hole, so the same few
@@ -12770,13 +12788,8 @@ function renderStrokeSummary() {
   let l = `<div class="summary-toggle">Stroke Summary <span class="toggle-arrow"><i data-ico="down"></i></span></div><div class="summary-body">\n    <div class="summary-meta">Low handicap: <strong>${esc(o)}${usesCourseHandicap(state) ? "" : ` (${n < 0 ? "+" + Math.abs(n) : n})`}</strong> — plays scratch${usesCourseHandicap(state) ? " · course handicaps" : ""}${hcpAllowance(a) < 1 ? ` · ${Math.round(100 * hcpAllowance(a))}% applied` : ""}${halvesStrokes(state) ? " · half strokes over nine" : ""}</div>\n    <div class="summary-players">`;
   (state.players.forEach((e, a) => {
     const s = t[a],
-      n = (e.hdcp < 0 ? Math.abs(e.hdcp) : e.hdcp, []),
-      o = [];
-    for (let e = 0; e < maxHole(); e++) {
-      const t = getStrokesOnHole(s, e);
-      2 === t ? o.push(hLbl(e)) : 1 === t && n.push(hLbl(e));
-    }
-    l += `<div class="summary-player">\n      <div class="summary-player-top">\n        ${avatarHTML(e, 10)}\n        <span class="summary-name">${esc(e.name)}</span>\n        <span class="summary-hdcp">${0 === s ? "Scratch" : `<strong>${s}</strong> strokes`}</span>\n      </div>\n      ${courseHcpLine(state, e) ? `<span class="summary-ch">${esc(courseHcpLine(state, e))}</span>` : ""}\n      ${s > 0 ? `<div class="summary-holes">\n        ${n.length ? `<span class="stroke-dot-label">● Holes:</span> ${n.join(", ")}` : ""}\n        ${o.length ? `<span class="stroke-dot-label double">●● Holes:</span> ${o.join(", ")}` : ""}\n      </div>` : ""}\n    </div>`;
+      { singles: n, doubles: o, multis: m } = strokeHoleGroups(s);
+    l += `<div class="summary-player">\n      <div class="summary-player-top">\n        ${avatarHTML(e, 10)}\n        <span class="summary-name">${esc(e.name)}</span>\n        <span class="summary-hdcp">${0 === s ? "Scratch" : `<strong>${s}</strong> strokes`}</span>\n      </div>\n      ${courseHcpLine(state, e) ? `<span class="summary-ch">${esc(courseHcpLine(state, e))}</span>` : ""}\n      ${s > 0 ? `<div class="summary-holes">\n        ${n.length ? `<span class="stroke-dot-label">● Holes:</span> ${n.join(", ")}` : ""}\n        ${o.length ? `<span class="stroke-dot-label double">●● Holes:</span> ${o.join(", ")}` : ""}${m.map((g) => `\n        <span class="stroke-dot-label double">${"●".repeat(g.n)} Holes:</span> ${g.holes.join(", ")}`).join("")}\n      </div>` : ""}\n    </div>`;
   }),
     (l += "</div></div>"),
     (e.innerHTML = l));
@@ -15901,18 +15914,32 @@ function stablefordHolePoints(k) {
     return n <= -3 ? 8 : -2 === n ? 5 : -1 === n ? 2 : 0 === n ? 0 : 1 === n ? -1 : -3;
   });
 }
+/* The holes a playing handicap gets strokes on, grouped by how many. Over 36
+   (18 on a nine) some holes take three or more; those land in `multis`, one
+   { n, holes } group per count, fewest strokes first. */
+function strokeHoleGroups(hc) {
+  const singles = [],
+    doubles = [],
+    byCount = {};
+  for (let k = 0; k < maxHole(); k++) {
+    const n = getStrokesOnHole(hc, k);
+    n >= 3
+      ? (byCount[n] = byCount[n] || []).push(hLbl(k))
+      : 2 === n
+        ? doubles.push(hLbl(k))
+        : 1 === n && singles.push(hLbl(k));
+  }
+  const multis = Object.keys(byCount)
+    .map(Number)
+    .sort((x, y) => x - y)
+    .map((n) => ({ n, holes: byCount[n] }));
+  return { singles, doubles, multis };
+}
 function strokesData() {
   const h = getPlayingHandicaps();
-  return state.players.map((p, i) => {
-    const c = h[i],
-      singles = [],
-      doubles = [];
-    for (let k = 0; k < maxHole(); k++) {
-      const s = getStrokesOnHole(c, k);
-      2 === s ? doubles.push(hLbl(k)) : 1 === s && singles.push(hLbl(k));
-    }
-    return { player: p, name: p.name, h: c, singles, doubles };
-  });
+  return state.players.map((p, i) =>
+    Object.assign({ player: p, name: p.name, h: h[i] }, strokeHoleGroups(h[i])),
+  );
 }
 function showStrokes() {
   const el = document.getElementById("strokes-content"),
@@ -15947,6 +15974,10 @@ function showStrokes() {
         (s += `<div><span class="stroke-dot-label">●</span> Hole${d.singles.length > 1 ? "s" : ""} ${d.singles.join(", ")}</div>`);
       d.doubles.length &&
         (s += `<div><span class="stroke-dot-label double">●●</span> Hole${d.doubles.length > 1 ? "s" : ""} ${d.doubles.join(", ")} (2 strokes)</div>`);
+      d.multis.forEach(
+        (g) =>
+          (s += `<div><span class="stroke-dot-label double">${"●".repeat(g.n)}</span> Hole${g.holes.length > 1 ? "s" : ""} ${g.holes.join(", ")} (${g.n} strokes)</div>`),
+      );
       s += "</div>";
     }
     s += "</div>";
@@ -16274,23 +16305,26 @@ function shareScorecard() {
    each handicap stroke on that hole. The card is where people check the
    money after the round, and without the dots a gross 5 that won a hole
    looks like a mistake. Drawn on unplayed holes too, so the card says where
-   the strokes fall before anyone tees off. */
-function scoreCellHTML(v, h, hc) {
-  const k = getStrokesOnHole(hc, h),
-    cls = cellClass(v, state.pars[h]) + (k ? " has-stroke" : "");
+   the strokes fall before anyone tees off. Three or more strokes (a playing
+   handicap over 36) would not fit as dots in the corner, so they show as one
+   dot and the count. */
+function scoreCellHTML(gross, hole, hc) {
+  const k = getStrokesOnHole(hc, hole),
+    cls = cellClass(gross, state.pars[hole]) + (k ? " has-stroke" : "");
   return (
     '<td class="' +
     cls.trim() +
     '">' +
     (k
-      ? '<span class="sc-dots" aria-hidden="true">' +
-        "<i></i>".repeat(k) +
+      ? (k >= 3
+          ? '<span class="sc-dots sc-dots-n" aria-hidden="true"><i></i><b>' + k + "</b>"
+          : '<span class="sc-dots" aria-hidden="true">' + "<i></i>".repeat(k)) +
         '</span><span class="sr-only">' +
         k +
         (1 === k ? " stroke, " : " strokes, ") +
         "</span>"
       : "") +
-    (v ?? "-") +
+    (gross ?? "-") +
     "</td>"
   );
 }

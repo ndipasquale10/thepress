@@ -2146,5 +2146,77 @@ console.log('Haymarket points: score rows, the quota board and the scorecard all
   assertEqual([call('haymarketNeedText', { pts: 30, quota: 27, played: 4 }), call('haymarketNeedText', { pts: 40, quota: 39, played: 18 }), call('haymarketNeedText', { pts: 35, quota: 39, played: 18 })], ['+3 over', 'Made it +1', 'Short 4'], 'past quota it reads "over"; at the end "Made it" or "Short"');
 }
 
+console.log('Strokes: playing handicaps over 36 (18 on a nine) keep every stroke (B-009)');
+{
+  const idx = Array.from({ length: 18 }, (_, i) => i + 1);
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  // The minimal round from the backlog: a +5 against a 40 is 45 strokes.
+  loadState(freshStateLiteral({
+    players: [{ name: 'A', hdcp: -5 }, { name: 'B', hdcp: 40 }],
+    handicapMode: 'full', gameType: 'match', holeCount: 18,
+    gameOpts: { strokeRule: 3, matchFormat: 'perhole', holeVal: 1 },
+    selectedTee: { rating: 72, slope: 113, par: 72 },
+    pars: Array(18).fill(4), hdcps: idx,
+    scores: scoresFor([Array(18).fill(4), [7, 7, 7, 7, ...Array(14).fill(6)]]),
+  }));
+  assertEqual(call('getPlayingHandicaps'), [0, 45], '+5 against a 40 on a 113 slope plays off 45');
+  const st45 = idx.map((_, h) => call('getStrokesOnHole', 45, h));
+  assertEqual(st45, [...Array(9).fill(3), ...Array(9).fill(2)], '45 strokes: 3 on index 1-9, 2 on index 10-18');
+  assertEqual(call('calcMoney'), [-5, 5], 'B nets 4,4,4,4,3,3,3,3,3 then 4s and wins 5 holes: [-5, 5], not [4, -4]');
+  assertEqual(call('pickUpGross', 1, 0), 4 + 2 + 3, 'a pickup is net double bogey off all three strokes');
+
+  // 54 index against scratch on a 140 slope: 67 strokes.
+  loadState(freshStateLiteral({
+    players: [{ name: 'A', hdcp: 0 }, { name: 'B', hdcp: 54 }],
+    handicapMode: 'full', gameType: 'match', holeCount: 18,
+    gameOpts: { strokeRule: 3, matchFormat: 'perhole', holeVal: 1 },
+    selectedTee: { rating: 72, slope: 140, par: 72 },
+    pars: Array(18).fill(4), hdcps: idx,
+    scores: scoresFor([Array(18).fill(4), Array(18).fill(8)]),
+  }));
+  assertEqual(call('getPlayingHandicaps'), [0, 67], '54 x 140/113 = 66.9, so 67 strokes');
+  const st67 = idx.map((_, h) => call('getStrokesOnHole', 67, h));
+  assertEqual([sum(st67), st67], [67, [...Array(13).fill(4), ...Array(5).fill(3)]], '67 strokes: 4 on index 1-13, 3 on 14-18, all 67 on the card');
+  // Gross 8 everywhere: net 4 (halve) on index 1-13, net 5 (lose) on 14-18.
+  assertEqual(call('calcMoney'), [5, -5], 'with all 67 strokes B halves 13 holes and loses 5');
+  const sd = call('strokesData')[1];
+  assertEqual([sd.singles, sd.doubles, sd.multis.map((g) => [g.n, g.holes.length])], [[], [], [[3, 5], [4, 13]]], 'the stroke summary groups 3- and 4-stroke holes');
+  const cell = call('scoreCellHTML', 8, 0, 67);
+  assertEqual([/sc-dots-n/.test(cell), /<b>4<\/b>/.test(cell), /4 strokes, /.test(cell)], [true, true, true], 'the scorecard shows 4 strokes as a dot and the count');
+  assertEqual(/sc-dots-n/.test(call('scoreCellHTML', 4, 0, 20)), false, 'two strokes still draw two dots');
+
+  // A halved nine: 20 strokes over nine holes is two laps and two left over.
+  const nineIdx = [7, 3, 15, 1, 9, 5, 17, 11, 13, ...Array(9).fill(0)];
+  const r9 = { holeCount: 9, hdcps: nineIdx, gameOpts: { strokeRule: 3 } };
+  const st20 = [...Array(9).keys()].map((h) => call('strokesOnHoleFor', r9, 20, h));
+  assertEqual([sum(st20), st20], [20, [2, 3, 2, 3, 2, 2, 2, 2, 2]], 'nine-hole 20: 3 on the two hardest holes, 2 elsewhere');
+  const st31 = [...Array(9).keys()].map((h) => call('strokesOnHoleFor', r9, 31, h));
+  assertEqual([sum(st31), st31], [31, [4, 4, 3, 4, 3, 4, 3, 3, 3]], 'nine-hole 31: 4 on the four hardest, 3 elsewhere');
+
+  // Every total from 0 to 80 (full card) and 0 to 45 (halved nine) lands on the card.
+  const totals18 = [], totals9 = [];
+  for (let hc = 0; hc <= 80; hc++) totals18.push(sum(idx.map((_, h) => call('strokesOnHoleFor', { holeCount: 18, hdcps: idx, gameOpts: { strokeRule: 3 } }, hc, h))));
+  for (let hc = 0; hc <= 45; hc++) totals9.push(sum([...Array(9).keys()].map((h) => call('strokesOnHoleFor', r9, hc, h))));
+  assertEqual([totals18, totals9], [[...Array(81).keys()], [...Array(46).keys()]], 'strokes total the playing handicap for every value up to 80 (45 on a nine)');
+
+  // Up to 36 (18 on a nine) the table is exactly the old two-lap one, so no
+  // existing round settles differently.
+  const old18 = (hc, a) => (hc >= 18 + a ? 2 : hc >= a ? 1 : 0);
+  const shuffled = [5, 12, 1, 18, 9, 3, 14, 7, 16, 2, 11, 6, 17, 4, 13, 8, 15, 10];
+  const r18 = { holeCount: 18, hdcps: shuffled, gameOpts: { strokeRule: 3 } };
+  const r18nine = { holeCount: 9, hdcps: shuffled, gameOpts: {} }; // a pre-rule-2 nine plays off full indexes
+  const ranks9 = [3, 6, 1, 9, 5, 2, 7, 4, 8]; // rank of each hole among shuffled.slice(0, 9)
+  const old9 = (hc, k) => (hc >= 9 + k ? 2 : hc >= k ? 1 : 0);
+  const r9b = { holeCount: 9, hdcps: shuffled, gameOpts: { strokeRule: 2 } };
+  let same = true;
+  for (let hc = -10; hc <= 36; hc++)
+    for (let h = 0; h < 18; h++) {
+      if (call('strokesOnHoleFor', r18, hc, h) !== old18(hc, shuffled[h])) same = false;
+      if (h < 9 && call('strokesOnHoleFor', r18nine, hc, h) !== old18(hc, shuffled[h])) same = false;
+      if (h < 9 && hc <= 18 && call('strokesOnHoleFor', r9b, hc, h) !== old9(hc, ranks9[h])) same = false;
+    }
+  assertEqual(same, true, 'handicaps -10..36 (-10..18 on a halved nine) get exactly the strokes they got before');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);

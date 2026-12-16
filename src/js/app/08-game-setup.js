@@ -735,17 +735,25 @@ function nineRanks(hdcps) {
   order.forEach((h, i) => (ranks[h] = i + 1));
   return ((_nineRankSrc = hdcps.slice(0, 9)), (_nineRanks = ranks));
 }
-function strokesOnHoleFor(r, hc, h) {
-  const hd = r.hdcps || [];
-  if (halvesStrokes(r)) {
-    const k = nineRanks(hd)[h];
-    return null == k ? 0 : hc >= 9 + k ? 2 : hc >= k ? 1 : 0;
-  }
-  const a = hd[h];
-  return hc >= 18 + a ? 2 : hc >= a ? 1 : 0;
+/* Strokes go round the card hardest hole first: one on every hole whose
+   index is at most the handicap, then a second lap for what is left over 18
+   (9 on a halved nine), a third over 36, and so on. A +5 against a 40 is 45
+   strokes and a 54 index on a steep slope is well over 60, so the table must
+   not stop at two a hole (B-009). For any handicap up to 36 (18 on a nine)
+   this gives exactly what the old two-lap table gave. */
+function lapStrokes(hc, rank, holes) {
+  return hc >= rank ? 1 + Math.floor((hc - rank) / holes) : 0;
 }
-function getStrokesOnHole(e, t) {
-  return strokesOnHoleFor(state, e, t);
+function strokesOnHoleFor(round, hc, hole) {
+  const hd = round.hdcps || [];
+  if (halvesStrokes(round)) {
+    const rank = nineRanks(hd)[hole];
+    return null == rank ? 0 : lapStrokes(hc, rank, 9);
+  }
+  return lapStrokes(hc, hd[hole], 18);
+}
+function getStrokesOnHole(hc, hole) {
+  return strokesOnHoleFor(state, hc, hole);
 }
 /* Every format settles by walking holes and asking for a net score, and the
    money replay repeats that walk once per completed hole, so the same few
