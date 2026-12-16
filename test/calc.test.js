@@ -2360,6 +2360,65 @@ console.log('Strokes past two a hole: saved rounds before rule 4 settle as paid 
   call('startRound');
   delete sandbox.scrollTo; delete sandbox.history;
   assertEqual([vm.runInContext('STROKE_RULE', context), vm.runInContext('state.gameOpts.strokeRule', context)], [4, 4], 'startRound stamps strokeRule 4 on a new round');
+  // startRound reads the side-bet toggles from the DOM mocks and switches them on; later tests assume none.
+  vm.runInContext('state.sideBets = defaultSideBets()', context);
+}
+
+console.log('Strokes past two a hole, round 2: rules before 4 are byte-for-byte the origin/main table (B-009)');
+{
+  // origin/main's strokesOnHoleFor, copied verbatim as the oracle (nineRanks is unchanged).
+  const ctxNineRanks = (hd) => call('nineRanks', hd);
+  const oldTable = (r, hc, h) => {
+    const hd = r.hdcps || [];
+    if (9 === r.holeCount && !!r.gameOpts && r.gameOpts.strokeRule >= 2) {
+      const k = ctxNineRanks(hd)[h];
+      return null == k ? 0 : hc >= 9 + k ? 2 : hc >= k ? 1 : 0;
+    }
+    const a = hd[h];
+    return hc >= 18 + a ? 2 : hc >= a ? 1 : 0;
+  };
+  // Cards with junk entries too: a 0, a duplicate, a 19, a missing index.
+  const cards = [
+    Array.from({ length: 18 }, (_, i) => i + 1),
+    [5, 12, 1, 18, 9, 3, 14, 7, 16, 2, 11, 6, 17, 4, 13, 8, 15, 10],
+    [0, 3, 3, 19, 9, 1, 7, null, 5, 2, 4, 6, 8, 10, 12, 14, 16, 18],
+  ];
+  let diffs = 0, n = 0;
+  for (const hdcps of cards)
+    for (const holeCount of [9, 18])
+      for (const gameOpts of [undefined, {}, { strokeRule: 2 }, { strokeRule: 3 }])
+        for (let hc = -10; hc <= 120; hc++)
+          for (let h = 0; h < holeCount; h++) {
+            const r = { holeCount, hdcps, gameOpts };
+            n++;
+            if (call('strokesOnHoleFor', r, hc, h) !== oldTable(r, hc, h)) diffs++;
+          }
+  assertEqual([n > 30000, diffs], [true, 0], 'no rule / rule 2 / rule 3 rounds get exactly the origin/main strokes for hc -10..120, 9 and 18 holes, junk indexes included');
+
+  // A saved rule-2 halved nine (index, not course handicap): 54 vs 0 halves to
+  // 27, the old table gives 2 a hole = 18, so B nets gross - 2 everywhere.
+  // Gross 6 on par 4: net 4 halves all nine -> [0, 0]. On rule 4 (3 a hole) B
+  // nets 3 and wins all nine -> [-9, 9].
+  const nine = (rule) => freshStateLiteral({
+    players: [{ name: 'A', hdcp: 0 }, { name: 'B', hdcp: 54 }], handicapMode: 'full', gameType: 'match',
+    holeCount: 9, pars: Array(18).fill(4), hdcps: [7, 3, 15, 1, 9, 5, 17, 11, 13, ...Array(9).fill(0)],
+    gameOpts: { strokeRule: rule, matchFormat: 'perhole', holeVal: 1 },
+    scores: scoresFor([Array(9).fill(4), Array(9).fill(6)]),
+  });
+  loadState(nine(2));
+  assertEqual([call('getPlayingHandicaps'), call('calcMatchMoney')], [[0, 27], [0, 0]], 'saved rule-2 nine off 27 keeps 2 a hole: all halved, [0, 0] as paid');
+  loadState(nine(4));
+  assertEqual(call('calcMatchMoney'), [-9, 9], 'the same nine on rule 4 (3 a hole): B nets 3 and wins all nine, [-9, 9]');
+
+  // Bumping STROKE_RULE to 4 must not move Haymarket quotas: they are worked
+  // off course handicaps, which rule 3 and rule 4 compute the same way.
+  const hm = (rule) => freshStateLiteral({
+    players: [{ name: 'A', hdcp: 0 }, { name: 'B', hdcp: 40 }, { name: 'C', hdcp: 54 }], handicapMode: 'full',
+    gameType: 'haymarket', holeCount: 18, selectedTee: { rating: 74.1, slope: 141, par: 72 },
+    gameOpts: rule ? { strokeRule: rule } : {},
+  });
+  const q = [undefined, 3, 4].map((rule) => (loadState(hm(rule)), call('haymarketQuotas', vm.runInContext('state', context))));
+  assertEqual([q[0], q[1]], [q[2], q[2]], 'Haymarket quotas are the same for no rule, rule 3 and rule 4');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
