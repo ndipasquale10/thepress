@@ -141,10 +141,10 @@ function renderStrokeSummary() {
     return void (e.innerHTML =
       '<div class="summary-toggle">Playing Scratch — No Strokes Given <span class="toggle-arrow"><i data-ico="down"></i></span></div>');
   let l = `<div class="summary-toggle">Stroke Summary <span class="toggle-arrow"><i data-ico="down"></i></span></div><div class="summary-body">\n    <div class="summary-meta">Low handicap: <strong>${esc(o)}${usesCourseHandicap(state) ? "" : ` (${n < 0 ? "+" + Math.abs(n) : n})`}</strong> — plays scratch${usesCourseHandicap(state) ? " · course handicaps" : ""}${hcpAllowance(a) < 1 ? ` · ${Math.round(100 * hcpAllowance(a))}% applied` : ""}${halvesStrokes(state) ? " · half strokes over nine" : ""}</div>\n    <div class="summary-players">`;
-  (state.players.forEach((e, a) => {
-    const s = t[a],
-      { singles: n, doubles: o, multis: m } = strokeHoleGroups(s);
-    l += `<div class="summary-player">\n      <div class="summary-player-top">\n        ${avatarHTML(e, 10)}\n        <span class="summary-name">${esc(e.name)}</span>\n        <span class="summary-hdcp">${0 === s ? "Scratch" : `<strong>${s}</strong> strokes`}</span>\n      </div>\n      ${courseHcpLine(state, e) ? `<span class="summary-ch">${esc(courseHcpLine(state, e))}</span>` : ""}\n      ${s > 0 ? `<div class="summary-holes">\n        ${n.length ? `<span class="stroke-dot-label">● Holes:</span> ${n.join(", ")}` : ""}\n        ${o.length ? `<span class="stroke-dot-label double">●● Holes:</span> ${o.join(", ")}` : ""}${m.map((g) => `\n        <span class="stroke-dot-label double">${"●".repeat(g.n)} Holes:</span> ${g.holes.join(", ")}`).join("")}\n      </div>` : ""}\n    </div>`;
+  (state.players.forEach((player, idx) => {
+    const strokes = t[idx],
+      { singles, doubles, multis } = strokeHoleGroups(strokes);
+    l += `<div class="summary-player">\n      <div class="summary-player-top">\n        ${avatarHTML(player, 10)}\n        <span class="summary-name">${esc(player.name)}</span>\n        <span class="summary-hdcp">${0 === strokes ? "Scratch" : `<strong>${strokes}</strong> strokes`}</span>\n      </div>\n      ${courseHcpLine(state, player) ? `<span class="summary-ch">${esc(courseHcpLine(state, player))}</span>` : ""}\n      ${strokes > 0 ? `<div class="summary-holes">\n        ${singles.length ? `<span class="stroke-dot-label">● Holes:</span> ${singles.join(", ")}` : ""}\n        ${doubles.length ? `<span class="stroke-dot-label double">●● Holes:</span> ${doubles.join(", ")}` : ""}${multis.map((group) => `\n        <span class="stroke-dot-label double">${"●".repeat(group.n)} Holes:</span> ${group.holes.join(", ")}`).join("")}\n      </div>` : ""}\n    </div>`;
   }),
     (l += "</div></div>"),
     (e.innerHTML = l));

@@ -207,7 +207,7 @@ function showScorecard() {
       (s +=
         '<div class="sc-legend"><span class="sc-dots" aria-hidden="true"><i></i></span> a handicap stroke on that hole' +
         (a.some((h) => maxStrokesOnHole(h) >= 3)
-          ? '<span class="sc-dots sc-dots-n" aria-hidden="true"><i></i><b>3</b></span> three strokes on that hole'
+          ? '<span class="sc-dots sc-dots-n" aria-hidden="true"><i></i><b>3</b></span> that many strokes on that hole'
           : "") +
         "</div>"),
     (s += soloStatsSummaryHTML()),

@@ -191,14 +191,15 @@
 .scorecard-tbl tr.many-strokes td {
   padding-top: calc(var(--sp-1) + var(--fs-3xs));
 }
-/* The row's stroke badge never sits on the score stepper. The name column may
-   shrink to nothing (min-width: 0), and a wide "Picked up / max 11 -> Net 6"
-   result squeezed it until the badge ran over the − button. A column with a
-   badge keeps the badge's width; the result wraps to make room instead. */
-.score-row .strokes-badge {
+/* With 3+ strokes the row's stroke badge must never sit on the score stepper.
+   The name column may shrink to nothing (min-width: 0), and a wide "Picked up
+   / max 11 -> Net 6" result squeezed it until the badge ran over the − button.
+   Such a column keeps the badge's width; the result wraps to make room. Rows
+   with 1 or 2 strokes are left exactly as they were. */
+.score-row .strokes-badge:has(.stroke-dots-n) {
   white-space: nowrap;
 }
-.score-row .player-info:has(.strokes-badge) {
+.score-row .player-info:has(.stroke-dots-n) {
   min-width: min-content;
 }
 .sc-legend {
