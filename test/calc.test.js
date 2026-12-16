@@ -2218,5 +2218,110 @@ console.log('Strokes: playing handicaps over 36 (18 on a nine) keep every stroke
   assertEqual(same, true, 'handicaps -10..36 (-10..18 on a halved nine) get exactly the strokes they got before');
 }
 
+console.log('Strokes past two a hole: auditor probes across formats, nines and seat order (B-009)');
+{
+  const idx = Array.from({ length: 18 }, (_, i) => i + 1);
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const tee = { rating: 72, slope: 113, par: 72 };
+  // Stableford by hand: one hole, par 4, index 1. B plays off 45, so 3 strokes
+  // there. A gross 4 = net par = 0 pts; B gross 6 = net 3 = birdie = 2 pts.
+  // At $1/pt that is [-2, 2]. The capped table gave B net 4 = 0 pts = [0, 0].
+  loadState(freshStateLiteral({
+    players: [{ name: 'A', hdcp: -5 }, { name: 'B', hdcp: 40 }],
+    handicapMode: 'full', gameType: 'stableford', holeCount: 1, selectedTee: tee,
+    gameOpts: { strokeRule: 3, ptVal: 1 }, scores: scoresFor([[4], [6]]),
+  }));
+  assertEqual([call('getPlayingHandicaps'), call('calcStablefordMoney')], [[0, 45], [-2, 2]], 'Stableford: 45 strokes puts 3 on index 1, so gross 6 is a net birdie: [-2, 2]');
+
+  // Skins by hand: 3 players off 0 / 20 / 45 (113 slope, rating = par).
+  // Hole 1 (index 1): A 4, B 5 (2 strokes, net 3), C 6 (3 strokes, net 3) -> tie, carries.
+  // Hole 2 (index 2): A 4, B 6 (net 4), C 6 (net 3) -> C wins 2 skins.
+  // At $5 a skin with 3 players C collects 2 x 5 from each of A and B: [-10, -10, 20].
+  loadState(freshStateLiteral({
+    players: [{ name: 'A', hdcp: 0 }, { name: 'B', hdcp: 20 }, { name: 'C', hdcp: 45 }],
+    handicapMode: 'full', gameType: 'skins', holeCount: 2, selectedTee: tee,
+    gameOpts: { strokeRule: 3, carry: true, skinVal: 5 },
+    scores: scoresFor([[4, 4], [5, 6], [6, 6]]),
+  }));
+  assertEqual(call('getPlayingHandicaps'), [0, 20, 45], 'skins field plays off 0 / 20 / 45');
+  const skins = call('calcSkinsMoney');
+  assertEqual([skins, sum(skins)], [[-10, -10, 20], 0], 'skins: the 3-stroke hole ties and carries, C takes both skins on hole 2');
+
+  // Halved nine on rule 3: a 54 index plays 27 x 113/113 + (36 - 36) = 27 for
+  // the nine, so 3 strokes on every hole, total 27.
+  loadState(freshStateLiteral({
+    players: [{ name: 'A', hdcp: 0 }, { name: 'B', hdcp: 54 }],
+    handicapMode: 'full', gameType: 'match', holeCount: 9, selectedTee: tee,
+    pars: Array(18).fill(4), hdcps: [7, 3, 15, 1, 9, 5, 17, 11, 13, ...Array(9).fill(0)],
+    gameOpts: { strokeRule: 3, matchFormat: 'perhole', holeVal: 1 },
+    scores: scoresFor([Array(9).fill(4), [7, 7, 7, 7, 8, 8, 8, 6, 6]]),
+  }));
+  const st27 = [...Array(9).keys()].map((h) => call('getStrokesOnHole', 27, h));
+  assertEqual([call('getPlayingHandicaps'), st27], [[0, 27], Array(9).fill(3)], 'halved nine: 54 index is 27 for the nine, 3 strokes a hole');
+  // Nets 4,4,4,4,5,5,5,3,3: B halves 4, loses 3, wins 2 -> A +1.
+  assertEqual(call('calcMoney'), [1, -1], 'halved nine per-hole match off 3 strokes a hole: [1, -1]');
+
+  // A legacy nine (no strokeRule) plays off full 18-hole indexes: odd indexes
+  // 1..17, hc 40 -> 2 laps (36) + 4 left over goes to index 1 and 3 only
+  // (index 5 would need 41). Strokes 3,3,2,2,2,2,2,2,2 = 20.
+  const legacy = { holeCount: 9, hdcps: [1, 3, 5, 7, 9, 11, 13, 15, 17], gameOpts: {} };
+  const stL = [...Array(9).keys()].map((h) => call('strokesOnHoleFor', legacy, 40, h));
+  assertEqual(stL, [3, 3, 2, 2, 2, 2, 2, 2, 2], 'legacy nine off 18-hole indexes: hc 40 is 2 laps plus index 1 and 3');
+
+  // Matches the backlog's closed form floor(hc/18) + (hc % 18 >= index) for
+  // every index 1-18 and hc 0..120, and per nine floor(hc/9) + (hc % 9 >= rank).
+  const r18 = { holeCount: 18, hdcps: [5, 12, 1, 18, 9, 3, 14, 7, 16, 2, 11, 6, 17, 4, 13, 8, 15, 10], gameOpts: { strokeRule: 3 } };
+  const r9 = { holeCount: 9, hdcps: [5, 12, 1, 18, 9, 3, 14, 7, 16], gameOpts: { strokeRule: 2 } };
+  const ranks9 = [3, 6, 1, 9, 5, 2, 7, 4, 8];
+  let closed = true;
+  for (let hc = 0; hc <= 120; hc++)
+    for (let h = 0; h < 18; h++) {
+      if (call('strokesOnHoleFor', r18, hc, h) !== Math.floor(hc / 18) + (hc % 18 >= r18.hdcps[h] ? 1 : 0)) closed = false;
+      if (h < 9 && call('strokesOnHoleFor', r9, hc, h) !== Math.floor(hc / 9) + (hc % 9 >= ranks9[h] ? 1 : 0)) closed = false;
+    }
+  assertEqual(closed, true, 'stroke table equals floor(hc/holes) + (hc mod holes >= index) for hc 0..120');
+
+  // Zero-sum and seat order: shuffle the seats and the money follows the players.
+  const players = [{ name: 'A', hdcp: -5 }, { name: 'B', hdcp: 40 }, { name: 'C', hdcp: 22 }, { name: 'D', hdcp: 54 }];
+  const cards = [
+    [4, 5, 3, 4, 4, 5, 4, 3, 5, 4, 4, 5, 3, 4, 4, 5, 4, 4],
+    [7, 8, 6, 7, 6, 8, 7, 5, 7, 6, 7, 8, 5, 6, 7, 8, 6, 7],
+    [5, 6, 4, 6, 5, 6, 5, 4, 6, 5, 5, 6, 4, 5, 6, 6, 5, 5],
+    [8, 9, 6, 8, 7, 9, 8, 6, 8, 7, 8, 9, 6, 7, 8, 9, 7, 8],
+  ];
+  const games = [
+    ['skins', 'calcSkinsMoney', { carry: true, skinVal: 2 }],
+    ['stableford', 'calcStablefordMoney', { ptVal: 1 }],
+    ['nassau', 'calcNassauMoney', { front: 5, back: 5, overall: 10, press: false }],
+  ];
+  const perm = [2, 0, 3, 1]; // new seat s holds old player perm[s]
+  for (const [gameType, fn, opts] of games) {
+    const base = { handicapMode: 'full', gameType, holeCount: 18, selectedTee: tee, gameOpts: Object.assign({ strokeRule: 3 }, opts) };
+    loadState(freshStateLiteral(Object.assign({}, base, { players, scores: scoresFor(cards) })));
+    const hc = call('getPlayingHandicaps');
+    const a = call(fn);
+    loadState(freshStateLiteral(Object.assign({}, base, { players: perm.map((i) => players[i]), scores: scoresFor(perm.map((i) => cards[i])) })));
+    const b = call(fn);
+    assertEqual([hc, Math.abs(sum(a)) < 1e-9, perm.map((i) => a[i])], [[0, 45, 27, 59], true, b], `${gameType} with 45 and 59 strokes nets to $0 and follows the players when seats move`);
+  }
+  // Vegas: teams follow the same seats.
+  const vbase = { handicapMode: 'full', gameType: 'vegas', holeCount: 18, selectedTee: tee };
+  loadState(freshStateLiteral(Object.assign({}, vbase, { players, scores: scoresFor(cards), gameOpts: { strokeRule: 3, vegasTeams: [[0, 3], [1, 2]], vegasVal: 1, vegasFlip: true } })));
+  const va = call('calcVegasMoney');
+  loadState(freshStateLiteral(Object.assign({}, vbase, { players: perm.map((i) => players[i]), scores: scoresFor(perm.map((i) => cards[i])), gameOpts: { strokeRule: 3, vegasTeams: [[1, 2], [3, 0]], vegasVal: 1, vegasFlip: true } })));
+  const vb = call('calcVegasMoney');
+  assertEqual([Math.abs(sum(va)) < 1e-9, perm.map((i) => va[i])], [true, vb], 'Vegas with 3- and 4-stroke holes nets to $0 and follows the players');
+
+  // Cross-round stats net the card off the same uncapped table: 45 strokes,
+  // gross 6 on all 18 par 4s -> 9 holes net 3 (-1) and 9 net 4 (0) = -9 net.
+  const saved = { holeCount: 18, pars: Array(18).fill(4), hdcps: idx, handicapMode: 'full', selectedTee: tee,
+    gameOpts: { strokeRule: 3 }, players: [{ name: 'A', hdcp: -5 }, { name: 'B', hdcp: 40 }],
+    scores: scoresFor([Array(18).fill(4), Array(18).fill(6)]) };
+  const hcS = call('playingHandicapsFor', saved);
+  let netDiff = 0;
+  for (let h = 0; h < 18; h++) netDiff += 6 - 4 - call('strokesOnHoleFor', saved, hcS[1], h);
+  assertEqual([hcS, netDiff], [[0, 45], -9], 'stats: a saved round off 45 nets 9 under, not 0 under');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);
