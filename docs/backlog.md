@@ -59,7 +59,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
   largest one reachable; the stroke display handles 3+; the 36/18 limit in `checkStrokes` and
   `genHdcp` in `test/invariants.test.js` is removed and the hunt passes.
 - **Size**: S · impact 5, confidence 5, effort 2
-- **Status**: Ready
+- **Status**: In progress
 
 ### B-012 · Bug: Nassau auto-press fires on a 2-stroke deficit, not on being 2 holes down — score 10.0
 - **Found by**: reading the code while writing the hunt's press generator, then confirmed by a probe.
