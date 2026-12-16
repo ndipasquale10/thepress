@@ -2455,6 +2455,64 @@ section("Solo, no game: fairways, greens and putts on the hole and the card");
   await ctx.close();
 }
 
+section("Strokes past two a hole: the stroke badge leaves the score stepper tappable (B-009)");
+{
+  // A 54 index against scratch on a 155 slope plays off 74: four strokes a
+  // hole, five on the two hardest. The "●●●● 4 strokes" badge used to grow
+  // across the row and sit on top of the − button, so a tap meant to take a
+  // shot off opened the score picker instead.
+  const { ctx, p, errors } = await page();
+  await p.evaluate(() => {
+    enterScreen("setup");
+    state.players = [
+      { name: "Scratch", hdcp: 0, color: "", venmo: "" },
+      { name: "Forty", hdcp: 40, color: "", venmo: "" },
+      { name: "Fifty4", hdcp: 54, color: "", venmo: "" },
+    ];
+    setHoleCount(18);
+    state.selectedTee = { name: "Tips", rating: 79.6, slope: 155, par: 72 };
+    state.hdcps = [7, 11, 3, 13, 15, 1, 9, 17, 5, 4, 16, 10, 2, 8, 18, 12, 6, 14];
+    renderPlayers();
+    document.getElementById("start-btn").click();
+  });
+  await p.waitForTimeout(300);
+  await p.evaluate(() => {
+    selectGameType("skins");
+    startRound();
+  });
+  // The strokes sheet opens itself a moment after the start; let it, then shut it.
+  await p.waitForTimeout(700);
+  await p.evaluate(() => closeModal("strokes-modal"));
+  await p.waitForTimeout(300);
+  const blocked = [];
+  for (const hole of [0, 5]) {
+    for (const pickup of [false, true]) {
+      const res = await p.evaluate(
+        ({ hole, pickup }) => {
+          goToHole(hole);
+          state.players.forEach((_, i) => (state.scores[i][hole] = state.pars[hole] + 2 * i));
+          pickup && setPickUp(2, hole);
+          renderHole();
+          const hc = getPlayingHandicaps();
+          return [...document.querySelectorAll("#score-inputs .score-row")].map((row, i) => {
+            row.scrollIntoView({ block: "center" });
+            const minus = row.querySelector(".score-counter button"),
+              r = minus.getBoundingClientRect(),
+              // Where a thumb lands: the middle of the button.
+              e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return { who: state.players[i].name, k: getStrokesOnHole(hc[i], hole), ok: e === minus || minus.contains(e) };
+          });
+        },
+        { hole, pickup }
+      );
+      res.filter((r) => !r.ok).forEach((r) => blocked.push(`hole ${hole + 1}${pickup ? " picked up" : ""}: ${r.who} (${r.k} strokes)`));
+    }
+  }
+  ok(blocked.length === 0, "with 3, 4 or 5 strokes on a hole nothing covers the − button", blocked.join("; "));
+  ok(errors.length === 0, "strokes past two: no page errors", errors[0] || "");
+  await ctx.close();
+}
+
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);
