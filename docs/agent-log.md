@@ -58,7 +58,7 @@ bottom) and reads the last few before starting the next. Format:
   hand them the file.
 
 ## 2026-12-16 · B-009 Strokes past two a hole
-- Outcome: PR opened (see backlog). Weekly health check ran alongside: release
+- Outcome: shipped PR #139. Weekly health check ran alongside: release
   notes (#135 only, matching open PR #136's wording), speed baseline (app
   byte-identical to 12-09; launch numbers swing 30–40% across sessions on the
   same code), bug hunt (~300k rounds, 6 new invariants, 4 new bugs: B-031..B-034).
