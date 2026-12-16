@@ -2513,6 +2513,55 @@ section("Strokes past two a hole: the stroke badge leaves the score stepper tapp
   await ctx.close();
 }
 
+section("Strokes past two a hole: an ordinary one-stroke pick-up keeps its row height (B-009, QA)");
+{
+  // The everyday case, a 10 against a 20. The B-009 badge rule (a name column
+  // with a stroke badge keeps min-content width) took 2.5px from the result
+  // beside it, so "Picked up / max 8 -> Net 7" broke onto a third line with
+  // the net score on its own, and the row grew when the player picked up.
+  const { ctx, p, errors } = await page();
+  await p.evaluate(() => {
+    enterScreen("setup");
+    state.players = [
+      { name: "Ten", hdcp: 10, color: "", venmo: "" },
+      { name: "Twenty", hdcp: 20, color: "", venmo: "" },
+    ];
+    setHoleCount(18);
+    state.selectedTee = { name: "Blue", rating: 72, slope: 113, par: 72 };
+    state.hdcps = [7, 11, 3, 13, 15, 1, 9, 17, 5, 4, 16, 10, 2, 8, 18, 12, 6, 14];
+    renderPlayers();
+    document.getElementById("start-btn").click();
+  });
+  await p.waitForTimeout(300);
+  await p.evaluate(() => {
+    selectGameType("match");
+    startRound();
+  });
+  await p.waitForTimeout(700);
+  await p.evaluate(() => closeModal("strokes-modal"));
+  await p.waitForTimeout(300);
+  const res = await p.evaluate(() => {
+    const hole = state.hdcps.indexOf(1),
+      hc = getPlayingHandicaps(),
+      height = () => document.querySelectorAll("#score-inputs .score-row")[1].getBoundingClientRect().height;
+    goToHole(hole);
+    state.scores[0][hole] = state.pars[hole];
+    state.scores[1][hole] = state.pars[hole] + 1;
+    renderHole();
+    const before = height();
+    setPickUp(1, hole);
+    renderHole();
+    return { k: getStrokesOnHole(hc[1], hole), before, after: height() };
+  });
+  ok(
+    res.k === 1 && res.after <= res.before + 1,
+    "a one-stroke player who picks up keeps the same row height",
+    `strokes ${res.k}, row ${res.before}px before the pick-up, ${res.after}px after`
+  );
+  ok(errors.length === 0, "one-stroke pick-up: no page errors", errors[0] || "");
+  await ctx.close();
+}
+
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);
