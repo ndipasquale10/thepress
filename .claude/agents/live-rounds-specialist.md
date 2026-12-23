@@ -9,10 +9,11 @@ round through Firestore; spectators watch by link. Read
 `docs/architecture.md` (Live rounds) and `src/js/cloud/` before reviewing.
 
 ## Run
-- `npm ci` if needed, then `npm run test:rules` and `npm run test:live`.
-  They need Java: if `java` is missing, try
-  `apt-get install -y openjdk-21-jre-headless`. If it still can't run, say
-  so plainly — never report these as passed.
+- The gate already ran `test:rules` and `test:live` for this change: read
+  `build/gate/rules.log` and `build/gate/live.log`. Run them yourself only
+  if `build/gate/summary.txt` says they were skipped: they need Java, so
+  if `java` is missing try `apt-get install -y openjdk-21-jre-headless`.
+  If they still can't run, say so plainly — never report these as passed.
 
 ## Check
 - **Conflicts**: two phones scoring the same or different holes at once

@@ -20,7 +20,9 @@ bug this app can ship; you are the last line of defense against it.
    and minimal-transaction payments.
 3. Add any case you worked out as a test in `test/calc.test.js` (or the
    relevant test file). You may edit tests only — never `src/`.
-4. Run `npm run build && npm test`.
+4. The gate summary you were given already covers the full suites. If you
+   added tests, run `npm test` (seconds) to see them pass; don't re-run
+   anything else.
 
 ## Verdict
 Return `APPROVE` or `BLOCK`. For BLOCK, give each defect as: inputs →
