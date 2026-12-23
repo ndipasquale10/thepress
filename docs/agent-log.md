@@ -56,3 +56,25 @@ bottom) and reads the last few before starting the next. Format:
   their own (`test/browser.mjs`).
 - Lesson: when several agents need the same facts, produce them once and
   hand them the file.
+
+## 2026-12-23 · B-012 Nassau auto-press on 2 holes down
+- Outcome: shipped PR #140, with the weekly health check as a separate commit.
+  Picked ahead of B-014 because a money bug goes first. B-013 and B-010 each
+  need a rules call, so this was the top money bug that could be built
+  without the owner. It shares `12-games.js` with open PR #139, but in a
+  different part of the file (Nassau ~324 vs strokesData ~1294).
+- Health check: bug hunter ran ~300k rounds with no new failures and added
+  7 invariants; reading the code turned up B-039 (live link carried into the
+  next round), B-040 (Haymarket tie for 1st), B-041 (stale pick-ups) and
+  B-042. Speed is flat vs Dec 1. Release notes cover #135.
+- Reviewers caught: nothing must-fix. The builder had to move one old
+  fixture that only pressed under the bug (inputs only, same asserts); the
+  auditor and the code reviewer both confirmed this is not a loosening. The
+  auditor's 35k-round reference calculator matched the new code with zero
+  mismatches and added 8 edge-case tests.
+- Follow-ups added: B-039..B-046, B-053 (needs decision: Nassau options).
+- Lesson: with backlog IDs reserved by the Lead, parallel health checks
+  caused no clashes this time. Check open PR branches' backlogs for used IDs
+  (B-020..B-038, B-050..B-052 were only on branches). Also: when an existing
+  test's fixture depended on the bug, change inputs not asserts and say so
+  in the PR.

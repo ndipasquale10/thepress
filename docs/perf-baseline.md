@@ -28,6 +28,79 @@ to `index.html` / 5% to launch time without a reason the feature justifies.
 - **Update flow**: load until the worker controls the page, change the served
   `index.html`, reload, and wait for the "New version ready" toast.
 
+## 2026-12-23 · commit c0abd5a (origin/main)
+
+Since 2026-12-01 the only shipped-code change is `src/js/app/12-games.js`
+(B-011, Wolf half-dollar split, PR #135); `sw.js`, `data/`, CSS and the static
+assets are byte-identical. Measured from a clean worktree of origin/main.
+
+### Size
+
+| Item | Bytes | vs 2026-12-01 |
+| --- | ---: | ---: |
+| `index.html` total | 880,055 | −207 (251,733 gzipped, +144) |
+| — CSS (`<style>`) | 255,636 | 0 (inline fonts unchanged, 2 faces base64) |
+| — JS (`<script>`) | 589,181 | −207 (all from `12-games.js`) |
+| — markup / other | 35,238 | 0 |
+| Inline course DB | 54,050 (140 courses) | 0 * |
+| Inline fonts / images | ~60,360 / 3,660 | 0 |
+| Static assets (`html2canvas`, logos, manifest) | 244,708 | 0 |
+| **Everything `sw.js` caches** | **1,124,763** | **−207** (`sw.js` itself 5,516, unchanged, `CACHE_NAME` still `thepress-shell-v9`) |
+
+\* Last week's 54,094 was measured with a different regex; re-measuring
+a3f92be with this week's script gives 54,050, so the course DB did not change.
+Build preview: 880,042 bytes (was 880,249).
+
+### Launch (4× CPU, median of 5 cold loads, ms)
+
+| Build | FCP | First screen | DCL | Interactive | Long tasks | Longest task |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Real `index.html` (first run, empty storage) | 204 | 377 | 354 | **377** (range 348–414) | 3 | 93 |
+| Preview (demo season seeded) | 200 | 346 | 323 | **517** (range 510–781) | 4 | 88 |
+| Preview, warm (worker-controlled repeat launch) | 112 | 262 | 228 | 262 | 1 | 83 |
+
+These are lower than last week's (620 / 676 / 531) but that is the machine,
+not the app: an earlier full run in the same session gave 556 / 818 / 290.
+To separate the two, a3f92be and c0abd5a were loaded alternately (9 cold
+loads each, same session):
+
+| A/B, interactive median (range) | a3f92be | c0abd5a |
+| --- | ---: | ---: |
+| Real `index.html` | 421 (337–462) | 379 (344–513) |
+| Preview | 566 (525–635) | 570 (466–662) |
+
+No launch-time change between the two builds. Keep comparing changes with an
+interleaved A/B like this, not against the absolute numbers in this file.
+
+### Airplane mode
+
+(HTTP server stopped and context set offline before relaunching.)
+
+| Scenario | Opens offline | Round startable |
+| --- | --- | --- |
+| Launched **once** with signal, then offline | **FAIL** (`net::ERR_FAILED`), unchanged, B-014 | — |
+| Launched twice with signal, then offline (real) | PASS (served by worker) | PASS (Skins, 4 players → scoring screen; "Offline" chip shown) |
+| Launched twice with signal, then offline (preview) | PASS | PASS (same; no console errors) |
+
+### Launch network
+
+PASS, unchanged. No request goes to another origin before the first screen in
+any of the 5 cold loads. The first one (`firebase-app-compat.js`,
+www.gstatic.com) goes out 17–92 ms after the first screen. The preview makes
+no requests to other origins at all.
+
+### Update flow
+
+PASS. With the worker in control, changing the served shell and reloading
+shows "New version ready — tap to reload" 272 ms after the reload starts. The
+next reload serves the new shell.
+
+### Console errors
+
+None from the app. The only errors are `Failed to load resource:
+net::ERR_FAILED` for `firebase-app-compat.js`, which the harness aborts on
+purpose. It loads after the first screen.
+
 ## 2026-12-01 · commit a3f92be (app identical to aba41c6)
 
 ### Size

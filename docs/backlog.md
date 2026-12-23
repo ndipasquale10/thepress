@@ -79,7 +79,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Done when**: presses open only when a side goes 2 holes down; a regression test covers the round
   above; the existing "one press per 2-down event" tests still pass.
 - **Size**: S · impact 5, confidence 4, effort 2
-- **Status**: Ready
+- **Status**: Shipped (PR #140)
 
 ### B-013 · Bug: Vegas with a net 10+ scores it as two digits, so a 4 and a 10 beat a 5 and a 5 — score 10.0
 - **Found by**: reading the code while extending the hunt to blow-up holes, then confirmed by a probe.
@@ -288,9 +288,81 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: XS · impact 2, confidence 4, effort 2
 - **Status**: Ready
 
+### B-039 · Bug: a new round after a live round keeps the old live link, takes its stakes and handicaps, and wipes its scores — score 12.5
+- **Found by**: bug hunter (2026-12-23), reading `startRound()`; reproduced with a fake Firestore that records `update()` calls and replays the snapshot echo (`scratchpad/live2.js`, `live.js` in that session). The hunt can't see it: it's cloud state, not money math.
+- **Reachable**: any phone that hosted or joined a live round and then starts another round without relaunching (second round the same day, or an installed app kept in memory). Rules let any joiner write, so a joiner starting their own round can wipe the host's round mid-play.
+- **Minimal round**: Round 1: Al 0 / Bo 18, 18 holes, Nassau `{front:20, back:20, overall:20}`, full handicaps, shared live (`ABC123`), finished. Round 2 from setup: Cy 0 / Di 0, Skins `{skinVal:1, carry:false}`; hole 1 Cy 4, Di 5.
+- **Expected**: Round 2 is not live, nothing is written to `liveRounds/ABC123`, money `[1, -1]`.
+- **Actual**: `state.liveId` is still `ABC123`; the first save sends score deletes to the old document (wiping Round 1's card on every phone watching); the still-open `onSnapshot` echo runs `applyLiveSetup()` and copies Round 1's `gameOpts`, players and course onto Round 2, which then pays `[0, 0]`. `repeatLastRound()` clears the ids but never calls `liveUnsubscribe()`; `loadRound()` doesn't clear `liveId`.
+- **Suspected function**: `startRound()` (`09-start-round.js`), `repeatLastRound()` (`23-repeat-and-history.js`), `loadRound()`. One `leaveLiveRound()` (unsubscribe, null `liveId`/`liveCode`/`liveOwner`, `_liveBase = null`) called from start, repeat, resume-another, view-finished and finish.
+- **Done when**: after a live round, starting, repeating or resuming any other round sends no write to the old document and takes no setup from it; a live/flow test covers host and joiner; live-rounds specialist approves.
+- **Touches**: `09-start-round.js` (open PR #139 also touches it), `23-repeat-and-history.js`, `src/js/cloud/`
+- **Size**: S · impact 5, confidence 5, effort 2
+- **Status**: Ready
+
+### B-040 · Bug: Haymarket tie for 1st pays the next player more than the winners — score 10.0
+- **Found by**: bug hunter (2026-12-23), extending "a worse score never earns more" to Haymarket; reproduced (`scratchpad/hm.js`).
+- **Minimal round**: 3 players, hdcp 0, 9 holes par 4, `gameType: "haymarket"`, `gameOpts: { buyIn: 10, greenieVal: 0, kennyVal: 0, strokeRule: 3 }`. A and B par every hole (18 pts vs quota 20), C bogeys every hole (9 pts).
+- **Expected**: A and B pool the places they fill (1st and 2nd): `[5, 5, -10]`.
+- **Actual**: `[-2.5, -2.5, 5]`: the leaders split 1st's half and last-place C takes all of 2nd's half. If B bogeys the 9th it flips to `[5, 5, -10]`: a worse hole earns B $7.50. With 4 players (A, B par; C bogey; D double) it's `[0, 0, 10, -10]`.
+- **Suspected function**: `haymarketPlaces()` / `haymarketPayout()` in `src/js/app/26-haymarket.js`. Tied players should take every place they span; Greenies/Kennys still come out of the shared pot.
+- **Note**: `test/calc.test.js` ~line 2107 asserts today's `[-2.5, -2.5, 5]`; the fix must change that expectation with the reason in the PR. The tie rule is a house rule the owner may want to confirm, but the current result is backwards money under any rule.
+- **Done when**: no Haymarket player gains from a worse gross; a tie for 1st splits the whole pot (less awards to others) among the tied; the hunt's "worse score" check covers Haymarket.
+- **Size**: S · impact 5, confidence 4, effort 2
+- **Status**: Ready
+
+### B-041 · Bug: a new round from setup keeps the last round's pick-ups — score 15.0
+- **Found by**: bug hunter (2026-12-23), comparing what `startRound()` and `repeatLastRound()` reset; reproduced (`scratchpad/pu.js`).
+- **Minimal round**: Round 1: player 2 picks up on hole 1 (`pickedUp: {"0:1": 1}`), finish. New round from setup, Haymarket `{ buyIn: 10, strokeRule: 3 }`, par 4; confirm player 2's blank on hole 1 with "Record Par".
+- **Expected**: `pickedUp` is `{}`; hole 1 shows "+2 pts".
+- **Actual**: `pickedUp` still `{"0:1": 1}` and is saved; the row draws as a picked-up double bogey; `haymarketPointsOn` shows 0 pts while money counts 2. Money is right today only because `netRow()` ignores the flag — B-027's suggested fixes would turn this into wrong money.
+- **Suspected function**: `startRound()` in `09-start-round.js` doesn't reset `state.pickedUp`. Ship before or with B-027.
+- **Done when**: every new round starts with no pick-ups; a calc test covers it.
+- **Size**: XS · impact 3, confidence 5, effort 1
+- **Status**: Ready
+
+### B-042 · Match press picker says "from Hole 4" on a back-nine round — score 5.0
+- **Found by**: bug hunter (2026-12-23). Display only.
+- **Minimal round**: `holeCount: 9, holeStart: 9`, `gameType: "match"`, `matchFormat: "perhole"`; on hole 13 tap "Press from Hole 13".
+- **Expected**: "Who is pressing? — from Hole 13". **Actual**: "— from Hole 4" (`e + 1` instead of `hLbl(e)` in `addMatchPress()`, `12-games.js`). Stored `start` is correct.
+- **Done when**: the picker uses `hLbl()`; a flow or calc check on a back-nine round.
+- **Size**: XS · impact 1, confidence 5, effort 1
+- **Status**: Ready
+
+### B-043 · Perf: evaluate JS the first screen doesn't need after it — score 1.2
+- **Why**: speed guardian (2026-12-23): ~68% of the 589 KB inline JS is unused on Home, and a warm offline launch is mostly parse/compile. Defer scoring/results/games screens and the 54 KB course DB until after the first screen, with no network request (stay in `index.html` or precached).
+- **Done when**: no new launch-path request; airplane-mode launch and offline round start still pass; cold interactive at 4× CPU ≥10% faster in an alternating test vs main; money tests unchanged.
+- **Size**: L · impact 2, confidence 3, effort 5
+- **Status**: Ready (below B-014 and B-036)
+
+### B-044 · Nassau detail: escape the team joiner and bet label; reuse `nassauHoleWinner()` in settlement — score 5.0
+- **Why**: builder (B-012 review). `renderNassauDetail()` joins escaped names with a raw `" & "` and inserts `e.label` unescaped (internal today, low risk); the individual settlement loop duplicates the outright-winner logic `nassauHoleWinner()` now provides.
+- **Done when**: both are escaped/reused with no change to money or visible text; tests pass.
+- **Touches**: `12-games.js`
+- **Size**: XS · impact 1, confidence 5, effort 1
+- **Status**: Ready
+
+### B-045 · Skins money tab shows a carry pot that doesn't exist — score 7.5
+- **Found by**: QA (2026-12-23, during B-012). Display only; `calcSkinsMoney` is right.
+- **Steps**: 3 players, 9-hole Skins $5 with carry. Alice wins 1, Bob wins 2, hole 3 halved, Cara wins 4; confirm each, open Money.
+- **Expected**: no Carry Pot line. **Actual**: "Carry Pot — 2 skins on next hole ($30)"; a false carry shows after any outright win.
+- **Suspected function**: `renderSkinsDetail()` in `12-games.js` loops `e <= state.currentHole` and counts the next (unscored) hole as a carry. Stop at the last scored hole, or skip unscored holes instead of counting them.
+- **Done when**: the carry line matches what `calcSkinsMoney` carries; a flow test covers the steps above.
+- **Size**: XS · impact 3, confidence 5, effort 2
+- **Status**: Ready
+
+### B-046 · Hole-by-hole money table cuts names to 4 letters even with room — score 2.0
+- **Found by**: QA (2026-12-23). "ALIC" for Alice with 2 players at 390 px.
+- **Done when**: names show in full when they fit, truncating with an ellipsis only when needed; design audit passes.
+- **Size**: XS · impact 1, confidence 4, effort 2
+- **Status**: Ready
+
 ---
 
 ## Needs decision
+
+### B-053 · Nassau options: head-to-head for 3+, overall presses, presses on presses
+- **Question for the owner**: found by the money auditor during B-012 (all pre-existing behaviour). (1) With 3+ individual players a Nassau is one bet won by whoever wins most holes outright; many groups play every pair head-to-head instead — add that format? (2) Auto-presses only open on the front and back nines; the overall never presses and a press never presses itself — add either as options? (3) A round of 9 holes or fewer settles one "Match" bet at the front stake and silently ignores back/overall — show that in setup?
 
 ### B-051 · Wolf whole-dollar rounding can leave a winner with $0
 - **Question for the owner**: on whole-dollar stakes with uneven teams the
