@@ -79,7 +79,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Done when**: presses open only when a side goes 2 holes down; a regression test covers the round
   above; the existing "one press per 2-down event" tests still pass.
 - **Size**: S · impact 5, confidence 4, effort 2
-- **Status**: In progress
+- **Status**: Shipped (PR #140)
 
 ### B-013 · Bug: Vegas with a net 10+ scores it as two digits, so a 4 and a 10 beat a 5 and a 5 — score 10.0
 - **Found by**: reading the code while extending the hunt to blow-up holes, then confirmed by a probe.
