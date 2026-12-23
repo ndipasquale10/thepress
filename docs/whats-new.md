@@ -1,7 +1,6 @@
 # What's new in The Press
 
-- New game: Haymarket. Everyone gets a quota (39 minus your handicap), you earn points for bogeys, pars, birdies and eagles, and par 3s pay Greenies and Kennys. Whoever beats their quota by the most wins.
-- Haymarket only ever pays out the pot: 1st takes half, and 2nd's half covers the Greenies and Kennys. The default buy-in is $20.
-- During a Haymarket round you can see everyone's points vs quota at a glance: what they still need, who's ahead of pace and who's leading.
-- Colorado players: 63 courses now use their real scorecards (pars, handicap holes, tees and ratings), so strokes fall on the right holes.
-- New courses: Bull Run (Haymarket, VA) and Spring Valley (Elizabeth, CO).
+- Wolf money fix: if you play Wolf at a half-dollar stake ($1.50, $2.50...), every winner now gets exactly the stake. A 2-on-2 hole at $1.50 pays each winner $1.50. Before, one winner got $2 and the other got $1, depending on where they sat.
+- Uneven Wolf teams at those stakes now split to the cent, so nobody gets shorted a dollar.
+- Playing Wolf for whole dollars? Nothing changes for you.
+- Heads up: if you reopen an old half-dollar Wolf round, it will show the corrected split, which may differ slightly from what was paid that day.
