@@ -146,8 +146,13 @@ function renderHole() {
                 : 1 === i
                   ? "Bogey"
                   : `+${i}`,
-        m = o > 0 ? `<span class="stroke-dots">${"●".repeat(o)}</span>` : "";
-      _h += `<div class="score-row${hs ? "" : " unscored"}${o ? " gets-stroke" : ""}"${o ? ` style="--pc:${esc(playerColor(s))}"` : ""}>\n      <div class="player-info" data-act="quickScore(${n},${e})" role="button" tabindex="0" aria-label="Enter score for ${esc(s.name)}${o ? `, ${o} stroke${o > 1 ? "s" : ""} on this hole` : ""}">\n        <div class="player-name">${avatarHTML(s, 12)}${esc(s.name)}</div>\n        ${o ? `<div class="strokes-badge">${m} ${o} stroke${o > 1 ? "s" : ""}</div>` : ""}\n      </div>\n      <div class="score-counter">\n        <button data-act="adjScore(${n},${e},-1)">−</button>\n        <div class="score-val ${c}${_pu ? " picked-up" : ""}"${o ? ` data-dots="${"●".repeat(o)}"` : ""} data-act="quickScore(${n},${e})" role="button" tabindex="0" aria-label="${_pu ? `Picked up, scored ${l}. Edit score` : "Edit score"}">${_pu ? "X" : l}</div>\n        <button data-act="adjScore(${n},${e},1)">+</button>\n      </div>\n      ${_hm ? haymarketResultHTML(l, state.pars[e], _pu) : `<div class="score-result ${c}">${d}<br><span class="net-label">${_pu ? `max ${l} → Net ${r}` : `${l} → Net ${r}`}</span></div>`}\n    </div>`;
+        m =
+          o > 0
+            ? `<span class="stroke-dots${o >= 3 ? " stroke-dots-n" : ""}">${strokeDots(o)}</span>`
+            : "",
+        // With 3+ strokes the result may wrap; keep "→ Net N" on one line.
+        nt = o >= 3 ? "→&nbsp;Net&nbsp;" : "→ Net ";
+      _h += `<div class="score-row${hs ? "" : " unscored"}${o ? " gets-stroke" : ""}"${o ? ` style="--pc:${esc(playerColor(s))}"` : ""}>\n      <div class="player-info" data-act="quickScore(${n},${e})" role="button" tabindex="0" aria-label="Enter score for ${esc(s.name)}${o ? `, ${o} stroke${o > 1 ? "s" : ""} on this hole` : ""}">\n        <div class="player-name">${avatarHTML(s, 12)}${esc(s.name)}</div>\n        ${o ? `<div class="strokes-badge">${m} ${o} stroke${o > 1 ? "s" : ""}</div>` : ""}\n      </div>\n      <div class="score-counter">\n        <button data-act="adjScore(${n},${e},-1)">−</button>\n        <div class="score-val ${c}${_pu ? " picked-up" : ""}"${o ? ` data-dots="${strokeDots(o, !0)}"` : ""} data-act="quickScore(${n},${e})" role="button" tabindex="0" aria-label="${_pu ? `Picked up, scored ${l}. Edit score` : "Edit score"}">${_pu ? "X" : l}</div>\n        <button data-act="adjScore(${n},${e},1)">+</button>\n      </div>\n      ${_hm ? haymarketResultHTML(l, state.pars[e], _pu) : `<div class="score-result ${c}">${d}<br><span class="net-label">${_pu ? `max ${l} ${nt}${r}` : `${l} ${nt}${r}`}</span></div>`}\n    </div>`;
     }),
     "match" === state.gameType)
   ) {

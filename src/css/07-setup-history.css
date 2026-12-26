@@ -174,6 +174,34 @@
   border-radius: var(--radius-pill);
   background: var(--gold-t);
 }
+/* Three or more strokes on a hole: one dot and the count. The count is taller
+   than a dot, so a row that has one gets more room above the score. */
+.sc-dots-n {
+  align-items: center;
+}
+.sc-dots-n b {
+  font-size: var(--fs-3xs);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--gold-t);
+}
+.scorecard-tbl .sc-dots-n {
+  top: 0;
+}
+.scorecard-tbl tr.many-strokes td {
+  padding-top: calc(var(--sp-1) + var(--fs-3xs));
+}
+/* With 3+ strokes the row's stroke badge must never sit on the score stepper.
+   The name column may shrink to nothing (min-width: 0), and a wide "Picked up
+   / max 11 -> Net 6" result squeezed it until the badge ran over the − button.
+   Such a column keeps the badge's width; the result wraps to make room. Rows
+   with 1 or 2 strokes are left exactly as they were. */
+.score-row .strokes-badge:has(.stroke-dots-n) {
+  white-space: nowrap;
+}
+.score-row .player-info:has(.stroke-dots-n) {
+  min-width: min-content;
+}
 .sc-legend {
   display: flex;
   align-items: center;

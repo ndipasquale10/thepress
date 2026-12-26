@@ -31,6 +31,10 @@ function showStrokes() {
         (s += `<div><span class="stroke-dot-label">●</span> Hole${d.singles.length > 1 ? "s" : ""} ${d.singles.join(", ")}</div>`);
       d.doubles.length &&
         (s += `<div><span class="stroke-dot-label double">●●</span> Hole${d.doubles.length > 1 ? "s" : ""} ${d.doubles.join(", ")} (2 strokes)</div>`);
+      d.multis.forEach(
+        (g) =>
+          (s += `<div><span class="stroke-dot-label double">${"●".repeat(g.n)}</span> Hole${g.holes.length > 1 ? "s" : ""} ${g.holes.join(", ")} (${g.n} strokes)</div>`),
+      );
       s += "</div>";
     }
     s += "</div>";
@@ -136,7 +140,7 @@ function showScorecard() {
   ((s += `<td class="total-col">${l + r}</td><td></td></tr>`),
     state.players.forEach((e, t) => {
       const hc = a[t];
-      s += `<tr${hc > 0 ? ' class="has-strokes"' : ""}><td style="white-space:nowrap">${esc(e.name)}${_hmNoStrokes ? "" : ` (${a[t]})`}</td>`;
+      s += `<tr${hc > 0 ? ` class="has-strokes${maxStrokesOnHole(hc) >= 3 ? " many-strokes" : ""}"` : ""}><td style="white-space:nowrap">${esc(e.name)}${_hmNoStrokes ? "" : ` (${a[t]})`}</td>`;
       let l = 0,
         r = 0,
         i = 0;
@@ -201,7 +205,11 @@ function showScorecard() {
     (s += "</tbody></table>"),
     a.some((h) => h > 0) &&
       (s +=
-        '<div class="sc-legend"><span class="sc-dots" aria-hidden="true"><i></i></span> a handicap stroke on that hole</div>'),
+        '<div class="sc-legend"><span class="sc-dots" aria-hidden="true"><i></i></span> a handicap stroke on that hole' +
+        (a.some((h) => maxStrokesOnHole(h) >= 3)
+          ? '<span class="sc-dots sc-dots-n" aria-hidden="true"><i></i><b>3</b></span> that many strokes on that hole'
+          : "") +
+        "</div>"),
     (s += soloStatsSummaryHTML()),
     (s += scorecardMoneyHTML()),
     (t.innerHTML = s),
@@ -358,23 +366,31 @@ function shareScorecard() {
    each handicap stroke on that hole. The card is where people check the
    money after the round, and without the dots a gross 5 that won a hole
    looks like a mistake. Drawn on unplayed holes too, so the card says where
-   the strokes fall before anyone tees off. */
-function scoreCellHTML(v, h, hc) {
-  const k = getStrokesOnHole(hc, h),
-    cls = cellClass(v, state.pars[h]) + (k ? " has-stroke" : "");
+   the strokes fall before anyone tees off. Three or more strokes (a playing
+   handicap over 36) would not fit as dots in the corner, so they show as one
+   dot and the count. */
+function maxStrokesOnHole(hc) {
+  let most = 0;
+  for (let k = 0; k < maxHole(); k++) most = Math.max(most, getStrokesOnHole(hc, k));
+  return most;
+}
+function scoreCellHTML(gross, hole, hc) {
+  const k = getStrokesOnHole(hc, hole),
+    cls = cellClass(gross, state.pars[hole]) + (k ? " has-stroke" : "");
   return (
     '<td class="' +
     cls.trim() +
     '">' +
     (k
-      ? '<span class="sc-dots" aria-hidden="true">' +
-        "<i></i>".repeat(k) +
+      ? (k >= 3
+          ? '<span class="sc-dots sc-dots-n" aria-hidden="true"><i></i><b>' + k + "</b>"
+          : '<span class="sc-dots" aria-hidden="true">' + "<i></i>".repeat(k)) +
         '</span><span class="sr-only">' +
         k +
         (1 === k ? " stroke, " : " strokes, ") +
         "</span>"
       : "") +
-    (v ?? "-") +
+    (gross ?? "-") +
     "</td>"
   );
 }
