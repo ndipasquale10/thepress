@@ -97,3 +97,6 @@ bottom) and reads the last few before starting the next. Format:
   hand-written launch harness (covers B-035 on #139's branch).
 - Lesson: a lesson left only in this log is not learned. Put it in the file of
   the agent that needs it.
+- Owner's answers: weekly cycle stays on, Tuesday nights (the Dec 13 "paused"
+  note is out of date). B-014 goes next. Old Nassau rounds re-settled by #140
+  are left as they are: don't file or fix that.

@@ -17,6 +17,7 @@ merges it. You never merge, approve, force-push, or push to `main`.
   `docs/backlog.md`, `docs/agent-log.md`, `docs/perf-baseline.md`,
   `CHANGELOG.md`, `docs/whats-new.md`, the bug hunter's
   `test/invariants.test.js` additions, and lessons added to agent files.
+  If your prompt asks for "one PR", that is the item PR; this one is extra.
   There is **one at a time**: if it is still open, push to it instead of
   opening another.
 
@@ -44,6 +45,8 @@ updates that check itself, with the reason in the PR.)
      start new work: run the health check and log "waiting on review". Name
      the waiting PRs, oldest and money fixes first, at the top of your
      summary to the owner.
+   - Either way, an **Owner's pick** in the backlog is still built this cycle
+     (after any repair above).
 3. Set each backlog item's status from what GitHub says: PR merged →
    `Shipped (PR #…)` and move the item under `## Shipped`; open →
    `In review (PR #…)`; closed unmerged → back to `Ready` with the reason.
@@ -80,8 +83,10 @@ not duplicate an open item. Commit all of this to the notebook PR. Then, if
 (alone, so it may edit the backlog directly; tell it the next free ID).
 
 ## 2. Pick
-**A bug that makes money wrong always goes first**, ahead of any score.
-Otherwise take the highest-scored `Ready` item. Skip items marked `Needs decision`
+**An item marked "Owner's pick" goes before everything**, money bugs included,
+and is built even when step 0 says to start no new work. Only the owner sets
+that mark; never add it yourself. Next, **a bug that makes money wrong goes
+first**, ahead of any score. Otherwise take the highest-scored `Ready` item. Skip items marked `Needs decision`
 (those wait for the owner) and items touching the same functions as an open
 agent PR. Mark it `In progress` in the backlog. If it is a course-data
 item, use **course-curator** instead of builder in step 3.

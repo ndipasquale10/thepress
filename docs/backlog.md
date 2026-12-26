@@ -6,6 +6,7 @@ owner can add, reorder or veto anything: edit this file, or mark an item
 
 **Score** = impact × confidence ÷ effort (each 1–5). The Lead takes the
 highest-scored `Ready` item each cycle.
+An item marked **Owner's pick** goes before everything else; only the owner sets it.
 
 Statuses: `Ready` · `In progress` · `Needs decision` · `Blocked` · `In review (PR #…)` · `Shipped (PR #…)`, only once merged
 
@@ -15,6 +16,26 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 ---
 
 ## Ready
+
+### B-014 · App does not open offline after a single launch — score 25.0
+- **Why**: Found by the speed guardian (2026-12-01, `docs/perf-baseline.md`).
+  `sw.js` `install` precaches only the static assets, not the shell, and the
+  first launch is not under the worker's control, so `index.html` is first
+  cached on the *second* launch. A player who installs the app at home, opens
+  it once, and drives to a course with no signal gets `net::ERR_FAILED`
+  instead of the app. Reproduced with the HTTP server stopped: 1 launch then
+  offline fails (with or without the HTTP cache); 2 launches then offline
+  opens and a round starts. `context.setOffline(true)` alone does NOT catch
+  this: in Playwright it does not apply to the worker's own fetches, so the
+  worker quietly fetches the shell from the server and the test passes.
+- **Done when**: `install` also caches the shell (both `./` and
+  `./index.html`, or one normalised key the fetch handler matches for both,
+  keeping the subpath-safe `SHELL_BASE` logic); `CACHE_NAME` bumped; the
+  single-launch check in `test/offline-launch.mjs` is enforced (set
+  `KNOWN_FAIL_SINGLE_LAUNCH = false`) and the rest of that file still passes.
+- **Touches**: `sw.js` (repo root, not `src/`), `test/offline-launch.mjs`
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Ready · **Owner's pick** (2026-12-26: goes next, ahead of money bugs)
 
 ### B-009 · Bug: strokes stop at 2 a hole, so playing handicaps over 36 (18 over a nine) lose strokes — score 12.5
 - **Found by**: invariant "strokes given total the course handicap" (`checkStrokes` in
@@ -164,26 +185,6 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
   network); also reachable from Settings → Help; shown once per version.
 - **Touches**: `scripts/build.js`, `15-screens.js`, `19-settings-and-legal.js`, `24-update-check.js`
 - **Size**: S · impact 2.5, confidence 4, effort 3
-- **Status**: Ready
-
-### B-014 · App does not open offline after a single launch — score 25.0
-- **Why**: Found by the speed guardian (2026-12-01, `docs/perf-baseline.md`).
-  `sw.js` `install` precaches only the static assets, not the shell, and the
-  first launch is not under the worker's control, so `index.html` is first
-  cached on the *second* launch. A player who installs the app at home, opens
-  it once, and drives to a course with no signal gets `net::ERR_FAILED`
-  instead of the app. Reproduced with the HTTP server stopped: 1 launch then
-  offline fails (with or without the HTTP cache); 2 launches then offline
-  opens and a round starts. `context.setOffline(true)` alone does NOT catch
-  this: in Playwright it does not apply to the worker's own fetches, so the
-  worker quietly fetches the shell from the server and the test passes.
-- **Done when**: `install` also caches the shell (both `./` and
-  `./index.html`, or one normalised key the fetch handler matches for both,
-  keeping the subpath-safe `SHELL_BASE` logic); `CACHE_NAME` bumped; a flow
-  test launches once, stops the server (not just `setOffline`), relaunches
-  in a new tab and starts a round; the update toast test still passes.
-- **Touches**: `sw.js` (repo root, not `src/`), `test/flows.mjs`
-- **Size**: XS · impact 5, confidence 5, effort 1
 - **Status**: Ready
 
 ### B-015 · Find and remove dead CSS — score 1.3
