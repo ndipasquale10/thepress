@@ -32,6 +32,8 @@ settlement is the worst bug this app can ship. Read `README.md` and
 | `npm ci && npm run test:flows` | Any UI or flow change. Real Chromium. |
 | `npm run gate` | Every suite once, side by side (under 2 min), results in `build/gate/`. The Lead runs it before any reviewer. |
 | `npm run gate:check` | Do those results still match the code? Before shipping. |
+| `npm run compare` | Any change a player could see or be paid by. Same rounds on `origin/main` and here: every money or pixel difference. Under a minute; options in `test/compare.mjs`. |
+| `npm run cycle` | The Lead's bookkeeping: PR states, the queue, filing items, who reviews. See `scripts/cycle.mjs`. |
 | `npm run perf` | Size and launch time vs `origin/main`, with the noise. Run it alone. |
 | `npm run test:offline` | Anything touching `sw.js`, launch or updates. In the gate. |
 | `npm run test:rules` / `test:live` | Anything touching `firestore.rules` or `src/js/cloud/`. Needs Java. In the gate. |

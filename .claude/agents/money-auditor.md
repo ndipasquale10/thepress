@@ -30,6 +30,8 @@ bug this app can ship; you are the last line of defense against it.
    behaviour must fail there; the ones pinning what didn't change must pass.
 5. Add any case you worked out as a test in `test/calc.test.js` (or the
    relevant test file). You may edit tests only — never `src/`.
+   For a whole round against main, `npm run compare -- --round <file.json> --out
+   build/audit` plays yours on both and prints the money each pays.
 6. The gate summary you were given already covers the full suites. If you
    added tests, run `npm test` (seconds) to see them pass; don't re-run
    anything else.

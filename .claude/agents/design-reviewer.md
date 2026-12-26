@@ -24,10 +24,12 @@ the line. Read-only: you report, you don't edit.
 - **Consistency** with existing patterns: icons from `ICONS`, empty
   states that offer the one action that fills them.
 
-Look at QA's before and after screenshots (paths are given to you) with Read.
+Look at the before (`-main`) and after (`-change`) pictures in `build/compare/`
+with Read: the games, hole, scorecard and results screens, in every skin and
+orientation.
 Judge the change, not the whole screen: a problem that is already in the
 before picture is a follow-up for the backlog, not a must-fix. If a skin or
-orientation you need is missing, take it yourself.
+screen you need is missing, take it yourself (through `test/browser.mjs`).
 
 ## Verdict
 Return `APPROVE` or `CHANGES`, with each issue as: where → problem →

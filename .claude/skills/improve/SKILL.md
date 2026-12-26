@@ -12,7 +12,7 @@ merges it. You never merge, approve, force-push, or push to `main`.
 ## Two kinds of pull request
 - **The item PR**: one backlog item. Only `src/`, `index.html`, `data/` and
   the item's tests.
-- **The notebook PR**: the team's own files, on branch `agents/notebook`,
+- **The notebook PR**: the team's own files, on an `agents/notebook-…` branch,
   titled `[agents] Notebook: health check and backlog`. It holds
   `docs/backlog.md`, `docs/agent-log.md`, `docs/perf-baseline.md`,
   `CHANGELOG.md`, `docs/whats-new.md`, the bug hunter's
@@ -27,60 +27,64 @@ filed in an unmerged PR were invisible to the next cycle. (One exception: an
 item that deliberately changes a rule `test/invariants.test.js` checks
 updates that check itself, with the reason in the PR.)
 
-## 0. Get your bearings
-1. `git fetch origin main`, and `git fetch origin agents/notebook` if that
-   PR is open. Read `CLAUDE.md`, then `docs/backlog.md` and the last ~5
-   entries of `docs/agent-log.md` **from the notebook branch when it is open,
-   otherwise from main**.
-2. List open agent PRs:
-   `gh api "repos/ndipasquale10/thepress/pulls?state=open&per_page=100"` and
-   keep those whose title starts with `[agents]`. Fetch each one singly
-   (`pulls/{n}`) for `mergeable`; if it is `null`, ask again.
-   - If any item PR has a **merge conflict**, failing CI or unanswered review
-     comments, **fix that PR this cycle instead of starting new work**. For a
-     conflict: `git merge origin/main` on its branch, never rebase; keep both
-     sides of docs and tests; never hand-merge `index.html`, run
-     `npm run build`. Then gate, re-verify, push to that same branch.
-   - If **2 or more** item PRs are open and waiting on the owner, don't
-     start new work: run the health check and log "waiting on review". Name
-     the waiting PRs, oldest and money fixes first, at the top of your
-     summary to the owner.
-   - Either way, an **Owner's pick** in the backlog is still built this cycle
-     (after any repair above).
-3. Set each backlog item's status from what GitHub says: PR merged →
-   `Shipped (PR #…)` and move the item under `## Shipped`; open →
-   `In review (PR #…)`; closed unmerged → back to `Ready` with the reason.
-4. Create the item's work branch from `origin/main`. If your session
-   instructions name a development branch, use that; otherwise
-   `agents/B-###-short-slug`.
+## How the cycle runs
+```
+0 bearings ─┬─ health check, in the background ───────────────┬─ 7 ship the notebook PR
+            └─ 2 pick → 3 build → 4 gate → 5 all reviewers ───┴─ 6 fix or finish → 7 ship the item PR
+                                                                 then the speed baseline, on a quiet machine
+```
+The item never waits for the health check, and the health check never changes
+this week's item: what the hunt finds goes in the queue. If your prompt lists
+the health check first, this order is what it means.
 
-## 1. Weekly health checks
-Run the first two in parallel, then speed-guardian once the bug hunt is done:
-its timings need a quiet machine.
+**Keep your own context small.** You are the longest-lived agent, and every
+step re-reads everything you have read so far; that was a third of a cycle's
+cost. So:
+- Start every subagent in the background, everything that can run together in
+  **one message**, and end your turn: you are woken when one finishes. Never
+  poll or sleep.
+- Every brief ends with: "Write your full report to
+  `build/reports/<agent>-<round>.md`. Reply with the verdict, the must-fix
+  findings and the report's path, in under 200 words." Pass paths between
+  agents, not text. Open a report only to settle something.
+- Don't read the whole backlog or log, a full diff, or a passing suite's
+  output. `npm run cycle` gives you what you need from them.
+
+## 0. Get your bearings
+1. Read `CLAUDE.md`, then run `npm run cycle`. It checks this session can
+   push, makes or updates the notebook worktree (`../notebook`; a new notebook
+   branch if no notebook PR is open), sets backlog statuses from what GitHub
+   says, and prints the open item PRs, the queue and the last three log
+   entries. If it says the session can't push, tell the owner and stop.
+2. Act on the open item PRs it lists:
+   - One with a **merge conflict**, failing CI or unanswered review
+     comments: **fix that PR this cycle instead of starting new work**. For a
+     conflict: `git merge origin/main` on its branch, never rebase; keep both
+     sides of docs and tests, then look for duplicate function names (the
+     last one silently wins); never hand-merge `index.html`, run
+     `npm run build`. Then gate, re-verify, push to that same branch.
+   - **2 or more** waiting on the owner: don't start new work. Run the
+     health check and log "waiting on review". Name the waiting PRs, oldest
+     and money fixes first, at the top of your summary to the owner.
+   - Either way, an **Owner's pick** is still built this cycle (after any
+     repair above).
+
+## 1. Start the health check, then move on
+Start both now, in the background, and go straight to step 2:
 - **release-notes-writer**: notes for PRs merged since last week
   (`CHANGELOG.md`, `docs/whats-new.md`).
-- **bug-hunter**: a long randomized hunt; files any bug it finds.
-- **speed-guardian**: records this week's size/launch/offline baseline in
-  `docs/perf-baseline.md` and files anything worth fixing.
+- **bug-hunter**: tell it the areas read in the last three log entries, so it
+  picks others.
 
-They work on the notebook branch, in a worktree of their own
-(`git worktree add ../notebook …`), so the item's working tree stays clean.
-It has no `node_modules`: run browser scripts and `npm run perf` from the main
-checkout and write the results in the worktree.
-Give the bug hunter the areas it read in the last three log entries, so it
-picks others.
+They work in the notebook worktree and never touch this checkout. It has no
+`node_modules`: browser scripts and `npm run perf` run from the main checkout.
 
-**Only you write backlog items.** Tell each of the three to return the
-backlog items it wants filed (full text, without an ID) instead of editing
-`docs/backlog.md`: when parallel agents each picked the "next free" ID they
-collided. You assign the IDs in order and write the items yourself. The
-same goes for follow-ups any later agent reports.
-
-Check an item before filing it: the reproduction must be complete in the
-item's own text (never a scratch file, those are gone next week), and it must
-not duplicate an open item. Commit all of this to the notebook PR. Then, if
-`docs/backlog.md` has fewer than 5 `Ready` items, run **product-scout**
-(alone, so it may edit the backlog directly; tell it the next free ID).
+**Only you file backlog items** (parallel agents picking the "next free" ID
+collided). Agents write the items they want filed to
+`build/reports/<agent>-items.md`, each headed `### B-NEW · <title> — score <n>`.
+When one finishes, read that file and drop any item that duplicates an open
+one or whose reproduction isn't complete in its own text. Then
+`npm run cycle -- file <path>` gives the IDs and files them.
 
 ## 2. Pick
 **An item marked "Owner's pick" goes before everything**, money bugs included,
@@ -88,11 +92,19 @@ and is built even when step 0 says to start no new work. Only the owner sets
 that mark; never add it yourself. Next, **a bug that makes money wrong goes
 first**, ahead of any score. Otherwise take the highest-scored `Ready` item. Skip items marked `Needs decision`
 (those wait for the owner) and items touching the same functions as an open
-agent PR. Mark it `In progress` in the backlog. If it is a course-data
+agent PR. `npm run cycle -- item B-###` prints one in full; read only the one
+or two you are choosing between. Mark it:
+`npm run cycle -- status B-### "In progress"`. If it is a course-data
 item, use **course-curator** instead of builder in step 3.
 
 Before building, **confirm the item is still true on `origin/main`**: run its
 reproduction or grep for the missing feature. Items go stale.
+
+Create the work branch from `origin/main`. If your session instructions name a
+development branch, use that; otherwise `agents/B-###-short-slug`.
+
+If fewer than 5 items are `Ready`, run **product-scout** in the background too.
+It returns an items file like the others.
 
 ## 3. Build
 Subagents start knowing nothing. Brief **builder** with:
@@ -102,51 +114,51 @@ Subagents start knowing nothing. Brief **builder** with:
 - for money or strokes: how saved rounds stay as paid (see `CLAUDE.md`);
 - any lesson in the agent log about the same area.
 
-Brief every reviewer with the item's text, the base (`origin/main`), the
-changed files and the gate summary. Don't give them the builder's reasoning
-or your own opinion of the change: they are there to disagree.
+The builder compares its work with main (`npm run compare`) before handing it
+over. Its reply must account for every difference; if one isn't what the item
+asked for, send it back now. That costs a minute here and a whole round later.
 
-## 4. Gate — run every suite once, before any reviewer
-Run `npm run gate` yourself (under 2 minutes, suites side by side; run it in
+## 4. Gate: run every suite once, before any reviewer
+Run `npm run gate` yourself (about a minute, suites side by side; run it in
 the background and don't edit code meanwhile). It runs the build, format
 check, `npm test`, `test:flows`, `test:offline`, `test:rules` and `test:live`,
 and writes each suite's log to `build/gate/` with one line per suite in
-`build/gate/summary.txt`. `npm run gate:check` says whether that summary still
-matches the code.
-- **Fails** → send the failing logs straight back to **builder** and gate
-  again. Start no reviewer on a change that doesn't pass: their work would
-  be wasted. Counts toward the 3 rounds.
-- **Passes** → go to step 5 and give every reviewer the path
-  `build/gate/summary.txt`. They read those results and **do not re-run
-  those suites**; they spend their time on the checks only they do.
+`build/gate/summary.txt`.
+- **Fails** → send the failing log's path straight back to **builder** and
+  gate again. Start no reviewer on a change that doesn't pass: their work
+  would be wasted. Counts toward the 3 rounds.
+- **Passes** → commit on the work branch, so each round has a hash to compare
+  with. If `index.html` changed, make the reviewers' pictures: `npm run compare -- --game <the game the item is
+  about>`. Then step 5.
 
-Gate again after every builder fix, before the reviewers look again.
+Gate and commit again after every builder fix, before the reviewers look again.
 
-## 5. Verify — in parallel where possible
-- **money-auditor** if the change touches games, scoring, handicaps,
-  strokes, settlement or payouts, or the round state they are computed from
-  (`src/js/app/` `05` to `14`, `17`, `23`, `26`, `27`). When in doubt, run it.
-- **qa-tester** if `index.html` changed.
-- **live-rounds-specialist** if the change touches `src/js/cloud/`,
-  `firestore.rules`, live-round state, or the shape of a stored round
-  (including what starting, repeating or finishing a round resets).
-- **design-reviewer** if `src/css/` or any markup changed — after QA, with
-  QA's screenshot paths.
-- **Speed**: the gate already covers airplane mode, the launch network and
-  updates. Run `npm run perf` yourself, after the other reviewers finish so
-  the machine is quiet. Call **speed-guardian** only if it reports over
-  budget, or if the change touches `sw.js`, `src/js/boot/`, fonts or
-  anything that runs at launch.
+## 5. Verify: every reviewer at once
+`npm run cycle -- reviewers` lists who the change needs, from its paths. Add
+anyone whose area it reaches another way; when in doubt about money, include
+**money-auditor**. Leave out only **design-reviewer**, and only when compare
+shows no pixel difference and the item has no screen of its own that compare
+doesn't visit.
 
-Any BLOCK / FAIL / must-fix CHANGES → send **all** the findings back to
-**builder** in one go, gate again, and have the reviewers who objected, plus
-any whose area the fix touched, look again. If two reviewers contradict each
-other, settle it with a test, not a vote. **Maximum 3 rounds.** After that, revert the work, mark
-the item `Blocked` with what was learned, log it, and stop.
+Start them **all in one message**, code-reviewer included. Brief each with the
+item's text, the commit hash, the base (`origin/main`), the changed files,
+`build/gate/summary.txt` and `build/compare/report.txt`. They read those and
+**do not re-run them**. Don't give them the builder's reasoning or your own
+opinion of the change: they are there to disagree.
 
-## 6. Final review
-Run **code-reviewer** with the gate summary. Fix and re-verify anything it raises (counts toward
-the 3 rounds).
+When they are done, run `npm run perf` yourself if `index.html` changed. It
+needs a quiet machine, so let the bug hunt finish first. If it reports over
+budget and **speed-guardian** isn't already on the change, call it.
+
+## 6. Fix, or finish
+**Wait for every verdict**, then send **all** the BLOCK / FAIL / must-fix
+CHANGES findings to **builder** in one go. Gate, commit, and call back only the
+reviewers who objected plus any whose area the fix touched. Tell them to
+review `git diff <the hash they saw>` and their own findings, not the whole
+change again. If the code changed after code-reviewer approved, it is always
+one of them. If two reviewers contradict each other, settle it with a test, not
+a vote. **Maximum 3 rounds.** After that, revert the work, mark the item
+`Blocked` with what was learned, log it, and stop.
 
 Reviewers add tests after the gate, so finish with `npm run gate:check`. If it
 says STALE, gate once more: what ships is what passed.
@@ -154,16 +166,23 @@ says STALE, gate once more: what ships is what passed.
 ## 7. Ship
 1. Commit with a clear message describing the user-visible change; include
    `index.html` and any tests. Push with `git push -u origin <branch>`.
-2. Open the item PR in the format below. Then, in the notebook PR, set the
-   item to `In review (PR #…)` (it is `Shipped` only once merged) and append
-   an entry to `docs/agent-log.md`: date · item · outcome · what reviewers
-   caught · areas the bug hunter read · follow-ups found (also filed in the
-   backlog) · one lesson for next time.
-3. **Make the lesson stick.** If it is a rule every future cycle needs, or
+2. Open the item PR in the format below **as soon as it is ready**, whether
+   or not the health check is done.
+3. Finish the notebook. When the bug hunt is back and nothing else is
+   running, call **speed-guardian** for this week's baseline (if the app
+   hasn't changed since the last entry, add that line yourself instead). Then
+   `npm run cycle -- status B-### "In review (PR #…)"` (it is `Shipped` only
+   once merged) and append an entry to `docs/agent-log.md`, under 25 lines:
+   date · item · outcome · what reviewers caught · areas the bug hunter read ·
+   follow-ups filed · one lesson for next time · **Cost**: minutes from start
+   to item PR, rounds, and each subagent's minutes and tokens (they are in the
+   notice you get when it finishes). If one agent took much longer than in the
+   last entries, say why. Commit, push, open or update the notebook PR.
+4. **Make the lesson stick.** If it is a rule every future cycle needs, or
    the log already says something like it, write it into the agent file,
    this playbook or `CLAUDE.md` in the notebook PR. Edit the rule that
    failed instead of adding another beside it.
-4. Open the PRs with
+5. Open the PRs with
    `gh api repos/ndipasquale10/thepress/pulls -f title="[agents] <title>" -f head=<branch> -f base=main -f body=...`.
    The owner reads this to decide whether to merge, so write it for a
    golfer, not an engineer. Use exactly these sections, in this order:
@@ -206,7 +225,9 @@ says STALE, gate once more: what ships is what passed.
 
    Keep it short: no file-by-file walkthrough unless asked. End the body
    with the Claude Code attribution line.
-5. Subscribe to both PRs' activity and fix CI failures that appear.
+6. Subscribe to the item PR's activity and fix CI failures that appear. Check
+   the notebook PR's CI once instead: each wake-up re-reads this whole
+   conversation.
 
 ## Ground rules
 - One item, one PR. Never bundle. The notebook is the only other PR.

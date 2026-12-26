@@ -14,6 +14,8 @@
     "gate": "bash scripts/gate.sh",
     "gate:check": "bash scripts/gate.sh --check",
     "perf": "node test/launch-ab.mjs",
+    "compare": "node test/compare.mjs",
+    "cycle": "node scripts/cycle.mjs",
     "test:rules": "firebase emulators:exec --only firestore --project thepress-rules-test \"node --test test/rules.test.mjs\"",
     "test:live": "python3 scripts/build-preview.py --live -o build/live.html && firebase emulators:exec --only firestore,auth --project thepress-live-test \"node test/live-round.test.mjs\""
   },
