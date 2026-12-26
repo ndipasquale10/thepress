@@ -359,6 +359,12 @@ body {
   max-width: 540px;
   margin: 0 auto;
   padding: 12px 14px calc(60px + var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+  /* iOS draws a soft blur band a few points below the status bar (the page
+     draws under it: black-translucent + viewport-fit=cover). Sitting flush
+     against the safe area put the header's top edge inside that band, so it
+     looked out of focus. Push the page clear of it on notched phones only;
+     without a safe-area inset the min() adds nothing. */
+  padding-top: calc(var(--sp-6) + min(var(--sp-6), env(safe-area-inset-top, 0px)));
   position: relative;
 }
 header {
@@ -14972,11 +14978,25 @@ function calcBankerMoney() {
   }
   return out;
 }
+/* Who won hole `row` outright: a player index, or with a 2-team roster the
+   team index by best ball (as settleTeamSegment counts it). -1 on a halve. */
+function nassauHoleWinner(row, roster) {
+  if (roster) {
+    const b0 = Math.min(...roster[0].map((i) => row[i])),
+      b1 = Math.min(...roster[1].map((i) => row[i]));
+    return b0 < b1 ? 0 : b1 < b0 ? 1 : -1;
+  }
+  const low = Math.min(...row),
+    at = row.reduce((c, v, i) => (v === low ? [...c, i] : c), []);
+  return 1 === at.length ? at[0] : -1;
+}
 function calcNassauMoney() {
   const e = state.gameOpts,
     t = state.players.length,
     a = Array(t).fill(0),
-    s = [];
+    s = [],
+    team = !!(e.nassauTeams && e.nassauTeamRoster && 2 === e.nassauTeamRoster.length),
+    roster = team ? e.nassauTeamRoster : null;
   (s.push({
     start: 0,
     end: Math.min(8, maxHole() - 1),
@@ -14989,7 +15009,7 @@ function calcNassauMoney() {
       [
         { s: 0, e: Math.min(8, maxHole() - 1), label: "F" },
         ...(maxHole() > 9 ? [{ s: 9, e: maxHole() - 1, label: "B" }] : []),
-      ].forEach((a) => {
+      ].forEach((seg) => {
         /* An automatic press starts ONE new bet when a player goes 2 down. This used to
    be level-triggered rather than edge-triggered, so a player who simply stayed
    2 down minted a fresh press on every remaining hole, and two players down at
@@ -14997,26 +15017,33 @@ function calcNassauMoney() {
    twice. A $5 Nassau with $5 presses measured $375 of action instead of $30.
    Fire once on the transition into 2 down, and key the segment on the holes it
    covers rather than on who triggered it. */
-        const n = Array(t).fill(0),
+        /* "Down" counts holes, not strokes: the trigger used to add up strokes
+   behind the best score, so losing one hole by two opened a press while the
+   match was only 1 down. Count holes the same way the segments settle --
+   team best ball in 2v2, holes won outright otherwise -- and press when a
+   player's side trails by 2 holes. */
+        const won = Array(team ? 2 : t).fill(0),
           wasDown = Array(t).fill(!1);
-        for (let o = a.s; o <= a.e; o++) {
-          const l = netRow(o);
-          if (l.some((e) => null == e)) continue;
-          const r = Math.min(...l);
-          for (let e = 0; e < t; e++) n[e] += l[e] - r;
-          const bestN = Math.min(...n);
+        for (let h = seg.s; h <= seg.e; h++) {
+          const row = netRow(h);
+          if (row.some((v) => null == v)) continue;
+          const w = nassauHoleWinner(row, roster);
+          w >= 0 && won[w]++;
+          const best = Math.max(...won);
           for (let pi = 0; pi < t; pi++) {
-            const isDown = n[pi] - bestN >= 2,
-              st = o + 1;
+            const side = team ? roster.findIndex((r) => r.includes(pi)) : pi,
+              behind = !team ? best - won[pi] : side < 0 ? 0 : won[1 - side] - won[side],
+              isDown = behind >= 2,
+              st = h + 1;
             (isDown &&
               !wasDown[pi] &&
-              st <= a.e &&
-              !s.find((x) => x.start === st && x.end === a.e && x.isPress) &&
+              st <= seg.e &&
+              !s.find((x) => x.start === st && x.end === seg.e && x.isPress) &&
               s.push({
                 start: st,
-                end: a.e,
+                end: seg.e,
                 val: e.pressVal,
-                label: `${a.label} Press H${hLbl(st)}`,
+                label: `${seg.label} Press H${hLbl(st)}`,
                 pressBy: pi,
                 isPress: !0,
               }),
@@ -15030,12 +15057,10 @@ function calcNassauMoney() {
     const k = x.isPress ? "pressVal" : 0 === i ? "front" : 1 === i ? "back" : "overall";
     x.val = stakeAt(e, k, x.end);
   });
-  const n = e.nassauTeams && e.nassauTeamRoster && 2 === e.nassauTeamRoster.length,
-    o = n ? e.nassauTeamRoster : null;
   return (
     s.forEach((e) => {
-      if (n) {
-        settleTeamSegment(e.start, e.end, o[0], o[1], e.val, a);
+      if (team) {
+        settleTeamSegment(e.start, e.end, roster[0], roster[1], e.val, a);
       } else {
         const s = Array(t).fill(0);
         for (let a = e.start; a <= e.end; a++) {
@@ -15091,24 +15116,28 @@ function renderNassauDetail() {
                 ? `${nm0} ${d} UP`
                 : `${nm1} ${-d} UP`;
       } else {
-        const s = Array(t).fill(0);
-        let n = 0;
-        for (let a = e.start; a <= e.end; a++) {
-          const e = netRow(a);
-          if (e.some((e) => null == e)) continue;
-          n++;
-          const o = Math.min(...e);
-          for (let a = 0; a < t; a++) s[a] += e[a] - o;
+        /* Holes won outright, the count individual segments settle on. This
+           used to sum strokes behind the best score, so it could call a
+           match "2 UP" that was all square on holes. */
+        const won = Array(t).fill(0);
+        let played = 0;
+        for (let h = e.start; h <= e.end; h++) {
+          const row = netRow(h);
+          if (row.some((v) => null == v)) continue;
+          played++;
+          const w = nassauHoleWinner(row, null);
+          w >= 0 && won[w]++;
         }
-        const o = Math.min(...s),
-          l = s.indexOf(o),
-          r = s.filter((e) => e !== o).length ? Math.min(...s.filter((e) => e !== o)) - o : 0;
+        const top = Math.max(...won),
+          leaders = won.reduce((c, v, i) => (v === top ? [...c, i] : c), []),
+          rest = won.filter((v) => v !== top),
+          lead = 1 === leaders.length && rest.length ? top - Math.max(...rest) : 0;
         status =
-          0 === n
+          0 === played
             ? "Not started"
-            : 0 === r
+            : 0 === lead
               ? "All Square"
-              : `${esc(state.players[l].name)} ${r > 0 ? r + " UP" : "leads"}`;
+              : `${esc(state.players[leaders[0]].name)} ${lead} UP`;
       }
       a += `<div class="detail-bet">\n      <span class="detail-label">${e.label} ($${e.val})</span>\n      <span class="detail-status">${status}</span>\n    </div>`;
     }),

@@ -59,7 +59,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
   largest one reachable; the stroke display handles 3+; the 36/18 limit in `checkStrokes` and
   `genHdcp` in `test/invariants.test.js` is removed and the hunt passes.
 - **Size**: S · impact 5, confidence 5, effort 2
-- **Status**: Shipped (PR #139)
+- **Status**: Ready
 
 ### B-012 · Bug: Nassau auto-press fires on a 2-stroke deficit, not on being 2 holes down — score 10.0
 - **Found by**: reading the code while writing the hunt's press generator, then confirmed by a probe.
@@ -79,7 +79,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Done when**: presses open only when a side goes 2 holes down; a regression test covers the round
   above; the existing "one press per 2-down event" tests still pass.
 - **Size**: S · impact 5, confidence 4, effort 2
-- **Status**: Ready
+- **Status**: Shipped (PR #140)
 
 ### B-013 · Bug: Vegas with a net 10+ scores it as two digits, so a 4 and a 10 beat a 5 and a 5 — score 10.0
 - **Found by**: reading the code while extending the hunt to blow-up holes, then confirmed by a probe.
@@ -288,85 +288,81 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: XS · impact 2, confidence 4, effort 2
 - **Status**: Ready
 
-### B-031 · Bug: Finishing a round early gives the unplayed holes to whoever gets strokes on them — score 10.0
-- **Found by**: bug hunter, 2026-12-16, reading `finishRound()` during the weekly hunt, confirmed by calling `finishRound(true)` in the sandbox. The hunt can't see it: the result is zero-sum and the same in every order.
-- **Minimal round**: 2 players, A hdcp 0, B hdcp 9, 18 holes, all par 4, stroke index `[1,3,5,7,9,11,13,15,17,2,4,6,8,10,12,14,16,18]`, `handicapMode: "full"`, `gameOpts: { strokeRule: 3, skinVal: 5, carry: false }`, `gameType: "skins"`. Front nine played and halved on net (A 4 everywhere; B 5 on holes 1–5, 4 on 6–9). Tap Finish → "Finish Anyway".
-- **Expected**: `[0, 0]`. Nobody played holes 10–18, so nobody wins them.
-- **Actual**: `[-20, 20]`. `finishRound()` writes gross par into every blank cell, which is a net birdie for B on his back-nine stroke holes. Stableford ($1/pt) `[-8, 8]`, Match per hole ($2) `[-8, 8]`, Nassau $5/$5/$5 `[-10, 10]`. Haymarket too (a made-up par scores 2 points).
-- **Suspected function**: `finishRound()` in `src/js/app/13-scorecard-and-results.js`, the "fill par for every unplayed hole" loop. Fill net par (`par + strokes`) or leave unplayed holes unsettled. The dialog says "records par", which players read as "nobody wins those holes".
-- **Done when**: finishing with unplayed holes moves no money on those holes in any game; a regression test covers the round above for Skins, Stableford, Match and Nassau.
+### B-039 · Bug: a new round after a live round keeps the old live link, takes its stakes and handicaps, and wipes its scores — score 12.5
+- **Found by**: bug hunter (2026-12-23), reading `startRound()`; reproduced with a fake Firestore that records `update()` calls and replays the snapshot echo (`scratchpad/live2.js`, `live.js` in that session). The hunt can't see it: it's cloud state, not money math.
+- **Reachable**: any phone that hosted or joined a live round and then starts another round without relaunching (second round the same day, or an installed app kept in memory). Rules let any joiner write, so a joiner starting their own round can wipe the host's round mid-play.
+- **Minimal round**: Round 1: Al 0 / Bo 18, 18 holes, Nassau `{front:20, back:20, overall:20}`, full handicaps, shared live (`ABC123`), finished. Round 2 from setup: Cy 0 / Di 0, Skins `{skinVal:1, carry:false}`; hole 1 Cy 4, Di 5.
+- **Expected**: Round 2 is not live, nothing is written to `liveRounds/ABC123`, money `[1, -1]`.
+- **Actual**: `state.liveId` is still `ABC123`; the first save sends score deletes to the old document (wiping Round 1's card on every phone watching); the still-open `onSnapshot` echo runs `applyLiveSetup()` and copies Round 1's `gameOpts`, players and course onto Round 2, which then pays `[0, 0]`. `repeatLastRound()` clears the ids but never calls `liveUnsubscribe()`; `loadRound()` doesn't clear `liveId`.
+- **Suspected function**: `startRound()` (`09-start-round.js`), `repeatLastRound()` (`23-repeat-and-history.js`), `loadRound()`. One `leaveLiveRound()` (unsubscribe, null `liveId`/`liveCode`/`liveOwner`, `_liveBase = null`) called from start, repeat, resume-another, view-finished and finish.
+- **Done when**: after a live round, starting, repeating or resuming any other round sends no write to the old document and takes no setup from it; a live/flow test covers host and joiner; live-rounds specialist approves.
+- **Touches**: `09-start-round.js` (open PR #139 also touches it), `23-repeat-and-history.js`, `src/js/cloud/`
+- **Size**: S · impact 5, confidence 5, effort 2
+- **Status**: Ready
+
+### B-040 · Bug: Haymarket tie for 1st pays the next player more than the winners — score 10.0
+- **Found by**: bug hunter (2026-12-23), extending "a worse score never earns more" to Haymarket; reproduced (`scratchpad/hm.js`).
+- **Minimal round**: 3 players, hdcp 0, 9 holes par 4, `gameType: "haymarket"`, `gameOpts: { buyIn: 10, greenieVal: 0, kennyVal: 0, strokeRule: 3 }`. A and B par every hole (18 pts vs quota 20), C bogeys every hole (9 pts).
+- **Expected**: A and B pool the places they fill (1st and 2nd): `[5, 5, -10]`.
+- **Actual**: `[-2.5, -2.5, 5]`: the leaders split 1st's half and last-place C takes all of 2nd's half. If B bogeys the 9th it flips to `[5, 5, -10]`: a worse hole earns B $7.50. With 4 players (A, B par; C bogey; D double) it's `[0, 0, 10, -10]`.
+- **Suspected function**: `haymarketPlaces()` / `haymarketPayout()` in `src/js/app/26-haymarket.js`. Tied players should take every place they span; Greenies/Kennys still come out of the shared pot.
+- **Note**: `test/calc.test.js` ~line 2107 asserts today's `[-2.5, -2.5, 5]`; the fix must change that expectation with the reason in the PR. The tie rule is a house rule the owner may want to confirm, but the current result is backwards money under any rule.
+- **Done when**: no Haymarket player gains from a worse gross; a tie for 1st splits the whole pot (less awards to others) among the tied; the hunt's "worse score" check covers Haymarket.
 - **Size**: S · impact 5, confidence 4, effort 2
 - **Status**: Ready
 
-### B-032 · Bug: Hand-typed duplicate or blank stroke indexes on an 18-hole card give the wrong number of strokes — score 10.0
-- **Found by**: bug hunter, 2026-12-16, extending "strokes total the playing handicap" to hand-typed cards. A nine already handles this (`nineRanks()`); 18 holes does not.
-- **Reachable**: the setup par grid's HCP inputs (`.hdcp-input` in `buildParGrid()`) write the value straight into `state.hdcps`; nothing checks duplicates, a cleared box stores 0, Start does not check. Course data is clean.
-- **Minimal round**: 2 players, A hdcp 0, B hdcp 1, 18 holes, par 4, stroke index = hole number except hole 2 typed as `1`. `gameType: "match"`, `gameOpts: { strokeRule: 3, matchFormat: "perhole", holeVal: 1 }`, `handicapMode: "full"`. A 4 on every hole, B 5.
-- **Expected**: `[17, -17]` (B gets 1 stroke). **Actual**: `[16, -16]` (B gets a stroke on both index-1 holes). With a blank index (0) even the scratch player gets a stroke there.
-- **Suspected function**: `strokesOnHoleFor()` / `lapStrokes()` in `src/js/app/08-game-setup.js` use the raw `hdcps[hole]` on 18 holes. Rank the 18 holes 1..18 as `nineRanks()` does (ties in card order, blanks last), or reject duplicates and blanks before Start. Ranking would change saved rounds with bad indexes, so stamp it behind the stroke rule or validate at Start only.
-- **Done when**: strokes on any new 18-hole card total the playing handicap whatever indexes were typed; saved rounds settle as paid; `checkNineStrokesTyped` gets an 18-hole twin and passes.
-- **Size**: S · impact 5, confidence 4, effort 2
-- **Status**: Ready
-
-### B-033 · Bug: Viewing an old finished round re-strokes it without its tee, so History shows different money — score 15.0
-- **Found by**: bug hunter, 2026-12-16, new invariant `checkViewFinished` in `test/invariants.test.js` (rounds that take strokes from `selectedTee` are left out of it until this ships).
-- **Reachable**: rounds saved before #123 with handicap mode "Course", and any round with a `selectedTee` whose players carry no stamped `tee`. New rounds are safe.
-- **Minimal round**: 2 players, A hdcp 0, B hdcp 20, 18 holes, par 4, index = hole number, `gameType: "match"`, `gameOpts: { matchFormat: "perhole", holeVal: 1 }` (no strokeRule), `handicapMode: "course"`, `selectedTee: { name: "Blue", rating: 72, slope: 140 }`. A 4 everywhere, B 5. Finish, relaunch, open from History.
-- **Expected**: `[-7, 7]` as stored (B plays off 25). **Actual**: `[-2, 2]` (B plays off 20).
-- **Suspected function**: `viewFinishedRound()` in `src/js/app/13-scorecard-and-results.js` restores everything except `selectedTee`; needs `state.selectedTee = t.selectedTee || null`, like `loadRound()`.
-- **Done when**: opening any finished round from History shows exactly its stored money; the `selectedTee` exclusion in `checkViewFinished` is removed and the hunt passes.
+### B-041 · Bug: a new round from setup keeps the last round's pick-ups — score 15.0
+- **Found by**: bug hunter (2026-12-23), comparing what `startRound()` and `repeatLastRound()` reset; reproduced (`scratchpad/pu.js`).
+- **Minimal round**: Round 1: player 2 picks up on hole 1 (`pickedUp: {"0:1": 1}`), finish. New round from setup, Haymarket `{ buyIn: 10, strokeRule: 3 }`, par 4; confirm player 2's blank on hole 1 with "Record Par".
+- **Expected**: `pickedUp` is `{}`; hole 1 shows "+2 pts".
+- **Actual**: `pickedUp` still `{"0:1": 1}` and is saved; the row draws as a picked-up double bogey; `haymarketPointsOn` shows 0 pts while money counts 2. Money is right today only because `netRow()` ignores the flag — B-027's suggested fixes would turn this into wrong money.
+- **Suspected function**: `startRound()` in `09-start-round.js` doesn't reset `state.pickedUp`. Ship before or with B-027.
+- **Done when**: every new round starts with no pick-ups; a calc test covers it.
 - **Size**: XS · impact 3, confidence 5, effort 1
 - **Status**: Ready
 
-### B-034 · Bug: Money log books a part-scored hole's money on the first completed hole — score 5.0
-- **Found by**: bug hunter, 2026-12-16, the "running total matches hole-by-hole" check on ragged cards (now skipped for ragged cards until this ships).
-- **Minimal round**: 2 players, hdcp 0, 9 holes, par 4, `gameType: "stableford"`, `gameOpts: { strokeRule: 3, ptVal: 1 }`. Hole 1: A 4, B 4. Hole 2: A 3, B blank. Hole 3: A 4, B 4.
-- **Expected**: hole 1 shows `[0, 0]`. **Actual**: the log (`computeHoleMoney()`) and money-flow chart show hole 1 as `[2, -2]`. Totals are right; the per-hole story is wrong.
-- **Suspected function**: `computeRunningTotals()` in `src/js/app/11-money-display.js` only rolls back fully scored holes.
-- **Done when**: on a ragged card each log row shows only that hole's money; the hole-by-hole check runs on ragged cards and passes.
-- **Size**: S · impact 2, confidence 5, effort 2
+### B-042 · Match press picker says "from Hole 4" on a back-nine round — score 5.0
+- **Found by**: bug hunter (2026-12-23). Display only.
+- **Minimal round**: `holeCount: 9, holeStart: 9`, `gameType: "match"`, `matchFormat: "perhole"`; on hole 13 tap "Press from Hole 13".
+- **Expected**: "Who is pressing? — from Hole 13". **Actual**: "— from Hole 4" (`e + 1` instead of `hLbl(e)` in `addMatchPress()`, `12-games.js`). Stored `start` is correct.
+- **Done when**: the picker uses `hLbl()`; a flow or calc check on a back-nine round.
+- **Size**: XS · impact 1, confidence 5, effort 1
 - **Status**: Ready
 
-### B-035 · Same-session A/B launch timing so the 5% rule can be enforced — score 6.0
-- **Why**: Found by the speed guardian (2026-12-16). On unchanged code, interactive launch moved 620 → 350 → 478 ms over three weekly baselines. Numbers from different sessions can't tell a real slowdown from the host. A same-session alternating run (the guardian's scratch `ab.mjs`) did measure B-009 at +2.4%.
-- **Done when**: a committed `test/launch-timing.mjs` (via `test/browser.mjs`, 390×844, 4× CPU) serves a base ref and the working tree from temp copies, alternates ≥5 cold loads each, prints medians, ranges and % change; an npm script (`npm run perf`); `docs/perf-baseline.md` points to it. Not a CI gate.
-- **Touches**: `test/launch-timing.mjs` (new), `package.json`, `docs/perf-baseline.md`
-- **Size**: S · impact 3, confidence 4, effort 2
+### B-043 · Perf: evaluate JS the first screen doesn't need after it — score 1.2
+- **Why**: speed guardian (2026-12-23): ~68% of the 589 KB inline JS is unused on Home, and a warm offline launch is mostly parse/compile. Defer scoring/results/games screens and the 54 KB course DB until after the first screen, with no network request (stay in `index.html` or precached).
+- **Done when**: no new launch-path request; airplane-mode launch and offline round start still pass; cold interactive at 4× CPU ≥10% faster in an alternating test vs main; money tests unchanged.
+- **Size**: L · impact 2, confidence 3, effort 5
+- **Status**: Ready (below B-014 and B-036)
+
+### B-044 · Nassau detail: escape the team joiner and bet label; reuse `nassauHoleWinner()` in settlement — score 5.0
+- **Why**: builder (B-012 review). `renderNassauDetail()` joins escaped names with a raw `" & "` and inserts `e.label` unescaped (internal today, low risk); the individual settlement loop duplicates the outright-winner logic `nassauHoleWinner()` now provides.
+- **Done when**: both are escaped/reused with no change to money or visible text; tests pass.
+- **Touches**: `12-games.js`
+- **Size**: XS · impact 1, confidence 5, effort 1
 - **Status**: Ready
 
-### B-036 · Move the inline base64 fonts out of the shell into cached woff2 files — score 3.0
-- **Why**: Found by the speed guardian (2026-12-16). 60,368 bytes of `index.html` (7%) are two base64 woff2 faces parsed as CSS on every launch. As precached files the shell drops ~60 KB.
-- **Done when**: fonts served as files (`font-display` chosen to avoid a first-paint flash), precached by `sw.js` with `CACHE_NAME` bumped; airplane mode still renders both faces; nothing from another origin; design audit and flows pass; before/after in `docs/perf-baseline.md`. Best done with or after B-014.
-- **Touches**: `src/css/01-fonts.css`, `scripts/build.js`, `sw.js`, new font files
-- **Size**: S · impact 2, confidence 3, effort 2
+### B-045 · Skins money tab shows a carry pot that doesn't exist — score 7.5
+- **Found by**: QA (2026-12-23, during B-012). Display only; `calcSkinsMoney` is right.
+- **Steps**: 3 players, 9-hole Skins $5 with carry. Alice wins 1, Bob wins 2, hole 3 halved, Cara wins 4; confirm each, open Money.
+- **Expected**: no Carry Pot line. **Actual**: "Carry Pot — 2 skins on next hole ($30)"; a false carry shows after any outright win.
+- **Suspected function**: `renderSkinsDetail()` in `12-games.js` loops `e <= state.currentHole` and counts the next (unscored) hole as a carry. Stop at the last scored hole, or skip unscored holes instead of counting them.
+- **Done when**: the carry line matches what `calcSkinsMoney` carries; a flow test covers the steps above.
+- **Size**: XS · impact 3, confidence 5, effort 2
 - **Status**: Ready
 
-### B-037 · Live round: a phone on an older app version strokes differently from the round — score 3.0
-- **Why**: Found by the builder during B-009 (2026-12-16). Stroke rules are stamped on the round (`gameOpts.strokeRule`), but a phone running an older build doesn't know a newer rule: in a rule-4 round with a playing handicap over 36, an old phone caps strokes at 2 a hole and shows different money from the host. The same was true of earlier rule bumps.
-- **Done when**: a phone that joins (or is viewing) a live round whose `strokeRule` is higher than its own `STROKE_RULE` shows "Update the app to score this round" (and offers the update) instead of settling with the wrong table; live-rounds specialist approves; flow/live test.
-- **Touches**: `src/js/cloud/`, `24-update-check.js`
-- **Size**: S · impact 2, confidence 3, effort 2
-- **Status**: Ready
-
-### B-038 · Stroke display polish on hole entry and the scorecard — score 4.0
-- **Why**: Found by QA and the design reviewer during B-009 (2026-12-16). None of these change money.
-  - On a picked-up row with **2 strokes**, the "●● 2 strokes" badge runs about 12px over the "−" button (also on main before B-009). B-009 fixed this only for 3+ strokes, to keep 1–2 stroke rows identical.
-  - On a picked-up row with 3+ strokes, the "−" button sits about 17px left of the rows above, which hurts one-handed muscle memory.
-  - At 320px wide the badges cover "−" on every stroke row (main), and with 3+ strokes a picked-up result is clipped at the card's right edge.
-  - The scorecard's "•N" count is `--fs-3xs` (~10px), the smallest text on the card; consider `--fs-2xs`.
-  - The Strokes modal's `.stroke-dot-label` dots aren't `aria-hidden`, so a screen reader reads "black circle" five times before "(5 strokes)".
-  - `#stroke-summary` is hidden by CSS (`display: none`) but still rendered; if it ever shows, its groups run together on one line. Remove it or give each group its own line with "(N strokes)".
-- **Done when**: every stroke row's badge clears the stepper at 320 and 390 wide with the stepper column fixed in place (e.g. a token width on `.score-result`); the dot labels are `aria-hidden`; the hidden summary is removed or fixed; flow test at 320 wide; design audit passes.
-- **Touches**: `10-scoring.js`, `13-scorecard-and-results.js`, `09-start-round.js`, `src/css/07-setup-history.css`
-- **Size**: S · impact 2, confidence 4, effort 2
+### B-046 · Hole-by-hole money table cuts names to 4 letters even with room — score 2.0
+- **Found by**: QA (2026-12-23). "ALIC" for Alice with 2 players at 390 px.
+- **Done when**: names show in full when they fit, truncating with an ellipsis only when needed; design audit passes.
+- **Size**: XS · impact 1, confidence 4, effort 2
 - **Status**: Ready
 
 ---
 
 ## Needs decision
 
-### B-052 · Vegas when a net score is 0 or below
-- **Question for the owner**: with 3+ strokes a hole now possible (B-009), a net 0 or negative can happen (4 strokes, gross 4 on a par 3). Vegas builds the team number as 10×low + high, so a net −1 and a 5 make −5. The order stays consistent, but there is no house rule. Count a net below 1 as 1, or something else? Related to B-013 (net 10+). Found by the money auditor during B-009.
+### B-053 · Nassau options: head-to-head for 3+, overall presses, presses on presses
+- **Question for the owner**: found by the money auditor during B-012 (all pre-existing behaviour). (1) With 3+ individual players a Nassau is one bet won by whoever wins most holes outright; many groups play every pair head-to-head instead — add that format? (2) Auto-presses only open on the front and back nines; the overall never presses and a press never presses itself — add either as options? (3) A round of 9 holes or fewer settles one "Match" bet at the front stake and silently ignores back/overall — show that in setup?
 
 ### B-051 · Wolf whole-dollar rounding can leave a winner with $0
 - **Question for the owner**: on whole-dollar stakes with uneven teams the

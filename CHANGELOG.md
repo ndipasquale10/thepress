@@ -4,7 +4,7 @@ Newest first. Written for players; PR numbers are for reference.
 
 ## Week of November 30, 2026
 ### Fixed
-- Wolf at a half-dollar stake ($1.50, $2.50...) now pays each winner exactly the stake. Before, when two partners beat the other two, one got $2 and the other $1 depending on where they sat; now both get $1.50. With uneven teams the winners' shares split to the cent instead of the dollar (a 2-on-4 at $1.50 now pays $0.75 each instead of $1/$1/$1/$0). Whole-dollar Wolf games are unchanged. Past fractional-stake Wolf rounds show the corrected split if reopened, which can differ from what was paid that day by up to $1 per winner. (#135)
+- Wolf at a half-dollar stake ($1.50, $2.50 and so on) now pays each winner the exact stake. On a 2-on-2 hole at $1.50 the winners used to get $2 and $1 (who got the extra dollar depended on seating order); now each gets $1.50. Uneven teams now split to the cent, e.g. 2-on-3 at $2.50 pays $1.67 / $1.67 / $1.66 instead of $2 / $2 / $1. Whole-dollar Wolf games are unchanged. A past half-dollar Wolf round shows the corrected split if you reopen it. (#135)
 
 ## Week of November 23, 2026
 ### New

@@ -20,16 +20,24 @@
 //      independent of roster order; a picked-up hole nets double bogey;
 //   8. doubling every stake doubles everyone's money, and the per-bet
 //      breakdown and the per-hole money log both add back up to the total;
-//   9. an Edit Round stake change (from stakeChangeHole()) never reprices a
+//   9. swapping the teams, or the two players inside a team, changes nothing;
+//      which nine a 9-hole card is labelled with changes nothing; scratch
+//      mode is the same as everyone carrying one handicap; moving every
+//      whole handicap up by the same amount changes nothing;
+//  10. in the per-hole games, the round's money is the sum of what each hole
+//      pays on its own; a carry-skins round pays out every hole's stake;
+//  11. any scoring tap (score, pick-up, junk, wolf / banker / press / award
+//      picks) followed by the same number of Undos restores the money;
+//  12. an Edit Round stake change (from stakeChangeHole()) never reprices a
 //      hole already played, in the games that settle hole by hole;
-//  10. front or back nine is only a label; adding the same whole number to
+//  13. front or back nine is only a label; adding the same whole number to
 //      every index changes nobody's strokes; a nine with hand-typed duplicate
 //      or blank stroke indexes still totals the half handicap;
-//  11. the simple games match an independent rules oracle (Stableford, Match
+//  14. the simple games match an independent rules oracle (Stableford, Match
 //      per hole, Skins without carry, individual Nassau without presses,
 //      Sixes, Vegas);
-//  12. ragged cards (a score missing here and there) keep 1, 2, 4, 5 and 8;
-//  13. viewing a finished round from a fresh launch shows the money it was
+//  15. ragged cards (a score missing here and there) keep 1, 2, 4, 5 and 8;
+//  16. viewing a finished round from a fresh launch shows the money it was
 //      settled for.
 //
 // Seeded and replayable:  SEED=12345 ROUNDS=20000 node test/invariants.test.js
@@ -112,7 +120,7 @@ scriptBlocks.forEach((code, i) => {
   }
 });
 
-const required = ['calcMoney', 'roundNetsToCents', 'computeSettlement', 'computeRunningTotals', 'computeHoleMoney', 'moneyBreakdown', 'netRow', 'saveCurrentRound', 'saveFinishedRound', 'readRounds', 'loadRound', 'viewFinishedRound', 'setStakeFrom', 'stakeAt', 'stakeChangeHole', 'getPlayingHandicaps', 'playingHandicapsFor', 'strokesOnHoleFor', 'pickUpGross', 'invalidateMoneyCache', 'invalidateHdcpCache'];
+const required = ['calcMoney', 'roundNetsToCents', 'computeSettlement', 'computeRunningTotals', 'computeHoleMoney', 'moneyBreakdown', 'netRow', 'saveCurrentRound', 'saveFinishedRound', 'readRounds', 'loadRound', 'setStakeFrom', 'getPlayingHandicaps', 'playingHandicapsFor', 'strokesOnHoleFor', 'pickUpGross', 'invalidateMoneyCache', 'invalidateHdcpCache'];
 for (const fn of required) {
   if (typeof ctx[fn] !== 'function') {
     console.error(`FATAL: ${fn} was not found in the loaded script context.`);
@@ -567,6 +575,127 @@ function checkPlayingHandicaps(r) {
   if (hc.some((v, i) => v !== hc2[perm[i]])) fail('playing handicaps depend on roster order', r, { hc, hc2, perm });
 }
 
+// Which team is listed first, and which partner is listed first inside a
+// team, is only how setup happened to be filled in.
+function checkTeamOrder(r, full) {
+  const o = r.gameOpts, variants = [];
+  for (const k of ['vegasTeams', 'nassauTeamRoster']) {
+    if (!Array.isArray(o[k])) continue;
+    const a = clone(r); a.gameOpts[k] = a.gameOpts[k].slice().reverse(); variants.push([k + ' swapped', a]);
+    const b = clone(r); b.gameOpts[k] = b.gameOpts[k].map((t) => t.slice().reverse()); variants.push([k + ' partners swapped', b]);
+  }
+  if (Array.isArray(o.bankerTeamRoster)) { // team order is the banker's index, so partners only
+    const b = clone(r); b.gameOpts.bankerTeamRoster = b.gameOpts.bankerTeamRoster.map((t) => t.slice().reverse()); variants.push(['bankerTeamRoster partners swapped', b]);
+  }
+  if (r.pairings && r.pairings.length) {
+    const b = clone(r); b.pairings = b.pairings.map((t) => t.slice().reverse()); variants.push(['pairings partners swapped', b]);
+  }
+  for (const [what, v] of variants) {
+    checks++;
+    setState(v);
+    const m = money();
+    if (m.some((x, i) => !close(x, full[i]))) return fail('team order changed money: ' + what, r, { full, after: m });
+  }
+}
+// holeStart only labels the nine (the card's holes 0-8 are the nine played).
+function checkNineLabel(r, full) {
+  if (r.holeCount !== 9) return;
+  checks++;
+  const a = clone(r); a.holeStart = a.holeStart ? 0 : 9;
+  setState(a);
+  const m = money();
+  if (m.some((x, i) => !close(x, full[i]))) fail('front/back nine label changed money', r, { full, after: m });
+}
+// Scratch mode gives nobody strokes: the same as everyone on one handicap.
+// (Haymarket always plays off handicaps, so it ignores the mode.)
+function checkScratchMode(r, full) {
+  if (r.handicapMode !== 'none' || r.gameType === 'haymarket') return;
+  checks++;
+  const a = clone(r); a.handicapMode = 'full';
+  a.players.forEach((p) => { p.hdcp = 7; p.tee = r.players[0].tee; p.tee || delete p.tee; });
+  setState(a);
+  const m = money();
+  if (m.some((x, i) => !close(x, full[i]))) fail('scratch mode differs from everyone on one handicap', r, { full, after: m });
+}
+// Strokes are off the low man: lifting every whole index by 4 changes nothing
+// (full allowance and no tee, where the shift carries through unrounded).
+function checkHandicapShift(r) {
+  if (r.handicapMode !== 'full' || r.gameType === 'haymarket') return;
+  checks++;
+  const a = clone(r); a.selectedTee = null; a.pickedUp = {};
+  a.players.forEach((p) => { delete p.tee; p.hdcp = Math.round(p.hdcp); });
+  const b = clone(a); b.players.forEach((p) => (p.hdcp += 4));
+  setState(a); const m1 = money();
+  setState(b); const m2 = money();
+  if (m1.some((x, i) => !close(x, m2[i]))) fail('moving every handicap up by 4 changed money', r, { before: m1, after: m2 });
+}
+// Per-hole games: the round pays what its holes pay one at a time.
+function holeAdditive(r) {
+  const g = r.gameType, o = r.gameOpts, sb = r.sideBets;
+  if ((sb.skins.on && sb.skins.carry) || sb.snake.on) return false;
+  if (g === 'skins') return !o.carry;
+  if (g === 'match') return o.matchFormat === 'perhole';
+  if (g === 'stableford') return !o.quotaEnabled;
+  return ['bingo', 'dots', 'vegas', 'wolf'].includes(g);
+}
+function checkHoleAdditive(r, full) {
+  if (!holeAdditive(r)) return;
+  checks++;
+  const n = r.players.length, sum = full.map(() => 0);
+  for (let h = 0; h < r.holeCount; h++) {
+    const a = clone(r);
+    a.scores = {}; a.bonusPoints = {};
+    for (let p = 0; p < n; p++) {
+      a.scores[p] = {};
+      r.scores[p] && r.scores[p][h] != null && (a.scores[p][h] = r.scores[p][h]);
+      r.bonusPoints[p] && r.bonusPoints[p][h] != null && ((a.bonusPoints[p] = {})[h] = r.bonusPoints[p][h]);
+    }
+    Object.keys(a.wolfHoles).forEach((k) => { +k !== h && (a.wolfHoles[k].conceded = null); });
+    setState(a);
+    money().forEach((v, i) => (sum[i] += v));
+  }
+  if (sum.some((x, i) => !close(x, full[i], 0.011))) fail('money is not the sum of each hole on its own', r, { full, sum });
+}
+// With carries on, every hole's skin is paid to someone by the end.
+function checkSkinsPotPaid(r) {
+  if (r.gameType !== 'skins' || !r.gameOpts.carry) return;
+  if (Object.keys(r.scores[0] || {}).length !== r.holeCount) return;
+  checks++;
+  setState(r);
+  const won = Array.from(ctx.calcSkins(r.gameOpts, true), Number).reduce((a, b) => a + b, 0);
+  let pot = 0;
+  for (let h = 0; h < r.holeCount; h++) pot += +ctx.stakeAt(r.gameOpts, 'skinVal', h) || 0;
+  if (!close(won, pot)) fail('carry skins left part of the pot unpaid', r, { won, pot });
+}
+// Taps through the app's own handlers, then as many Undos.
+function checkUndo(r, full) {
+  const fns = ['adjScore', 'setPickUp', 'addBonus', 'removeBonus', 'doUndo', 'hammer', 'concedeWolf', 'setWolfBreakout', 'toggleWolfPartner', 'setWolfLone', 'setBanker', 'clearBanker', 'pressBankerGroup', 'setHaymarketAward', 'pickPressPlayer'];
+  const missing = fns.filter((f) => typeof ctx[f] !== 'function');
+  if (missing.length) return fail('undo check: handler missing', r, missing);
+  checks++;
+  setState(r);
+  vm.runInContext('undoStack.length = 0', ctx);
+  const n = r.players.length, g = r.gameType, p = ri(0, n - 1), h = ri(0, r.holeCount - 1);
+  if (!r.scores[p]) return;
+  const ops = [() => ctx.adjScore(p, h, pick([-1, 1, 2])), () => ctx.setPickUp(p, h), () => ctx.addBonus(p, h, ri(0, 6)), () => ctx.removeBonus(p, h)];
+  if (g === 'wolf') ops.push(() => ctx.hammer(h, 'field'), () => ctx.concedeWolf(h, pick(['wolf', 'sheep'])), () => ctx.setWolfBreakout(h, p), () => ctx.toggleWolfPartner(h, (p + 1) % n), () => ctx.setWolfLone(h, chance(0.5)));
+  if (g === 'banker') ops.push(() => ctx.setBanker(h, ri(0, (r.gameOpts.bankerTeams ? n / 2 : n) - 1)), () => ctx.clearBanker(h), () => ctx.pressBankerGroup(h));
+  if (g === 'haymarket') ops.push(() => ctx.setHaymarketAward(h, pick(['hmG', 'hmK']), p));
+  if (g === 'match') ops.push(() => ctx.pickPressPlayer(h, p));
+  const k = ri(1, 3);
+  for (let i = 0; i < k; i++) pick(ops)();
+  for (let i = 0; i < k; i++) ctx.doUndo();
+  ctx.invalidateMoneyCache();
+  const m = money();
+  if (m.some((x, i) => !close(x, full[i]))) fail('undo did not restore the money', r, { full, after: m, taps: k, player: p, hole: h });
+}
+
+for (const fn of ['viewFinishedRound', 'stakeAt', 'stakeChangeHole']) {
+  if (typeof ctx[fn] !== 'function') {
+    console.error(`FATAL: ${fn} was not found in the loaded script context.`);
+    process.exit(1);
+  }
+}
 // An Edit Round stake change applies from stakeChangeHole(): the holes already
 // played keep paying what they were played for. Checked in the games that
 // settle hole by hole (a nine, a segment or a quota settles at its end, at
@@ -644,7 +773,7 @@ function checkNineStrokesTyped() {
 }
 
 // ---- rules oracle: the simple games, written out again from the rules ----
-function oracleNets(r) {
+function rulesOracleNets(r) {
   setState(r);
   const hc = Array.from(ctx.getPlayingHandicaps(), Number);
   return Array.from({ length: r.holeCount }, (_, h) => r.players.map((_, p) => {
@@ -652,8 +781,8 @@ function oracleNets(r) {
     return g == null ? null : g - ctx.strokesOnHoleFor(r, hc[p], h);
   }));
 }
-function oracleMoney(r) {
-  const g = r.gameType, o = r.gameOpts, n = r.players.length, H = r.holeCount, N = oracleNets(r);
+function rulesOracleMoney(r) {
+  const g = r.gameType, o = r.gameOpts, n = r.players.length, H = r.holeCount, N = rulesOracleNets(r);
   const out = Array(n).fill(0);
   const at = (k, h) => ctx.stakeAt(o, k, h);
   const played = (h) => N[h].every((v) => v != null);
@@ -722,9 +851,9 @@ function oracleMoney(r) {
   }
   return null;
 }
-function checkOracle(r, full) {
+function checkRulesOracle(r, full) {
   if (r.sideBets.skins.on || r.sideBets.snake.on || r.sideBets.junk.on) return;
-  const want = oracleMoney(r);
+  const want = rulesOracleMoney(r);
   if (!want) return;
   checks++;
   if (want.some((v, i) => !close(v, full[i], 0.011))) fail('money differs from the rules oracle', r, { oracle: want, app: full });
@@ -799,10 +928,18 @@ for (let k = 0; k < ROUNDS; k++) {
     if (k % 3 === 0) checkSaveReload(r, full);
     if (SYMMETRIC.includes(game) && k % 2 === 0) checkAllTie(game);
     checkStrokes();
+    checkTeamOrder(r, full);
+    checkNineLabel(r, full);
+    checkScratchMode(r, full);
+    checkHandicapShift(r);
+    checkHoleAdditive(r, full);
+    checkSkinsPotPaid(r);
+    checkUndo(r, full);
+    memoryStorage.clear();
     checkStakeEdit(r);
     checkHoleStart(r, full);
     checkHdcpShift(r, full);
-    checkOracle(r, full);
+    checkRulesOracle(r, full);
     checkNineStrokesTyped();
     if (k % 3 === 1 && Object.keys(r.scores[0] || {}).length === r.holeCount) checkViewFinished(r, full);
     if (k % 4 === 2) checkRagged(r);
