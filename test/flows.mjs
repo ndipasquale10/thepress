@@ -2241,6 +2241,53 @@ if (mine()) {
 }
 
 // --------------------------------------------------------------------------
+section("Changing the Wolf order from an earlier hole leaves the played holes alone (B-024)");
+// --------------------------------------------------------------------------
+if (mine()) {
+  const { ctx, p, errors } = await page();
+  await enterRoster(p, 4);
+  await p.waitForTimeout(200);
+  await p.evaluate(() => {
+    window.showStrokes = () => {};
+    state.players.forEach((pl) => (pl.hdcp = 0));
+    selectGameType("wolf");
+    startRound();
+  });
+  await p.waitForTimeout(350);
+  const header = () => p.evaluate(() => document.querySelector(".wolf-header strong").textContent);
+  // Three holes, each played by a lone Wolf in the starting order, each won by the Wolf.
+  const before = await p.evaluate(() => {
+    document.querySelectorAll(".modal:not(.hidden)").forEach((m) => m.classList.add("hidden"));
+    for (let h = 0; h < 3; h++) {
+      setWolfLone(h, false);
+      state.players.forEach((_, i) => (state.scores[i][h] = state.pars[h] + (i === h ? 0 : 1)));
+    }
+    invalidateMoneyCache();
+    goToHole(0);
+    return { money: calcMoney(), names: state.players.map((pl) => pl.name) };
+  });
+  ok(before.money.some((m) => m !== 0), "three holes of Wolf are worth something", String(before.money));
+
+  // Standing on hole 1, move the second Wolf down one place and save.
+  await p.evaluate(() => showEditRound());
+  await p.click('#er-wolf-order .er-wolf-row[data-pos="1"] [aria-label="Move later"]');
+  await p.click('#edit-round-modal [data-act="saveEditRound()"]');
+  await p.waitForTimeout(300);
+  const after = await p.evaluate(() => ({ money: calcMoney(), order: state.gameOpts.wolfOrder }));
+  ok(JSON.stringify(after.order) === "[0,2,1,3]", "the new order is saved", JSON.stringify(after.order));
+  ok(JSON.stringify(after.money) === JSON.stringify(before.money), "nobody's money moves", `${before.money} -> ${after.money}`);
+
+  await p.evaluate(() => goToHole(1));
+  await p.waitForTimeout(200);
+  ok((await header()) === before.names[1], "hole 2 still names the Wolf who played it", await header());
+  await p.evaluate(() => goToHole(5));
+  await p.waitForTimeout(200);
+  ok((await header()) === before.names[2], "hole 6 follows the new order", await header());
+  ok(errors.length === 0, "Wolf order edit: no page errors", errors[0] || "");
+  await ctx.close();
+}
+
+// --------------------------------------------------------------------------
 section("Strokes come from each player's course handicap on the group's tees");
 // --------------------------------------------------------------------------
 if (mine()) {
