@@ -46,6 +46,18 @@ const ok = (cond, msg, detail = "") => {
 };
 const section = (s) => console.log(`\n${s}`);
 
+/**
+ * Which blocks this process runs. `SHARD=2/3` runs every third block, starting
+ * at the second, so the gate can split the walk over a few processes; with no
+ * SHARD every block runs. Each block opens its own page, so none depends on
+ * another. A new block without `if (mine())` runs in every shard: slower, but
+ * never skipped.
+ */
+const [SHARD, SHARDS] = (process.env.SHARD || "1/1").split("/").map(Number);
+if (!(SHARD >= 1 && SHARD <= SHARDS)) throw new Error(`bad SHARD "${process.env.SHARD}", expected e.g. 2/3`);
+let block = 0;
+const mine = () => block++ % SHARDS === SHARD - 1;
+
 const browser = await launchChromium();
 
 /** A fresh page with a clean profile; page errors are fatal. */
@@ -150,7 +162,7 @@ const GAMES = [
 // Vegas and Sixes are 4-player formats by rule; the rest take any roster.
 const EXACTLY_FOUR = new Set(["vegas", "sixes"]);
 
-for (const game of GAMES) {
+for (const game of GAMES.filter(mine)) {
   for (const n of game === "wolf" ? [4, 5, 6] : [4, 5]) {
     const { ctx, p, errors } = await page();
     await enterRoster(p, n);
@@ -181,7 +193,7 @@ for (const game of GAMES) {
 // --------------------------------------------------------------------------
 section("Roster-dependent controls are reachable and populated (the regression)");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
 
   // Wolf uneven stakes: offered only when the teams cannot split evenly, and
@@ -270,7 +282,7 @@ section("Roster-dependent controls are reachable and populated (the regression)"
 // --------------------------------------------------------------------------
 section("Changing the roster after configuring the game does not leave stale state");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await enterRoster(p, 5);
   await p.waitForTimeout(200);
@@ -298,7 +310,7 @@ section("Changing the roster after configuring the game does not leave stale sta
 // --------------------------------------------------------------------------
 section("Leaving the roster validates it");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const cases = [
     [[], "an empty roster"],
     [[{ name: "", hdcp: 0 }], "a blank name"],
@@ -326,7 +338,7 @@ section("Leaving the roster validates it");
 // --------------------------------------------------------------------------
 section("Hole counts and which nine");
 // --------------------------------------------------------------------------
-for (const [holes, nine] of [[18, 0], [9, 0], [9, 9]]) {
+for (const [holes, nine] of [[18, 0], [9, 0], [9, 9]].filter(mine)) {
   const { ctx, p, errors } = await page();
   await enterRoster(p, 4, { holes, nine });
   await p.waitForTimeout(200);
@@ -344,7 +356,7 @@ for (const [holes, nine] of [[18, 0], [9, 0], [9, 9]]) {
 // --------------------------------------------------------------------------
 section("A round survives the whole trip: play, finish, settle, season");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await enterRoster(p, 4);
   await p.waitForTimeout(200);
@@ -398,7 +410,7 @@ section("A round survives the whole trip: play, finish, settle, season");
 // --------------------------------------------------------------------------
 section("Resuming and watching a live round");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await p.evaluate(() => enterScreen("home"));
   await p.waitForTimeout(400);
@@ -432,7 +444,7 @@ section("A screen change starts at the top of that screen");
 // Scroll position used to carry across screens, so tapping a tab from halfway
 // down one screen dropped you into the middle of the next. Where it happened to
 // look right, that was only the browser clamping to a shorter page.
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   const toBottom = () =>
     p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -491,7 +503,7 @@ section("An open modal holds the page still behind it");
 // closing the modal leaves you somewhere else entirely. Measured on where the
 // content actually sits, not window.scrollY -- the lock pins the body, which
 // legitimately reports scrollY 0 while the page has not moved.
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await p.evaluate(() => enterScreen("season"));
   await p.waitForTimeout(400);
@@ -542,7 +554,7 @@ section("The Wolf pick checkmark is a badge, not a blob");
 // became a 44px circle floating over the chip and the heading above it. The
 // static audit catches that exact selector clash; this catches any other
 // property that starts leaking, and proves the tap target survived the move.
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await enterRoster(p, 4);
   await p.evaluate(() => selectGameType("wolf"));
@@ -608,7 +620,7 @@ section("The Wolf pick checkmark is a badge, not a blob");
  * handicap you type, and this is the only sparkline drawSparkline still draws.
  */
 section("Sparklines fill their canvas at every device pixel ratio");
-for (const dpr of [2, 3]) {
+for (const dpr of [2, 3].filter(mine)) {
   const { ctx, p, errors } = await page({ deviceScaleFactor: dpr });
   await p.evaluate(() => showScreen("home"));
   await p.waitForTimeout(600);
@@ -646,7 +658,7 @@ for (const dpr of [2, 3]) {
  * and survive.
  */
 section("A hostile course name renders as text, not markup");
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   const res = await p.evaluate(async () => {
     const all = JSON.parse(localStorage.getItem("golfRounds"));
@@ -680,7 +692,7 @@ section("A hostile course name renders as text, not markup");
  * round with no date renders the literal string "Invalid Date".
  */
 section("Malformed rounds are refused rather than rendered");
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   const res = await p.evaluate(async () => {
     const shapes = {
@@ -719,7 +731,7 @@ section("Malformed rounds are refused rather than rendered");
 }
 
 section("A round with no date does not render \"Invalid Date\"");
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   const res = await p.evaluate(async () => {
     const all = JSON.parse(localStorage.getItem("golfRounds"));
@@ -748,7 +760,7 @@ section("A round with no date does not render \"Invalid Date\"");
  * you could stake money on a segment the engine had already decided to ignore.
  */
 section("A nine-hole round offers only the bet that settles");
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   const shape = (holes) =>
     p.evaluate(async (h) => {
@@ -785,7 +797,7 @@ section("A nine-hole round offers only the bet that settles");
  * group table's collapse, edit mode and remove buttons working.
  */
 section("The home screen tells the season's story");
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   // A season where the rival leads early, then you win the last three and pass them.
   const built = await p.evaluate(async () => {
@@ -851,7 +863,7 @@ section("The home screen tells the season's story");
  * and a player name is data, not markup.
  */
 section("The card reads the roster back before the stakes are set");
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   const open = (players, course) =>
     p.evaluate(async (a) => {
@@ -911,7 +923,7 @@ section("The scoring screen reports your round, and shows the stroke");
 // --------------------------------------------------------------------------
 // Driven through the DOM and pre-existing globals only: a test that calls the
 // helper it is testing cannot tell you the old behaviour was wrong.
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await enterRoster(p, 4);
   await p.waitForTimeout(200);
@@ -979,7 +991,7 @@ section("Building a roster from the player database");
 // four "Player N" placeholders the app seeds -- and nothing stopped two of
 // them wearing the same avatar colour, which is the only thing telling players
 // apart in the ribbon, the scorecard and the settlement rows.
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   const NAMES10 = ["Ann", "Bo", "Cy", "Di", "Ed", "Fi", "Gus", "Hal", "Ivy", "Jo"];
   // The fixed auth banner and tab bar overlay the roster card, so a real
@@ -1118,7 +1130,7 @@ section("The database cannot reopen the locked roster");
 // removePlayer refuse once a round is under way. The saved-profile chips were
 // not guarded, so tapping one mid-round pushed a player onto the roster and
 // desynced every index behind it.
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await p.evaluate(() => {
     localStorage.setItem("golfProfiles", JSON.stringify([{ name: "Latecomer", hdcp: 5 }]));
@@ -1145,7 +1157,7 @@ section("Saying who you are");
 // handicap index, the hole strip -- reads one name, and nothing ever wrote
 // it: it was guessed from round history with no way to correct it. Driven
 // through the DOM and pre-existing globals only.
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   const clear = () => p.evaluate(() => { try { localStorage.removeItem("primaryPlayer"); } catch (e) {} });
 
@@ -1269,7 +1281,7 @@ section("A typed handicap says so on the row");
 // roster until a player is added or removed. So the row sat there reading
 // "Hdcp 0" while the round quietly used 12, which is indistinguishable from
 // being ignored -- and in a money app that is the part that matters.
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await p.evaluate(() => enterScreen("setup"));
   await p.waitForTimeout(300);
@@ -1339,7 +1351,7 @@ section("Payment handles fold away");
 // between seeing one player and seeing three. The summary line is the part
 // that has to stay honest: folding may hide the fields, never the fact that a
 // handle is set.
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await p.evaluate(() => enterScreen("setup"));
   await p.waitForTimeout(300);
@@ -1408,7 +1420,7 @@ section("Your profile remembers your handicap");
 // and re-typed it every week. These check the profile that now holds it: that
 // it is stored, that a reload still knows it, and that it is what the next
 // round's roster starts from.
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   // file:// localStorage carries over between contexts, so start from nothing.
   await p.evaluate(() => {
@@ -1494,7 +1506,7 @@ section("Your profile remembers your handicap");
 }
 
 // The whole point: the next round starts from it, on a fresh launch.
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   /* The preview build re-seeds its demo season on a cold load with no rounds,
      and that seed rewrites golfProfiles wholesale. It runs on a timer after
@@ -1629,7 +1641,7 @@ section("Your profile remembers your handicap");
  * whatever those left behind and you had to type yourself back in.
  */
 section("The roster page opens with you in it");
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   // Seed first, fixture second: see the note on the same pattern above.
   const applyFixture = () => {
@@ -1750,7 +1762,7 @@ section("The roster page opens with you in it");
  * 190px short of 100vh the way the visible area does with toolbars showing.
  */
 section("A popup's top clears the notch and the toolbars");
-{
+if (mine()) {
   const { ctx, p, errors } = await page({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
   const cdp = await ctx.newCDPSession(p);
   await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59, bottom: 34 } });
@@ -1785,7 +1797,7 @@ section("A popup's top clears the notch and the toolbars");
 // --------------------------------------------------------------------------
 section("Scoring: words first in the picker, glove mode, and the money said aloud");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await enterRoster(p, 4);
   await p.waitForTimeout(200);
@@ -1833,7 +1845,7 @@ section("Scoring: words first in the picker, glove mode, and the money said alou
 // --------------------------------------------------------------------------
 section("Landscape: the cart mount shows scores beside the money");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page({ viewport: { width: 844, height: 390 } });
   await enterRoster(p, 4);
   await p.waitForTimeout(200);
@@ -1857,7 +1869,7 @@ section("Landscape: the cart mount shows scores beside the money");
 // --------------------------------------------------------------------------
 section("Dialogs make the page behind them inert");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await p.evaluate(() => document.querySelectorAll(".modal:not(.hidden)").forEach((m) => m.classList.add("hidden")));
   await p.waitForTimeout(50);
@@ -1894,7 +1906,7 @@ section("Dialogs make the page behind them inert");
 // --------------------------------------------------------------------------
 section("Setup and history: same as last time, a course off the list, your courses, CSV");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await p.evaluate(() => document.querySelectorAll(".modal:not(.hidden)").forEach((m) => m.classList.add("hidden")));
   await p.evaluate(() => enterScreen("home"));
@@ -1958,7 +1970,7 @@ section("Setup and history: same as last time, a course off the list, your cours
 // --------------------------------------------------------------------------
 section("The scorecard prints on its own, on the light skin");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await enterRoster(p, 4);
   await p.waitForTimeout(200);
@@ -1993,7 +2005,7 @@ section("The scorecard prints on its own, on the light skin");
 // --------------------------------------------------------------------------
 section("The scorecard marks every handicap stroke with a dot");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await enterRoster(p, 4, { holes: 18 });
   await p.waitForTimeout(200);
@@ -2051,7 +2063,7 @@ section("The scorecard marks every handicap stroke with a dot");
 // --------------------------------------------------------------------------
 section("The shared scorecard image has the whole card in it");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await enterRoster(p, 4, { holes: 18 });
   await p.waitForTimeout(200);
@@ -2088,7 +2100,7 @@ section("The shared scorecard image has the whole card in it");
 // --------------------------------------------------------------------------
 section("UI pass: pick first, toasts clear Confirm, one row per nine, slim header, folded games");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await enterRoster(p, 4);
   await p.waitForTimeout(200);
@@ -2151,7 +2163,7 @@ section("UI pass: pick first, toasts clear Confirm, one row per nine, slim heade
 section("Edit Round mid-game: a new handicap strokes the round, a new stake prices what is left");
 // --------------------------------------------------------------------------
 // Through the Edit Round dialog itself, on a round three holes in.
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await enterRoster(p, 4);
   await p.waitForTimeout(200);
@@ -2231,7 +2243,7 @@ section("Edit Round mid-game: a new handicap strokes the round, a new stake pric
 // --------------------------------------------------------------------------
 section("Strokes come from each player's course handicap on the group's tees");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   // Setup, the way a group does it: pick the course, then the tees everyone plays.
   const set = await p.evaluate(() => {
@@ -2303,7 +2315,7 @@ section("Strokes come from each player's course handicap on the group's tees");
 // --------------------------------------------------------------------------
 section("Tees, rating and slope can be entered and corrected on the course card");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   const type = (sel, v) =>
     p.evaluate(({ sel, v }) => {
@@ -2392,7 +2404,7 @@ section("Tees, rating and slope can be entered and corrected on the course card"
 // --------------------------------------------------------------------------
 section("Solo, no game: fairways, greens and putts on the hole and the card");
 // --------------------------------------------------------------------------
-{
+if (mine()) {
   const { ctx, p, errors } = await page();
   await enterRoster(p, 1, { holes: 9 });
   await p.waitForTimeout(200);

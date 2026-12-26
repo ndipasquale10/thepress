@@ -12,17 +12,27 @@ you are given — nothing more. Follow `CLAUDE.md` strictly.
    the nearby code before writing anything; match the existing style
    (`data-act` event delegation, `ICONS` map, CSS tokens in
    `src/css/02-tokens.css`, `esc()` for every interpolated string).
-2. Make the smallest change that meets the criteria. No drive-by refactors
+2. **For a bug, write the failing test first.** Use the item's reproduction,
+   run it, and see it fail for the reason the item gives. If it passes, stop
+   and report that: the item is stale or wrong.
+3. Make the smallest change that meets the criteria. No drive-by refactors
    beyond renaming single-letter params in functions you edit.
-3. Add tests for what you built:
+4. **Saved rounds settle as they were paid.** History re-computes a round
+   when it is opened, so changing how strokes or money are computed changes
+   old results. Put the new behaviour behind a new `STROKE_RULE`-style stamp
+   (see the comment above it in `src/js/app/08-game-setup.js`) and test both
+   an old and a new round. Any new stored field needs a tolerant read, and
+   must be reset by both `startRound()` and `repeatLastRound()`.
+5. Add tests for what you built:
    - money/scoring logic → cases in `test/calc.test.js` (or a game-specific test file)
    - a new screen path or control → a step in `test/flows.mjs`
-4. Run `npm run build`, `npm run format` and `npm test` (run `npm ci`
+6. Run `npm run build`, `npm run format` and `npm test` (run `npm ci`
    first if `node_modules` is missing). All must pass. The Lead then runs
    the full gate (`npm run gate`, which includes the browser flows) once;
    run `npm run test:flows` yourself only to debug a failure it reports.
-5. Do **not** commit. Return: the files changed, a summary of the change,
-   the tests you added, and the exact test output summary lines.
+7. Do **not** commit. Return: the files changed, a summary of the change,
+   the tests you added (and that they failed before the fix), the exact test
+   output summary lines, and anything you noticed but left alone.
 
 When given reviewer feedback, address each point or explain concretely why
 it is wrong. Never weaken a test or audit budget to make something pass.

@@ -6,8 +6,9 @@ owner can add, reorder or veto anything: edit this file, or mark an item
 
 **Score** = impact × confidence ÷ effort (each 1–5). The Lead takes the
 highest-scored `Ready` item each cycle.
+An item marked **Owner's pick** goes before everything else; only the owner sets it.
 
-Statuses: `Ready` · `In progress` · `Needs decision` · `Blocked` · `Shipped (PR #…)`
+Statuses: `Ready` · `In progress` · `Needs decision` · `Blocked` · `In review (PR #…)` · `Shipped (PR #…)`, only once merged
 
 Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 `docs/upgrade-redesign.md` and `docs/audit-2026-09.md`, checked against `src/`.
@@ -16,25 +17,25 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 
 ## Ready
 
-### B-011 · Bug: Wolf 2v2 on a half-dollar stake pays partners $2 and $1 instead of $1.50 each — score 25.0
-- **Found by**: `test/invariants.test.js` roster-order check, `SEED=2829626026 ROUNDS=20000` (7 rounds failed; one was 4 players, `wolfVal: 1.5`, 9 holes).
-- **Minimal round**: 4 players P0–P3, all hdcp 0, `handicapMode: "none"`, 1 hole, par 4.
-  `gameType: "wolf"`, `gameOpts: { wolfVal: 1.5 }`,
-  `wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0 } }`, gross `[4, 5, 5, 5]`.
-- **Expected**: `[1.5, 1.5, -1.5, -1.5]`. Equal teams, so each winner gets exactly what each loser pays.
-- **Actual**: `[2, 1, -1.5, -1.5]`. The field winning instead gives `[-1.5, -1.5, 2, 1]`. At `$2.50`
-  it is `[3, 2, -2.5, -2.5]`. The total is still $0, but the partners split it unevenly, and which
-  partner gets the extra dollar depends on roster order (swap the seats and the money moves).
-- **Suspected function**: `calcWolfMoney()` in `src/js/app/12-games.js`, in the losers'-pot split
-  (`un = Number.isInteger(P) ? 1 : 0.01` … `per = Math.floor(tot / W.length)`), both on the scored
-  path and the conceded path. When the pot is whole dollars it splits in whole dollars, even though
-  `P / W.length` is an exact cent amount. The whole-dollar rounding should apply only when an exact
-  share would not be a whole cent (the uneven 2v3 case it was written for).
-- **Done when**: equal teams on any stake pay every winner exactly the per-loser stake; the existing
-  2v3 whole-dollar tests still pass; the `B-011` narrowing in `wolfOrderSensitive()` in
-  `test/invariants.test.js` is removed and the hunt passes.
+### B-014 · App does not open offline after a single launch — score 25.0
+- **Why**: Found by the speed guardian (2026-12-01, `docs/perf-baseline.md`).
+  `sw.js` `install` precaches only the static assets, not the shell, and the
+  first launch is not under the worker's control, so `index.html` is first
+  cached on the *second* launch. A player who installs the app at home, opens
+  it once, and drives to a course with no signal gets `net::ERR_FAILED`
+  instead of the app. Reproduced with the HTTP server stopped: 1 launch then
+  offline fails (with or without the HTTP cache); 2 launches then offline
+  opens and a round starts. `context.setOffline(true)` alone does NOT catch
+  this: in Playwright it does not apply to the worker's own fetches, so the
+  worker quietly fetches the shell from the server and the test passes.
+- **Done when**: `install` also caches the shell (both `./` and
+  `./index.html`, or one normalised key the fetch handler matches for both,
+  keeping the subpath-safe `SHELL_BASE` logic); `CACHE_NAME` bumped; the
+  single-launch check in `test/offline-launch.mjs` is enforced (set
+  `KNOWN_FAIL_SINGLE_LAUNCH = false`) and the rest of that file still passes.
+- **Touches**: `sw.js` (repo root, not `src/`), `test/offline-launch.mjs`
 - **Size**: XS · impact 5, confidence 5, effort 1
-- **Status**: Shipped (PR #135)
+- **Status**: Ready · **Owner's pick** (2026-12-26: goes next, ahead of money bugs)
 
 ### B-009 · Bug: strokes stop at 2 a hole, so playing handicaps over 36 (18 over a nine) lose strokes — score 12.5
 - **Found by**: invariant "strokes given total the course handicap" (`checkStrokes` in
@@ -59,27 +60,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
   largest one reachable; the stroke display handles 3+; the 36/18 limit in `checkStrokes` and
   `genHdcp` in `test/invariants.test.js` is removed and the hunt passes.
 - **Size**: S · impact 5, confidence 5, effort 2
-- **Status**: Ready
-
-### B-012 · Bug: Nassau auto-press fires on a 2-stroke deficit, not on being 2 holes down — score 10.0
-- **Found by**: reading the code while writing the hunt's press generator, then confirmed by a probe.
-  The hunt cannot catch it: the result is zero-sum and the same in every order.
-- **Minimal round**: 2 players, hdcp 0, `handicapMode: "none"`, 9 holes, all par 4.
-  `gameType: "nassau"`, `gameOpts: { front: 5, back: 5, overall: 5, press: true, pressVal: 5, strokeRule: 3 }`.
-  Gross A `[3,4,4,4,5,4,4,4,4]`, B `[5,4,4,4,4,4,4,4,4]`. A wins hole 1 by two strokes and B wins hole 5.
-- **Expected**: B is never more than 1 hole down, so no press opens. The match is halved: `[0, 0]`.
-- **Actual**: `[-5, 5]`. A press ("F Press H2", holes 2–9) opens after hole 1, because the trigger adds
-  up *strokes* behind the best score (`n[e] += l[e] - r`). B wins the press with the hole-5 win.
-  The reverse case also happens: winning a hole by 1 and losing another by 3 leaves the match all
-  square but "2 down" by this count. calc.test "Bug 4" already moved settlement to holes won; the
-  press trigger was never changed to match.
-- **Suspected function**: `calcNassauMoney()` in `src/js/app/12-games.js`, the `e.press` block. It
-  should count holes won/lost (team best ball in team mode) and fire when a player or side goes 2
-  holes down. `renderNassauDetail()` shows "N UP" from the same stroke sum and needs the same change.
-- **Done when**: presses open only when a side goes 2 holes down; a regression test covers the round
-  above; the existing "one press per 2-down event" tests still pass.
-- **Size**: S · impact 5, confidence 4, effort 2
-- **Status**: Shipped (PR #140)
+- **Status**: In review (PR #139)
 
 ### B-013 · Bug: Vegas with a net 10+ scores it as two digits, so a 4 and a 10 beat a 5 and a 5 — score 10.0
 - **Found by**: reading the code while extending the hunt to blow-up holes, then confirmed by a probe.
@@ -206,26 +187,6 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: S · impact 2.5, confidence 4, effort 3
 - **Status**: Ready
 
-### B-014 · App does not open offline after a single launch — score 25.0
-- **Why**: Found by the speed guardian (2026-12-01, `docs/perf-baseline.md`).
-  `sw.js` `install` precaches only the static assets, not the shell, and the
-  first launch is not under the worker's control, so `index.html` is first
-  cached on the *second* launch. A player who installs the app at home, opens
-  it once, and drives to a course with no signal gets `net::ERR_FAILED`
-  instead of the app. Reproduced with the HTTP server stopped: 1 launch then
-  offline fails (with or without the HTTP cache); 2 launches then offline
-  opens and a round starts. `context.setOffline(true)` alone does NOT catch
-  this: in Playwright it does not apply to the worker's own fetches, so the
-  worker quietly fetches the shell from the server and the test passes.
-- **Done when**: `install` also caches the shell (both `./` and
-  `./index.html`, or one normalised key the fetch handler matches for both,
-  keeping the subpath-safe `SHELL_BASE` logic); `CACHE_NAME` bumped; a flow
-  test launches once, stops the server (not just `setOffline`), relaunches
-  in a new tab and starts a round; the update toast test still passes.
-- **Touches**: `sw.js` (repo root, not `src/`), `test/flows.mjs`
-- **Size**: XS · impact 5, confidence 5, effort 1
-- **Status**: Ready
-
 ### B-015 · Find and remove dead CSS — score 1.3
 - **Why**: CSS is 256 KB of the 880 KB shell; `src/css/03-app.css` alone is
   162 KB. Launch coverage shows 90% of CSS bytes unused on Home, and 73% still
@@ -240,19 +201,6 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Touches**: `src/css/03-app.css` and friends
 - **Size**: M · impact 2, confidence 2, effort 3
 - **Status**: Ready
-
-### B-016 · Flow test broken by the new course data — score 25.0
-- **Why**: Found by QA (2026-12-01). `test/flows.mjs:2237` ("Strokes come from
-  each player's course handicap on the group's tees") clicks a "Blue" tee at
-  Arrowhead, but #133 renamed Arrowhead's tees (Black Bear / Arrowhead /
-  Silver Fox / Columbine). `npm run test:flows` crashes there on main, so the
-  last 3 flow sections never run.
-- **Done when**: the test picks a tee that exists (ideally looked up from
-  `data/courses.json`, not hard-coded) and checks the same handicap rule;
-  the whole flow suite runs to the end.
-- **Touches**: `test/flows.mjs` only
-- **Size**: XS · impact 5, confidence 5, effort 1
-- **Status**: Shipped (PR #137)
 
 ### B-017 · Stakes with fractions of a cent aren't exactly zero-sum — score 6.7
 - **Why**: Found by the money auditor (2026-12-01). Stake inputs have
@@ -357,9 +305,288 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: XS · impact 1, confidence 4, effort 2
 - **Status**: Ready
 
+### B-020 · Bug: Junk side bet without Snake records a Greenie as a 3-putt, so Greenies pay $0 — score 25.0
+- **Found by**: bug hunter, 2026-12-09, reading the bonus buttons while adding the Junk oracle to
+  `test/invariants.test.js`, then confirmed by rendering the hole in the sandbox and tapping the button.
+  The hunt cannot see it: the money math is right for what gets stored, but the button stores the wrong key.
+- **Minimal round**: 2 players A, B, hdcp 0, 9 holes, par 4. `gameType: "skins"`,
+  `gameOpts: { skinVal: 1, carry: false, strokeRule: 3 }`,
+  `sideBets: { junk: { on: true, val: 2 }, snake: { on: false }, skins: { on: false } }`.
+  On hole 1, tap **Greenie** for A.
+- **Expected**: A records a Greenie (`bonusPoints[0][0] = { 1: true }`) and the Junk bet pays `[2, -2]`.
+- **Actual**: the button is `addBonus(0,0,0)`, so it stores key 0, which is "3-Putt": `{ 0: true }`.
+  Junk pays `[0, 0]`. The Greenie button never lights up (it checks key 1), and every other button
+  is off by one: Sandy stores Greenie, ..., Polie stores Eagle. Those still pay, because junk
+  categories are all worth the same, but the card records the wrong thing. If the Snake side bet is
+  turned on later, a player who won a Greenie suddenly holds the snake.
+- **Suspected function**: `renderHole()` in `src/js/app/10-scoring.js`, bonus section. With side
+  bets the button list is `_idx = [snake ? 0, junk ? 1..6]`, and `awarded` / `removeBonusCategory`
+  use `_ci(c)`, but the add call is `addBonus(${s},${e},${c})` with the raw button position.
+  It should be `addBonus(s, e, _ci(c))`. Snake and Junk together happen to line up, so only Junk alone is wrong.
+- **Done when**: every side-bet button stores the category it shows, for Junk alone, Snake alone and
+  both; a test renders the hole, takes each button's `data-act`, and checks the stored key.
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: In review (PR #136)
+
+### B-021 · Bug: In a live Wolf round with fixed pairs, joining phones settle without the pairings — score 12.5
+- **Found by**: bug hunter, 2026-12-09, new live round-trip invariant (`checkLiveRoundTrip` in
+  `test/invariants.test.js`, `SEED=2829626026`). It failed on 86 of 500 Wolf rounds, every one with
+  `fixedPairs`. Fixed-pairs rounds are now skipped there with a `B-021` note.
+- **Minimal round**: 4 players A–D, hdcp 0, 9 holes, par 4, `gameType: "wolf"`,
+  `gameOpts: { wolfVal: 1, lone2x: false, fixedPairs: true, strokeRule: 3 }`,
+  `pairings: [[0,2],[1,3]]`, `pairingsLocked: true`,
+  `wolfHoles: { 0: { fixedPairs: true, wolfTeam: 0, allyTeams: [], hammers: 0 } }`, hole 1 gross `[4,5,5,5]`.
+- **Expected**: the host and every joined phone or spectator show `[2, -2, 2, -2]`.
+- **Actual**: the host shows `[2, -2, 2, -2]`. A phone that joins via `applyLiveDoc` shows
+  `[0, 0, 0, 0]` when it has no pairings, or `[2, 2, -2, -2]` once the Wolf section fills in the
+  default pairs `[[0,1],[2,3]]`. The snapshot handler never sends pairings either, so the phones
+  never agree.
+- **Suspected function**: `liveRoundPayload()` / `applyLiveDoc()` / `subscribeLiveUpdates()` in
+  `src/js/cloud/02-live-rounds.js`. `pairings` and `pairingsLocked` are not in the payload or in
+  `liveProgress()`. `pairings` is a nested array, which Firestore refuses (see B-022), so it has to
+  be encoded (for example `{ "0": [0,2], "1": [1,3] }`) on the way out and decoded on the way in.
+- **Done when**: a joined phone settles a fixed-pairs Wolf round exactly as the host does; the
+  `B-021` skip in `checkLiveRoundTrip` is removed and the hunt passes.
+- **Size**: S · impact 5, confidence 5, effort 2
+- **Status**: Ready
+
+### B-022 · Bug: Going live fails for every Vegas round and for team Nassau / team Banker (nested arrays) — score 8.0
+- **Found by**: bug hunter, 2026-12-09, the live round-trip invariant's "no nested arrays in the
+  payload" check. 500 of 500 Vegas rounds, 157 of 500 Nassau and 77 of 500 Banker failed on
+  `SEED=2829626026`. Those three paths are allowed in `LIVE_NESTED_KNOWN` with a `B-022` note.
+  Confirmed against the real SDK (firebase 10, scratch probe): `setDoc(doc, { gameOpts: { vegasTeams: [[0,1],[2,3]] } })`
+  throws `Function setDoc() called with invalid data. Nested arrays are not supported`.
+  `stakeAt()`'s comment in `12-games.js` already says Firestore refuses nested arrays.
+- **Minimal round**: any Vegas round. Setup always writes `gameOpts.vegasTeams: [[0,1],[2,3]]`.
+  The same goes for `gameOpts.nassauTeams` with `nassauTeamRoster: [[0,1],[2,3]]` and for
+  `bankerTeams` with `bankerTeamRoster`.
+- **Expected**: Share → a live code, and friends can join.
+- **Actual**: `shareRoundLive()` retries `set(liveRoundPayload(...))` 5 times and shows "Could not
+  start a live round. Try again." For a round that is already live, Edit Round's
+  `syncEditedRoundLive()` update fails silently (`.catch(() => {})`), so a stake or handicap edit
+  never reaches the other phones.
+- **Suspected function**: `liveRoundPayload()` and `applyLiveDoc()` / `applyLiveSetup()` in
+  `src/js/cloud/02-live-rounds.js`, and `syncEditedRoundLive()` in `src/js/app/07-edit-round.js`.
+  Encode the team arrays as maps (or as `"0,1"` strings) on the way out and decode them on the way in.
+- **Done when**: no live payload contains a nested array (the `LIVE_NESTED_KNOWN` allowance in
+  `test/invariants.test.js` is removed), a joined Vegas round settles like the host's, and
+  `test:live` covers a Vegas round.
+- **Size**: S · impact 4, confidence 4, effort 2
+- **Status**: Ready
+
+### B-023 · Bug: Cloud backup stops for good once any saved round holds a nested array — score 8.0
+- **Found by**: bug hunter, 2026-12-09, following B-022 into the account sync. Confirmed with the
+  same SDK probe: `setDoc(doc, { rounds: { r1: { pairings: [[0,1],[2,3]] } } })` throws "Nested
+  arrays are not supported". An empty `pairings: []` is accepted.
+- **Minimal round**: a signed-in player with one saved Vegas round (`gameOpts.vegasTeams`), or a
+  team Nassau / team Banker round, or a fixed-pairs Wolf round (`pairings: [[0,1],[2,3]]`, which
+  `saveCurrentRound()` stores).
+- **Expected**: every round is backed up to the account and shows up on the player's other devices.
+- **Actual**: `syncRoundsToFirestore()` writes the whole `rounds` map in one `set(..., { merge: true })`.
+  The SDK rejects the write, so no round is backed up from then on, including deletions. The
+  async rejection gets past `safeFirebaseSync()`'s try/catch, so nobody is told.
+- **Suspected function**: `syncRoundsToFirestore()` in `src/js/cloud/01-auth-and-sync.js` (and the
+  merge on read in `syncFromFirestore()`). Encode nested arrays in the stored form for the cloud and
+  decode them on read. Share the codec with B-022.
+- **Done when**: a test runs every stored round shape through the cloud encoder and finds no nested
+  arrays, and the round comes back from the decoder and settles to the same money.
+- **Size**: S · impact 4, confidence 4, effort 2
+- **Status**: Ready
+
+### B-024 · Bug: Changing the Wolf order while viewing an earlier hole erases picks already played — score 25.0
+- **Found by**: bug hunter, 2026-12-09, reading `saveEditRound()` next to `stakeChangeHole()`, then
+  confirmed by driving `saveEditRound()` in the sandbox.
+- **Minimal round**: 4 players A–D, hdcp 0, 9 holes, par 4, `gameType: "wolf"`,
+  `gameOpts: { wolfVal: 1, lone2x: true, strokeRule: 3 }`. Lone wolf on holes 1–3:
+  `wolfHoles: { 0: {wolf:0,partners:[]}, 1: {wolf:1,partners:[]}, 2: {wolf:2,partners:[]} }`.
+  Gross A `[4,4,4]`, B `[5,3,5]`, C `[5,5,5]`, D `[5,5,3]`. The player taps back to hole 1
+  (`currentHole: 0`), opens Edit Round, swaps B and C in the Wolf order, and saves.
+- **Expected**: `[6, 14, -18, -2]` before and after. Holes already played keep paying what they
+  were played for. Only holes not yet played follow the new order.
+- **Actual**: `[6, -2, -2, -2]`. The picks for holes 2 and 3 are deleted, so their money is gone.
+  From hole 4 (`currentHole: 3`) the same edit changes nothing.
+- **Suspected function**: `saveEditRound()` in `src/js/app/07-edit-round.js`:
+  `for (let h = state.currentHole; h < maxHole(); h++) … delete state.wolfHoles[h]`. Start from
+  `stakeChangeHole()` (the first hole not yet scored or conceded), as the stake edit does just below it.
+- **Done when**: a wolf-order edit never removes a pick on a scored or conceded hole, wherever the
+  player is looking; regression test for the round above.
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Ready
+
+### B-025 · Bug: Adding a dot to a legacy numeric bonus record drops points (3 dots + 1 = 2) — score 15.0
+- **Found by**: bug hunter, 2026-12-09, reading `getBonusCount()` while writing the Dots/BBB oracle,
+  then confirmed with `addBonus()` in the sandbox.
+- **Minimal round**: 2 players, hdcp 0, `gameType: "dots"`, `gameOpts: { dotVal: 1, strokeRule: 3 }`,
+  hole 1 gross `[4, 4]`, legacy record `bonusPoints: { 0: { 0: 3 } }` (a count, as older versions stored it).
+  Then A gets one more dot on hole 1 (`addBonus(0, 0, 1)`).
+- **Expected**: A has 4 dots: `[4, -4]`.
+- **Actual**: before the tap `[3, -3]`, after it `[2, -2]`. `addBonus()` rewrites the count as
+  `{ __legacy: 3, 1: true }` and `getBonusCount()` counts object keys, so the 3 becomes 1.
+  `getBonusCountIn()` (Junk) ignores `__legacy` entirely.
+- **Suspected function**: `getBonusCount()` in `src/js/app/10-scoring.js`: count `__legacy` as its
+  value, not as one key. Or convert numeric records on load instead of on the first edit.
+- **Confidence 3**: this only matters if saved rounds with numeric records still exist on players'
+  phones. The `"number" == typeof a` branches suggest they did.
+- **Done when**: editing a legacy record never changes the points it already had; regression test.
+- **Size**: XS · impact 5, confidence 3, effort 1
+- **Status**: Ready
+
+### B-026 · Bug: Dots or BBB with the Snake side bet: a Greenie / Bingo hands that player the snake — score 12.5
+- **Found by**: bug hunter, 2026-12-09, same code as B-020, confirmed by rendering the hole and
+  tapping the button in the sandbox.
+- **Minimal round**: 2 players A, B, hdcp 0, 9 holes, par 4. `gameType: "dots"`,
+  `gameOpts: { dotVal: 1, strokeRule: 3 }`, `sideBets: { snake: { on: true, val: 5 } }` (setup
+  allows it). On hole 1, tap **Greenie** for A. With `gameType: "bingo"`, tap **Bingo**: same result.
+- **Expected**: A wins a dot and nobody 3-putted: `[1, -1]`.
+- **Actual**: `[-4, 4]`. A main-game button stores keys 0..5 (Dots) / 0..2 (BBB), and the snake
+  reads key 0 as a 3-putt, so A holds the snake and pays $5. The screen also has no 3-Putt button,
+  because with a Dots/BBB/Snake main game `_side` is false and the side-bet buttons are never drawn.
+  The same goes for a Snake main game with Junk on: Junk can never be recorded.
+- **Suspected function**: `renderHole()` bonus section in `src/js/app/10-scoring.js` (the `_side` /
+  `_idx` choice), together with the shared key space in `bonusPoints`. Give Dots and BBB categories
+  their own keys (or offset them past the side-bet keys) and draw the active side bets' buttons next
+  to the main game's. Existing Dots/BBB rounds store keys 0..5, so reading them needs a migration or
+  a per-game key map.
+- **Done when**: no main-game award changes a side bet; with Snake on, a 3-Putt button is offered
+  in Dots/BBB; a test drives the buttons for every game × side-bet combination.
+- **Size**: S · impact 5, confidence 5, effort 2
+- **Status**: Ready
+
+### B-027 · Bug: A picked-up hole stops netting double bogey once a handicap is edited — score 12.5
+- **Found by**: bug hunter, 2026-12-09, extending the hunt's "picked-up hole nets double bogey"
+  check to Edit Round, confirmed by driving `setPickUp()` and `saveEditRound()` in the sandbox.
+- **Minimal round**: 2 players, A hdcp 10, B hdcp 0, 18 holes, par 4, stroke index = hole number.
+  `gameType: "skins"`, `gameOpts: { skinVal: 1, carry: false, strokeRule: 3 }`. Hole 1: B gross 6,
+  A picks up (`setPickUp(0, 0)` stores gross 7 = par + 2 + 1 stroke). Then Edit Round corrects B's
+  handicap from 0 to 10 and saves.
+- **Expected**: A's pick-up still nets double bogey (6), the hole is halved: `[0, 0]`.
+- **Actual**: A's gross stays 7, A no longer gets a stroke (playing handicaps are off the low man,
+  now both 0), net 7: `[-1, 1]`. Any edit that moves strokes does this: a handicap (anyone's, because
+  of the low man), the handicap mode, or a live-round setup change through `applyLiveSetup()`.
+- **Suspected function**: `pickUpGross()` / `setPickUp()` in `src/js/app/10-scoring.js` store a gross
+  worked out from today's strokes. Re-derive the gross of every `pickedUp` cell after anything that
+  changes playing handicaps (`saveEditRound()`, `applyLiveSetup()`), or have `netRow()` score a
+  picked-up cell as par + 2 directly.
+- **Done when**: a picked-up hole nets par + 2 after any handicap or mode change; the hunt's
+  `checkPickUps` runs again after a random handicap edit and passes.
+- **Size**: S · impact 5, confidence 5, effort 2
+- **Status**: Ready
+
+### B-028 · Awarded bonus chips look disabled (40% opacity) — score 6.0
+- **Found by**: QA and design review during B-020 (2026-12-09).
+- **Why**: `.bonus-btn.awarded { opacity: 0.4; cursor: default; }` (`src/css/03-app.css` ~1638)
+  makes the "on" chip look greyed out and untappable, while tapping it removes the bonus. Text at
+  40% opacity falls well under 4.5:1 contrast in all three skins (worst in sunlight/broadcast).
+- **Done when**: an awarded chip reads as a filled "on" chip from existing tokens (e.g. `--green`
+  background, `--on-solid` text, plus a check glyph so it doesn't rely on colour), `cursor: pointer`,
+  optional `aria-label="Remove <category>"` when on; contrast ≥ 4.5:1 in every skin, checked by
+  the UI audit or a flow test.
+- **Touches**: `src/css/03-app.css`, maybe `10-scoring.js` markup
+- **Size**: XS · impact 3, confidence 4, effort 2
+- **Status**: Ready
+
+### B-029 · Bonus chip hover colour sticks after a tap on phones — score 3.0
+- **Found by**: design review during B-020 (2026-12-09), seen in a landscape broadcast screenshot.
+- **Why**: `.bonus-btn:hover` is solid green; on touch screens the hover state can stay after a tap,
+  so a chip that isn't awarded looks awarded. Also the "Handicaps set from your round history" toast
+  is cut off at landscape width.
+- **Done when**: `.bonus-btn:hover` is wrapped in `@media (hover: hover)`; the toast fits at 844×390.
+- **Touches**: `src/css/03-app.css`
+- **Size**: XS · impact 2, confidence 3, effort 2
+- **Status**: Ready
+
+### B-030 · Run the offline / launch-network / update guard in `npm` and CI — score 20.0
+- **Why**: Found by the speed guardian (2026-12-09, `docs/perf-baseline.md`).
+  Every flow test runs from `file://`, where the service worker never
+  registers, so nothing automated checks the app's core promises: no
+  other-origin request before the first screen (Firebase only via
+  `ensureFirebase()`), opening with no signal, and the "New version ready"
+  update prompt. A regression in `sw.js` or the launch path would only be
+  caught by the weekly manual measurement. `test/offline-launch.mjs` now
+  covers all three over HTTP (server stopped for airplane mode, not just
+  `setOffline`); it passes today (13/0) with the one-launch offline case
+  reported as a known failure for B-014.
+- **Done when**: an `npm run test:offline` script runs
+  `node test/offline-launch.mjs` and CI runs it alongside `test:flows`;
+  when B-014 ships, `KNOWN_FAIL_SINGLE_LAUNCH` is set to `false` in the same
+  PR so the one-launch case is enforced.
+- **Touches**: `package.json`, the CI test workflow (not `deploy-rules.yml`)
+- **Size**: XS · impact 4, confidence 5, effort 1
+- **Note** (2026-12-26): `npm run test:offline` exists and runs in the gate; only the CI step is left.
+- **Status**: Ready
+
+### B-031 · Bug: Finishing a round early gives the unplayed holes to whoever gets strokes on them — score 10.0
+- **Found by**: bug hunter, 2026-12-16, reading `finishRound()` during the weekly hunt, confirmed by calling `finishRound(true)` in the sandbox. The hunt can't see it: the result is zero-sum and the same in every order.
+- **Minimal round**: 2 players, A hdcp 0, B hdcp 9, 18 holes, all par 4, stroke index `[1,3,5,7,9,11,13,15,17,2,4,6,8,10,12,14,16,18]`, `handicapMode: "full"`, `gameOpts: { strokeRule: 3, skinVal: 5, carry: false }`, `gameType: "skins"`. Front nine played and halved on net (A 4 everywhere; B 5 on holes 1–5, 4 on 6–9). Tap Finish → "Finish Anyway".
+- **Expected**: `[0, 0]`. Nobody played holes 10–18, so nobody wins them.
+- **Actual**: `[-20, 20]`. `finishRound()` writes gross par into every blank cell, which is a net birdie for B on his back-nine stroke holes. Stableford ($1/pt) `[-8, 8]`, Match per hole ($2) `[-8, 8]`, Nassau $5/$5/$5 `[-10, 10]`. Haymarket too (a made-up par scores 2 points).
+- **Suspected function**: `finishRound()` in `src/js/app/13-scorecard-and-results.js`, the "fill par for every unplayed hole" loop. Fill net par (`par + strokes`) or leave unplayed holes unsettled. The dialog says "records par", which players read as "nobody wins those holes".
+- **Done when**: finishing with unplayed holes moves no money on those holes in any game; a regression test covers the round above for Skins, Stableford, Match and Nassau.
+- **Size**: S · impact 5, confidence 4, effort 2
+- **Status**: Ready
+
+### B-032 · Bug: Hand-typed duplicate or blank stroke indexes on an 18-hole card give the wrong number of strokes — score 10.0
+- **Found by**: bug hunter, 2026-12-16, extending "strokes total the playing handicap" to hand-typed cards. A nine already handles this (`nineRanks()`); 18 holes does not.
+- **Reachable**: the setup par grid's HCP inputs (`.hdcp-input` in `buildParGrid()`) write the value straight into `state.hdcps`; nothing checks duplicates, a cleared box stores 0, Start does not check. Course data is clean.
+- **Minimal round**: 2 players, A hdcp 0, B hdcp 1, 18 holes, par 4, stroke index = hole number except hole 2 typed as `1`. `gameType: "match"`, `gameOpts: { strokeRule: 3, matchFormat: "perhole", holeVal: 1 }`, `handicapMode: "full"`. A 4 on every hole, B 5.
+- **Expected**: `[17, -17]` (B gets 1 stroke). **Actual**: `[16, -16]` (B gets a stroke on both index-1 holes). With a blank index (0) even the scratch player gets a stroke there.
+- **Suspected function**: `strokesOnHoleFor()` / `lapStrokes()` in `src/js/app/08-game-setup.js` use the raw `hdcps[hole]` on 18 holes. Rank the 18 holes 1..18 as `nineRanks()` does (ties in card order, blanks last), or reject duplicates and blanks before Start. Ranking would change saved rounds with bad indexes, so stamp it behind the stroke rule or validate at Start only.
+- **Done when**: strokes on any new 18-hole card total the playing handicap whatever indexes were typed; saved rounds settle as paid; `checkNineStrokesTyped` gets an 18-hole twin and passes.
+- **Size**: S · impact 5, confidence 4, effort 2
+- **Status**: Ready
+
+### B-033 · Bug: Viewing an old finished round re-strokes it without its tee, so History shows different money — score 15.0
+- **Found by**: bug hunter, 2026-12-16, new invariant `checkViewFinished` in `test/invariants.test.js` (rounds that take strokes from `selectedTee` are left out of it until this ships).
+- **Reachable**: rounds saved before #123 with handicap mode "Course", and any round with a `selectedTee` whose players carry no stamped `tee`. New rounds are safe.
+- **Minimal round**: 2 players, A hdcp 0, B hdcp 20, 18 holes, par 4, index = hole number, `gameType: "match"`, `gameOpts: { matchFormat: "perhole", holeVal: 1 }` (no strokeRule), `handicapMode: "course"`, `selectedTee: { name: "Blue", rating: 72, slope: 140 }`. A 4 everywhere, B 5. Finish, relaunch, open from History.
+- **Expected**: `[-7, 7]` as stored (B plays off 25). **Actual**: `[-2, 2]` (B plays off 20).
+- **Suspected function**: `viewFinishedRound()` in `src/js/app/13-scorecard-and-results.js` restores everything except `selectedTee`; needs `state.selectedTee = t.selectedTee || null`, like `loadRound()`.
+- **Done when**: opening any finished round from History shows exactly its stored money; the `selectedTee` exclusion in `checkViewFinished` is removed and the hunt passes.
+- **Size**: XS · impact 3, confidence 5, effort 1
+- **Status**: Ready
+
+### B-034 · Bug: Money log books a part-scored hole's money on the first completed hole — score 5.0
+- **Found by**: bug hunter, 2026-12-16, the "running total matches hole-by-hole" check on ragged cards (now skipped for ragged cards until this ships).
+- **Minimal round**: 2 players, hdcp 0, 9 holes, par 4, `gameType: "stableford"`, `gameOpts: { strokeRule: 3, ptVal: 1 }`. Hole 1: A 4, B 4. Hole 2: A 3, B blank. Hole 3: A 4, B 4.
+- **Expected**: hole 1 shows `[0, 0]`. **Actual**: the log (`computeHoleMoney()`) and money-flow chart show hole 1 as `[2, -2]`. Totals are right; the per-hole story is wrong.
+- **Suspected function**: `computeRunningTotals()` in `src/js/app/11-money-display.js` only rolls back fully scored holes.
+- **Done when**: on a ragged card each log row shows only that hole's money; the hole-by-hole check runs on ragged cards and passes.
+- **Size**: S · impact 2, confidence 5, effort 2
+- **Status**: Ready
+
+### B-036 · Move the inline base64 fonts out of the shell into cached woff2 files — score 3.0
+- **Why**: Found by the speed guardian (2026-12-16). 60,368 bytes of `index.html` (7%) are two base64 woff2 faces parsed as CSS on every launch. As precached files the shell drops ~60 KB.
+- **Done when**: fonts served as files (`font-display` chosen to avoid a first-paint flash), precached by `sw.js` with `CACHE_NAME` bumped; airplane mode still renders both faces; nothing from another origin; design audit and flows pass; before/after in `docs/perf-baseline.md`. Best done with or after B-014.
+- **Touches**: `src/css/01-fonts.css`, `scripts/build.js`, `sw.js`, new font files
+- **Size**: S · impact 2, confidence 3, effort 2
+- **Status**: Ready
+
+### B-037 · Live round: a phone on an older app version strokes differently from the round — score 3.0
+- **Why**: Found by the builder during B-009 (2026-12-16). Stroke rules are stamped on the round (`gameOpts.strokeRule`), but a phone running an older build doesn't know a newer rule: in a rule-4 round with a playing handicap over 36, an old phone caps strokes at 2 a hole and shows different money from the host. The same was true of earlier rule bumps.
+- **Done when**: a phone that joins (or is viewing) a live round whose `strokeRule` is higher than its own `STROKE_RULE` shows "Update the app to score this round" (and offers the update) instead of settling with the wrong table; live-rounds specialist approves; flow/live test.
+- **Touches**: `src/js/cloud/`, `24-update-check.js`
+- **Size**: S · impact 2, confidence 3, effort 2
+- **Status**: Ready
+
+### B-038 · Stroke display polish on hole entry and the scorecard — score 4.0
+- **Why**: Found by QA and the design reviewer during B-009 (2026-12-16). None of these change money.
+  - On a picked-up row with **2 strokes**, the "●● 2 strokes" badge runs about 12px over the "−" button (also on main before B-009). B-009 fixed this only for 3+ strokes, to keep 1–2 stroke rows identical.
+  - On a picked-up row with 3+ strokes, the "−" button sits about 17px left of the rows above, which hurts one-handed muscle memory.
+  - At 320px wide the badges cover "−" on every stroke row (main), and with 3+ strokes a picked-up result is clipped at the card's right edge.
+  - The scorecard's "•N" count is `--fs-3xs` (~10px), the smallest text on the card; consider `--fs-2xs`.
+  - The Strokes modal's `.stroke-dot-label` dots aren't `aria-hidden`, so a screen reader reads "black circle" five times before "(5 strokes)".
+  - `#stroke-summary` is hidden by CSS (`display: none`) but still rendered; if it ever shows, its groups run together on one line. Remove it or give each group its own line with "(N strokes)".
+- **Done when**: every stroke row's badge clears the stepper at 320 and 390 wide with the stepper column fixed in place (e.g. a token width on `.score-result`); the dot labels are `aria-hidden`; the hidden summary is removed or fixed; flow test at 320 wide; design audit passes.
+- **Touches**: `10-scoring.js`, `13-scorecard-and-results.js`, `09-start-round.js`, `src/css/07-setup-history.css`
+- **Size**: S · impact 2, confidence 4, effort 2
+- **Status**: Ready
+
 ---
 
 ## Needs decision
+
+### B-052 · Vegas when a net score is 0 or below
+- **Question for the owner**: with 3+ strokes a hole now possible (B-009), a net 0 or negative can happen (4 strokes, gross 4 on a par 3). Vegas builds the team number as 10×low + high, so a net −1 and a 5 make −5. The order stays consistent, but there is no house rule. Count a net below 1 as 1, or something else? Related to B-013 (net 10+). Found by the money auditor during B-009.
 
 ### B-053 · Nassau options: head-to-head for 3+, overall presses, presses on presses
 - **Question for the owner**: found by the money auditor during B-012 (all pre-existing behaviour). (1) With 3+ individual players a Nassau is one bet won by whoever wins most holes outright; many groups play every pair head-to-head instead — add that format? (2) Auto-presses only open on the front and back nines; the overall never presses and a press never presses itself — add either as options? (3) A round of 9 holes or fewer settles one "Match" bet at the front stake and silently ignores back/overall — show that in setup?
@@ -385,4 +612,62 @@ _(none yet)_
 
 ## Shipped
 
-_(none yet)_
+### B-035 · Same-session A/B launch timing so the 5% rule can be enforced — score 6.0
+- **Why**: Found by the speed guardian (2026-12-16). On unchanged code, interactive launch moved 620 → 350 → 478 ms over three weekly baselines. Numbers from different sessions can't tell a real slowdown from the host. A same-session alternating run (the guardian's scratch `ab.mjs`) did measure B-009 at +2.4%.
+- **Done when**: a committed `test/launch-timing.mjs` (via `test/browser.mjs`, 390×844, 4× CPU) serves a base ref and the working tree from temp copies, alternates ≥5 cold loads each, prints medians, ranges and % change; an npm script (`npm run perf`); `docs/perf-baseline.md` points to it. Not a CI gate.
+- **Touches**: `test/launch-timing.mjs` (new), `package.json`, `docs/perf-baseline.md`
+- **Size**: S · impact 3, confidence 4, effort 2
+- **Status**: Done by `npm run perf` (2026-12-26, agent team review)
+
+### B-011 · Bug: Wolf 2v2 on a half-dollar stake pays partners $2 and $1 instead of $1.50 each — score 25.0
+- **Found by**: `test/invariants.test.js` roster-order check, `SEED=2829626026 ROUNDS=20000` (7 rounds failed; one was 4 players, `wolfVal: 1.5`, 9 holes).
+- **Minimal round**: 4 players P0–P3, all hdcp 0, `handicapMode: "none"`, 1 hole, par 4.
+  `gameType: "wolf"`, `gameOpts: { wolfVal: 1.5 }`,
+  `wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0 } }`, gross `[4, 5, 5, 5]`.
+- **Expected**: `[1.5, 1.5, -1.5, -1.5]`. Equal teams, so each winner gets exactly what each loser pays.
+- **Actual**: `[2, 1, -1.5, -1.5]`. The field winning instead gives `[-1.5, -1.5, 2, 1]`. At `$2.50`
+  it is `[3, 2, -2.5, -2.5]`. The total is still $0, but the partners split it unevenly, and which
+  partner gets the extra dollar depends on roster order (swap the seats and the money moves).
+- **Suspected function**: `calcWolfMoney()` in `src/js/app/12-games.js`, in the losers'-pot split
+  (`un = Number.isInteger(P) ? 1 : 0.01` … `per = Math.floor(tot / W.length)`), both on the scored
+  path and the conceded path. When the pot is whole dollars it splits in whole dollars, even though
+  `P / W.length` is an exact cent amount. The whole-dollar rounding should apply only when an exact
+  share would not be a whole cent (the uneven 2v3 case it was written for).
+- **Done when**: equal teams on any stake pay every winner exactly the per-loser stake; the existing
+  2v3 whole-dollar tests still pass; the `B-011` narrowing in `wolfOrderSensitive()` in
+  `test/invariants.test.js` is removed and the hunt passes.
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Shipped (PR #135)
+
+### B-012 · Bug: Nassau auto-press fires on a 2-stroke deficit, not on being 2 holes down — score 10.0
+- **Found by**: reading the code while writing the hunt's press generator, then confirmed by a probe.
+  The hunt cannot catch it: the result is zero-sum and the same in every order.
+- **Minimal round**: 2 players, hdcp 0, `handicapMode: "none"`, 9 holes, all par 4.
+  `gameType: "nassau"`, `gameOpts: { front: 5, back: 5, overall: 5, press: true, pressVal: 5, strokeRule: 3 }`.
+  Gross A `[3,4,4,4,5,4,4,4,4]`, B `[5,4,4,4,4,4,4,4,4]`. A wins hole 1 by two strokes and B wins hole 5.
+- **Expected**: B is never more than 1 hole down, so no press opens. The match is halved: `[0, 0]`.
+- **Actual**: `[-5, 5]`. A press ("F Press H2", holes 2–9) opens after hole 1, because the trigger adds
+  up *strokes* behind the best score (`n[e] += l[e] - r`). B wins the press with the hole-5 win.
+  The reverse case also happens: winning a hole by 1 and losing another by 3 leaves the match all
+  square but "2 down" by this count. calc.test "Bug 4" already moved settlement to holes won; the
+  press trigger was never changed to match.
+- **Suspected function**: `calcNassauMoney()` in `src/js/app/12-games.js`, the `e.press` block. It
+  should count holes won/lost (team best ball in team mode) and fire when a player or side goes 2
+  holes down. `renderNassauDetail()` shows "N UP" from the same stroke sum and needs the same change.
+- **Done when**: presses open only when a side goes 2 holes down; a regression test covers the round
+  above; the existing "one press per 2-down event" tests still pass.
+- **Size**: S · impact 5, confidence 4, effort 2
+- **Status**: Shipped (PR #140)
+
+### B-016 · Flow test broken by the new course data — score 25.0
+- **Why**: Found by QA (2026-12-01). `test/flows.mjs:2237` ("Strokes come from
+  each player's course handicap on the group's tees") clicks a "Blue" tee at
+  Arrowhead, but #133 renamed Arrowhead's tees (Black Bear / Arrowhead /
+  Silver Fox / Columbine). `npm run test:flows` crashes there on main, so the
+  last 3 flow sections never run.
+- **Done when**: the test picks a tee that exists (ideally looked up from
+  `data/courses.json`, not hard-coded) and checks the same handicap rule;
+  the whole flow suite runs to the end.
+- **Touches**: `test/flows.mjs` only
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Shipped (PR #137)

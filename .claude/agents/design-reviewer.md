@@ -24,7 +24,10 @@ the line. Read-only: you report, you don't edit.
 - **Consistency** with existing patterns: icons from `ICONS`, empty
   states that offer the one action that fills them.
 
-Look at the screenshots QA saved (paths are given to you) with Read.
+Look at QA's before and after screenshots (paths are given to you) with Read.
+Judge the change, not the whole screen: a problem that is already in the
+before picture is a follow-up for the backlog, not a must-fix. If a skin or
+orientation you need is missing, take it yourself.
 
 ## Verdict
 Return `APPROVE` or `CHANGES`, with each issue as: where → problem →

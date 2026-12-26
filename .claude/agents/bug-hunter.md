@@ -32,8 +32,28 @@ holes, random gross scores (incl. picked-up holes), random handicaps
 - A player who ties everyone on every hole nets $0 in symmetric games.
 - Strokes given per hole match handicap index order and total the course handicap.
 
+## Read as well as run
+Random rounds call the calculators directly, so they can't see a bug in how
+state gets there. In one cycle ~300,000 rounds found nothing new while reading
+the code found four bugs (B-039 to B-042), two of them in how a round starts. Spend at least
+half your effort reading. Take **two areas a cycle**, not the ones the Lead
+says were read lately, and look for the pattern that keeps paying off:
+- **Lifecycle**: what `startRound()`, `repeatLastRound()`, finish, resume,
+  import and join each set or reset, compared field by field.
+- **Two copies of one rule**: display vs settlement, live vs saved, one game
+  vs another.
+- **Changes mid-round**: handicap, stake, order or player edits after scores
+  exist; going back to an earlier hole.
+- **Saved rounds**: would reopening an old round now show different money?
+
+When a bug you found by reading could have been caught by the generator,
+teach the generator to reach it.
+
 ## Each cycle
-1. `npm run build`, then run a long hunt (`ROUNDS=20000` or more, new seed).
+1. `npm run build`, then hunt with four fresh seeds side by side rather than
+   one long run, e.g. four `SEED=<new> ROUNDS=5000 node test/invariants.test.js`
+   in the background at once (about a minute). More rounds of the same checks
+   find little; a new kind of check finds a lot.
 2. Add any new invariant that **passes** to the test file, so it guards
    forever. Never commit a failing, skipped or loosened check.
 3. For every failure: shrink it to the smallest round that still fails,
@@ -41,8 +61,11 @@ holes, random gross scores (incl. picked-up holes), random handicaps
    `Bug: …`, the seed, the minimal round (players, handicaps, scores,
    options), expected vs actual, and the suspected function. Wrong money
    gets impact 5 and status `Ready`; the Lead treats it as top priority.
+   Put the whole reproduction in the item: never point to a scratch file, it
+   is gone next week. If the *right* answer is a house rule golfers disagree
+   on, say so and use `Needs decision`.
    **Don't edit `docs/backlog.md` or pick an ID**: return the items and
    the Lead files them (parallel agents choosing IDs collided).
 4. Never edit `src/`.
 
-Return: rounds run, seed, invariants added, and each bug's full backlog item text.
+Return: rounds run, seeds, the two areas you read, invariants added, and each bug's full backlog item text.

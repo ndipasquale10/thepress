@@ -37,6 +37,25 @@ bottom) and reads the last few before starting the next. Format:
   reserved id range up front. Also: B-016 should go next so test:flows runs
   to the end again.
 
+## 2026-12-09 · B-020 Junk side bet buttons stored the wrong category
+- Outcome: shipped PR #136. Health check alongside:
+  release notes (week of Nov 30), speed baseline (size flat, airplane mode still
+  fails after a single launch, B-014), new `test/offline-launch.mjs` guard (B-030
+  to wire it into CI), bug hunt of 182k rounds with three new invariant groups
+  (rule oracles, live round trip, undo) that filed 8 bugs, B-020..B-027.
+- Picked B-020 over B-009 (last week's plan): it makes money wrong in a common
+  setup (Junk on, Snake off: every Greenie paid $0), and the fix was one line.
+- Reviewers caught: nothing that had to be fixed. The auditor pinned how rounds saved
+  before the fix settle (no migration, because a stored key 0 can't be told apart from a
+  real 3-putt) and the unchanged keys for the Dots/BBB/Snake main games. QA and design flagged
+  the awarded chip's 40% opacity. B-026 has a different root cause (keys shared between the
+  main game and side bets) and stays its own item.
+- Follow-ups added: B-028 awarded chips look disabled, B-029 hover sticks on touch.
+- Lesson: the reserved id ranges per health-check agent worked, with no collisions.
+  test:flows still crashes at B-016 (and the pinned Playwright needs the
+  /opt/pw-browsers path in cloud sessions), so B-016 should really go next,
+  ahead of non-money items, so the UI suite can protect money fixes.
+
 ## 2026-12-09 · B-016 Flow test broken by renamed Arrowhead tees
 - Outcome: shipped PR #137 (the owner asked for it straight after #136).
 - Fix: the test picks Arrowhead's second tee by position and reads its name, rating and
@@ -56,6 +75,26 @@ bottom) and reads the last few before starting the next. Format:
   their own (`test/browser.mjs`).
 - Lesson: when several agents need the same facts, produce them once and
   hand them the file.
+
+## 2026-12-16 · B-009 Strokes past two a hole
+- Outcome: shipped PR #139. Weekly health check ran alongside: release
+  notes (#135 only, matching open PR #136's wording), speed baseline (app
+  byte-identical to 12-09; launch numbers swing 30–40% across sessions on the
+  same code), bug hunt (~300k rounds, 6 new invariants, 4 new bugs: B-031..B-034).
+- Reviewers caught: (1) money auditor — the first build re-settled saved rounds
+  with handicaps over 36, breaking the "a saved round settles as paid" rule
+  above `STROKE_RULE`. Fixed by stamping rule 4 on new rounds and keeping the
+  capped table for older ones (proved byte-identical to main over 58M lookups).
+  (2) QA — the "●●●●● 5 strokes" badge covered the "−" button, so the score
+  couldn't be lowered. Fixed with a one-dot-and-count form. (3) QA again — the
+  width fix grew ordinary 1–2 stroke pick-up rows; scoped to 3+ rows. (4) Auditor —
+  a test leaked side bets into later tests. (5) Code review — single-letter names
+  in touched lines.
+- Follow-ups added: B-031..B-038, B-052 (needs decision: Vegas with a net ≤ 0).
+- Lesson: any change to how strokes or money are computed must go behind a
+  new `strokeRule` stamp from the start — say so in the builder's brief. And
+  ask QA to compare ordinary rounds pixel-for-pixel against main on every UI
+  round, not just the scenario being fixed.
 
 ## 2026-12-23 · B-012 Nassau auto-press on 2 holes down
 - Outcome: shipped PR #140, with the weekly health check as a separate commit.
@@ -78,3 +117,30 @@ bottom) and reads the last few before starting the next. Format:
   (B-020..B-038, B-050..B-052 were only on branches). Also: when an existing
   test's fixture depended on the bug, change inputs not asserts and say so
   in the PR.
+
+## 2026-12-26 · Agent team review (owner request)
+- Outcome: agent files, playbook and gate changed; no app change.
+- Found: #136 and #139 (both money fixes) conflict with main only in the
+  notebook files and `test/invariants.test.js`, and the bugs filed on their
+  branches (B-020..B-038) never reached main's backlog. "Shipped" was being
+  written before the owner merged. #139's lesson about stamping money changes
+  sat on its unmerged branch, and #140 then re-settled saved Nassau rounds.
+- Changes: (1) notebook files get their own single rolling PR. (2) Conflicted
+  PRs are repaired before new work; stop at 2 open item PRs. (3) Saved rounds
+  settling as paid is a hard rule in `CLAUDE.md`, checked by builder, auditor
+  and code reviewer. (4) Failing test first; the auditor works from the item
+  before the diff. (5) The bug hunter spends half its effort reading.
+  (6) The gate runs suites side by side and splits the flow test in three
+  (209 s → 69 s), always includes offline, rules and live, and `gate:check`
+  spots stale results. (7) `npm run perf` replaces a
+  hand-written launch harness (covers B-035 on #139's branch).
+- Lesson: a lesson left only in this log is not learned. Put it in the file of
+  the agent that needs it.
+- Owner's answers: weekly cycle stays on, Tuesday nights (the Dec 13 "paused"
+  note is out of date). B-014 goes next. Old Nassau rounds re-settled by #140
+  are left as they are: don't file or fix that.
+- #136 and #139 were brought up to date with main; their backlog items, log
+  entries and baselines moved here, so neither PR touches a notebook file.
+  Careful when keeping both sides of a test file: two PRs had each added a
+  `checkUndo`, and JavaScript silently keeps only the last one. Look for
+  duplicate function names after such a merge.
