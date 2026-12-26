@@ -144,3 +144,21 @@ bottom) and reads the last few before starting the next. Format:
   Careful when keeping both sides of a test file: two PRs had each added a
   `checkUndo`, and JavaScript silently keeps only the last one. Look for
   duplicate function names after such a merge.
+
+## 2026-12-26 · Orchestration review (owner request)
+- Outcome: playbook, agent files and two scripts changed; no app change.
+- Measured from the last two cycles: B-012 took 21 minutes to its PR (about $9),
+  B-009 69 minutes (about $20). The Lead re-reading its own growing context was
+  about a third of B-012's cost. The bug hunt was the longest agent (15 min) and code
+  review ran alone at the end. B-009's extra rounds were layout side effects
+  that QA found late, with comparison scripts it wrote by hand.
+- Changes: (1) the item no longer waits for the health check, and the week's
+  hunt feeds the queue instead of changing the pick. (2) All reviewers start
+  together, and a second look covers only what changed. (3) `npm run compare`
+  plays the same rounds on main and on the change; the builder runs it before
+  handing over. (4) `npm run cycle` replaces reading the whole backlog and log
+  (63 KB → 8 KB) and does IDs, statuses and reviewer choice. (5) Reports go to
+  `build/reports/`; replies stay under 200 words. (6) QA checks the gate with
+  `--app`, because an auditor adding a test made it look stale.
+- Lesson: none of this has run in a real cycle yet. Record **Cost** in each
+  entry from now on, and compare it with the two numbers above.

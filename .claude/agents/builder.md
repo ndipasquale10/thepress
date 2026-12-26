@@ -30,9 +30,15 @@ you are given — nothing more. Follow `CLAUDE.md` strictly.
    first if `node_modules` is missing). All must pass. The Lead then runs
    the full gate (`npm run gate`, which includes the browser flows) once;
    run `npm run test:flows` yourself only to debug a failure it reports.
-7. Do **not** commit. Return: the files changed, a summary of the change,
+7. If `index.html` changed, run `npm run compare` (every game, under a minute), and
+   `npm run compare -- --game <game>` for the game you touched. It plays the
+   same rounds on main and on your change and lists every difference in money
+   or pixels. Each one must be something the item asks for: fix the rest, and
+   look at the pictures of any you keep. For a scenario it doesn't play
+   (pick-ups, big handicaps, long names), give it one with `--round`.
+8. Do **not** commit. Return: the files changed, a summary of the change,
    the tests you added (and that they failed before the fix), the exact test
-   output summary lines, and anything you noticed but left alone.
+   output summary lines, each difference compare still lists and why it is right, and anything you noticed but left alone.
 
 When given reviewer feedback, address each point or explain concretely why
 it is wrong. Never weaken a test or audit budget to make something pass.

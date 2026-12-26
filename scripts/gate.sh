@@ -3,6 +3,8 @@
 #
 #   npm run gate          run every suite
 #   npm run gate:check    is build/gate/summary.txt a PASS for the code as it is now?
+#   npm run gate:check -- --app   the same, ignoring test/: for a reviewer, because
+#                         the others may be adding tests at the same moment
 #
 # The Lead runs this after each build round. Reviewers read the results in
 # build/gate/ instead of re-running the same suites themselves. Each suite's
@@ -26,10 +28,12 @@ SUMMARY="$OUT/summary.txt"
 
 # One hash over everything that can change a result, committed or not. Docs and
 # agent files are left out, so writing the log doesn't make a gate stale.
+# "fingerprint app" leaves out test/ as well.
 fingerprint() {
-  local index
+  local index tests=test
+  [ "${1:-}" != app ] || tests=
   index=$(mktemp -u)
-  GIT_INDEX_FILE="$index" git add -A -- src data test scripts index.html sw.js manifest.json \
+  GIT_INDEX_FILE="$index" git add -A -- src data $tests scripts index.html sw.js manifest.json \
     package.json package-lock.json firestore.rules firebase.json
   GIT_INDEX_FILE="$index" git write-tree | cut -c1-12
   rm -f "$index"
@@ -40,8 +44,10 @@ if [ "${1:-}" = --check ]; then
     echo "NO GATE · run npm run gate"
     exit 1
   fi
-  now=$(fingerprint)
-  if ! grep -q "code $now" "$SUMMARY"; then
+  kind=code
+  [ "${2:-}" != --app ] || kind=app
+  now=$(fingerprint $kind)
+  if ! grep -q "· $kind $now " "$SUMMARY"; then
     echo "STALE GATE · the code changed since the last gate (now $now): run npm run gate"
     exit 1
   fi
@@ -89,7 +95,7 @@ run build npm run build
 run format npm run format:check
 run preview python3 scripts/build-preview.py
 code=$(fingerprint)
-note "Gate for $(git rev-parse --short HEAD)$([ -z "$(git status --porcelain)" ] || echo ' + uncommitted changes') · code $code · $(date -u +%Y-%m-%dT%H:%MZ)"
+note "Gate for $(git rev-parse --short HEAD)$([ -z "$(git status --porcelain)" ] || echo ' + uncommitted changes') · code $code · app $(fingerprint app) · $(date -u +%Y-%m-%dT%H:%MZ)"
 
 run test npm test &
 for shard in 1 2 3; do

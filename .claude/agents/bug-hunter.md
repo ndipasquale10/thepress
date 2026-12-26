@@ -50,8 +50,11 @@ When a bug you found by reading could have been caught by the generator,
 teach the generator to reach it.
 
 ## Each cycle
+0. Work in the notebook worktree you are given. The week's item is being
+   built and tested on the same machine, so start every hunt with `nice -n 19`
+   and don't open a browser. Read while a hunt runs; don't `sleep` for it.
 1. `npm run build`, then hunt with four fresh seeds side by side rather than
-   one long run, e.g. four `SEED=<new> ROUNDS=5000 node test/invariants.test.js`
+   one long run, e.g. four `SEED=<new> ROUNDS=5000 nice -n 19 node test/invariants.test.js`
    in the background at once (about a minute). More rounds of the same checks
    find little; a new kind of check finds a lot.
 2. Add any new invariant that **passes** to the test file, so it guards
@@ -64,8 +67,12 @@ teach the generator to reach it.
    Put the whole reproduction in the item: never point to a scratch file, it
    is gone next week. If the *right* answer is a house rule golfers disagree
    on, say so and use `Needs decision`.
-   **Don't edit `docs/backlog.md` or pick an ID**: return the items and
-   the Lead files them (parallel agents choosing IDs collided).
+   **Don't edit `docs/backlog.md` or pick an ID**: write the items to
+   `build/reports/bug-hunter-items.md` in the main checkout, each headed
+   `### B-NEW · Bug: <title> — score <n>` with a `- **Status**:` line, and the
+   Lead files them. Before writing one up, grep the backlog for the function.
 4. Never edit `src/`.
 
-Return: rounds run, seeds, the two areas you read, invariants added, and each bug's full backlog item text.
+Aim to finish in 15 minutes: file what you have and name what you left unread.
+Return, in under 200 words: rounds run, seeds, the two areas you read,
+invariants added, one line per bug, and the items file's path.
