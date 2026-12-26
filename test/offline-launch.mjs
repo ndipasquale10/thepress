@@ -17,9 +17,9 @@
  * covered the worker's own fetches, and a test that quietly fetches the shell
  * from a live server passes when a real phone would fail.
  *
- * Opening offline after a SINGLE launch is backlog item B-014 and fails
- * today. It is reported as a known failure (not counted) until B-014 ships;
- * the fix should flip KNOWN_FAIL_SINGLE_LAUNCH to false so it is enforced.
+ * One launch with signal has to be enough (B-014), whichever address the app
+ * is opened by, and an update that arrives on a bad signal must never cost a
+ * phone the offline copy it already had.
  *
  *   node test/offline-launch.mjs
  *
@@ -30,17 +30,18 @@ import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
-import { mkdtempSync, copyFileSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-
-const KNOWN_FAIL_SINGLE_LAUNCH = true; // B-014
 
 const ROOT = process.env.THEPRESS_ROOT || resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = 8000 + Math.floor(Math.random() * 900) + 100;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const SITE = mkdtempSync(join(tmpdir(), "thepress-offline-"));
+// Also under /thepress/, the way GitHub Pages serves the real app.
+mkdirSync(join(SITE, "thepress"));
 for (const f of ["index.html", "sw.js", "manifest.json", "logo.png", "logo-192.png", "logo-64.png", "html2canvas.min.js"]) {
   copyFileSync(join(ROOT, f), join(SITE, f));
+  copyFileSync(join(ROOT, f), join(SITE, "thepress", f));
 }
 
 let pass = 0;
@@ -56,9 +57,22 @@ const ok = (cond, msg, detail = "") => {
 };
 const section = (s) => console.log(`\n${s}`);
 
+// A plain file server, except that a file called "app-down" makes the app page
+// (and only that) answer 503.
+const SERVER = `
+import http.server, os, sys
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def send_head(self):
+        page = self.path.split("?")[0]
+        if os.path.exists("app-down") and page.endswith(("/", "/index.html")):
+            self.send_error(503)
+            return None
+        return super().send_head()
+http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), Handler).serve_forever()
+`;
 let server = null;
 async function startServer() {
-  server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: SITE, stdio: "ignore" });
+  server = spawn("python3", ["-c", SERVER, String(PORT)], { cwd: SITE, stdio: "ignore" });
   for (let i = 0; i < 100; i++) {
     try {
       await fetch(`${ORIGIN}/sw.js`);
@@ -118,8 +132,12 @@ async function context() {
   return { ctx, foreign, errors };
 }
 
-/** Launch with signal `launches` times, take the server away, relaunch, start a round. */
-async function airplane(launches, path) {
+/**
+ * Launch with signal `launches` times, take the server away, relaunch (at
+ * `reopen`, if given), start a round. `beforeOffline` runs on the open page
+ * while there is still signal.
+ */
+async function airplane(launches, path, { reopen = path, beforeOffline } = {}) {
   const { ctx, errors } = await context();
   const p = await ctx.newPage();
   await p.goto(ORIGIN + path);
@@ -128,12 +146,13 @@ async function airplane(launches, path) {
     await p.reload();
     await p.waitForTimeout(2000);
   }
+  if (beforeOffline) await beforeOffline(p);
   await stopServer();
   await ctx.setOffline(true);
   const r = { opens: false, round: null, errors };
   try {
     const p2 = await ctx.newPage();
-    await p2.goto(ORIGIN + path, { timeout: 15000 });
+    await p2.goto(ORIGIN + reopen, { timeout: 15000 });
     await p2.waitForFunction(() => window.__firstScreen, null, { timeout: 15000 });
     r.opens = true;
     await p2.evaluate(() => {
@@ -190,16 +209,47 @@ try {
     ok(r.round?.started && r.round.players === 4, `two launches then offline: ${path} starts a round`, JSON.stringify(r.round));
     ok(r.errors.length === 0, `two launches then offline: ${path} no page errors`, r.errors[0] || "");
   }
+  for (const [path, reopen] of [
+    ["/", "/"],
+    ["/thepress/", "/thepress/"],
+    ["/thepress/", "/thepress/index.html"],
+    ["/thepress/index.html", "/thepress/?from=link"],
+  ]) {
+    const r = await airplane(1, path, { reopen });
+    const name = `one launch at ${path} then offline: ${reopen}`;
+    ok(r.opens, `${name} opens`, r.error || "");
+    ok(r.round?.started && r.round.players === 4, `${name} starts a round`, JSON.stringify(r.round));
+    ok(r.errors.length === 0, `${name} no page errors`, r.errors[0] || "");
+  }
+
+  // ------------------------------------------------------------------------
+  section("A worker update that can't fetch the app keeps the old offline copy");
+  // ------------------------------------------------------------------------
   {
-    const r = await airplane(1, "/");
-    const good = r.opens && r.round?.started;
-    if (KNOWN_FAIL_SINGLE_LAUNCH && !good) {
-      console.log(`  known failure (B-014) - one launch then offline: / does not open (${r.error || "no round"})`);
-    } else if (KNOWN_FAIL_SINGLE_LAUNCH && good) {
-      console.log("  note - one launch then offline now works: set KNOWN_FAIL_SINGLE_LAUNCH = false");
-    } else {
-      ok(good, "one launch then offline: / opens and starts a round", r.error || JSON.stringify(r.round));
-    }
+    const swFile = join(SITE, "thepress", "sw.js");
+    const down = join(SITE, "app-down");
+    const sw = readFileSync(swFile, "utf8");
+    const next = sw.replace(/const CACHE_NAME = "[^"]+"/, 'const CACHE_NAME = "thepress-shell-test-next"');
+    let state = null;
+    const r = await airplane(2, "/thepress/", {
+      beforeOffline: async (p) => {
+        // A new worker is out, but the app itself won't download.
+        writeFileSync(swFile, next);
+        writeFileSync(down, "");
+        state = await p.evaluate(async () => {
+          const reg = await navigator.serviceWorker.ready;
+          const seen = new Promise((done) => reg.addEventListener("updatefound", () => done(reg.installing)));
+          reg.update().catch(() => {});
+          const worker = await seen;
+          for (let i = 0; i < 50 && !["activated", "redundant"].includes(worker.state); i++) await new Promise((r) => setTimeout(r, 100));
+          return worker.state;
+        });
+      },
+    });
+    rmSync(down);
+    writeFileSync(swFile, sw);
+    ok(next !== sw && state === "redundant", "the new worker steps aside", `it is ${state}`);
+    ok(r.opens && r.round?.started, "the app still opens offline and starts a round", r.error || JSON.stringify(r.round));
   }
 
   // ------------------------------------------------------------------------
