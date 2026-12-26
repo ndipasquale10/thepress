@@ -9,7 +9,7 @@ round through Firestore; spectators watch by link. Read
 `docs/architecture.md` (Live rounds) and `src/js/cloud/` before reviewing.
 
 ## Run
-- The gate already ran `test:rules` and `test:live` for this change: read
+- Every gate runs `test:rules` and `test:live`: read
   `build/gate/rules.log` and `build/gate/live.log`. Run them yourself only
   if `build/gate/summary.txt` says they were skipped: they need Java, so
   if `java` is missing try `apt-get install -y openjdk-21-jre-headless`.
@@ -17,7 +17,8 @@ round through Firestore; spectators watch by link. Read
 
 ## Check
 - **Conflicts**: two phones scoring the same or different holes at once
-  never lose a score; edits mid-round (handicaps, stakes, players) reach
+  never lose a score; starting, repeating or finishing a round never leaves
+  a link to the last one; every phone settles to the same money; edits mid-round (handicaps, stakes, players) reach
   every phone; offline edits merge correctly when signal returns.
 - **Old clients**: a phone on last week's version joining a round written
   by this version (and the reverse) doesn't crash or corrupt it. New

@@ -78,3 +78,22 @@ bottom) and reads the last few before starting the next. Format:
   (B-020..B-038, B-050..B-052 were only on branches). Also: when an existing
   test's fixture depended on the bug, change inputs not asserts and say so
   in the PR.
+
+## 2026-12-26 · Agent team review (owner request)
+- Outcome: agent files, playbook and gate changed; no app change.
+- Found: #136 and #139 (both money fixes) conflict with main only in the
+  notebook files and `test/invariants.test.js`, and the bugs filed on their
+  branches (B-020..B-038) never reached main's backlog. "Shipped" was being
+  written before the owner merged. #139's lesson about stamping money changes
+  sat on its unmerged branch, and #140 then re-settled saved Nassau rounds.
+- Changes: (1) notebook files get their own single rolling PR. (2) Conflicted
+  PRs are repaired before new work; stop at 2 open item PRs. (3) Saved rounds
+  settling as paid is a hard rule in `CLAUDE.md`, checked by builder, auditor
+  and code reviewer. (4) Failing test first; the auditor works from the item
+  before the diff. (5) The bug hunter spends half its effort reading.
+  (6) The gate runs suites side by side and splits the flow test in three
+  (209 s → 69 s), always includes offline, rules and live, and `gate:check`
+  spots stale results. (7) `npm run perf` replaces a
+  hand-written launch harness (covers B-035 on #139's branch).
+- Lesson: a lesson left only in this log is not learned. Put it in the file of
+  the agent that needs it.

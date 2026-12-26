@@ -7,7 +7,7 @@ owner can add, reorder or veto anything: edit this file, or mark an item
 **Score** = impact × confidence ÷ effort (each 1–5). The Lead takes the
 highest-scored `Ready` item each cycle.
 
-Statuses: `Ready` · `In progress` · `Needs decision` · `Blocked` · `Shipped (PR #…)`
+Statuses: `Ready` · `In progress` · `Needs decision` · `Blocked` · `In review (PR #…)` · `Shipped (PR #…)`, only once merged
 
 Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 `docs/upgrade-redesign.md` and `docs/audit-2026-09.md`, checked against `src/`.
@@ -15,26 +15,6 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 ---
 
 ## Ready
-
-### B-011 · Bug: Wolf 2v2 on a half-dollar stake pays partners $2 and $1 instead of $1.50 each — score 25.0
-- **Found by**: `test/invariants.test.js` roster-order check, `SEED=2829626026 ROUNDS=20000` (7 rounds failed; one was 4 players, `wolfVal: 1.5`, 9 holes).
-- **Minimal round**: 4 players P0–P3, all hdcp 0, `handicapMode: "none"`, 1 hole, par 4.
-  `gameType: "wolf"`, `gameOpts: { wolfVal: 1.5 }`,
-  `wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0 } }`, gross `[4, 5, 5, 5]`.
-- **Expected**: `[1.5, 1.5, -1.5, -1.5]`. Equal teams, so each winner gets exactly what each loser pays.
-- **Actual**: `[2, 1, -1.5, -1.5]`. The field winning instead gives `[-1.5, -1.5, 2, 1]`. At `$2.50`
-  it is `[3, 2, -2.5, -2.5]`. The total is still $0, but the partners split it unevenly, and which
-  partner gets the extra dollar depends on roster order (swap the seats and the money moves).
-- **Suspected function**: `calcWolfMoney()` in `src/js/app/12-games.js`, in the losers'-pot split
-  (`un = Number.isInteger(P) ? 1 : 0.01` … `per = Math.floor(tot / W.length)`), both on the scored
-  path and the conceded path. When the pot is whole dollars it splits in whole dollars, even though
-  `P / W.length` is an exact cent amount. The whole-dollar rounding should apply only when an exact
-  share would not be a whole cent (the uneven 2v3 case it was written for).
-- **Done when**: equal teams on any stake pay every winner exactly the per-loser stake; the existing
-  2v3 whole-dollar tests still pass; the `B-011` narrowing in `wolfOrderSensitive()` in
-  `test/invariants.test.js` is removed and the hunt passes.
-- **Size**: XS · impact 5, confidence 5, effort 1
-- **Status**: Shipped (PR #135)
 
 ### B-009 · Bug: strokes stop at 2 a hole, so playing handicaps over 36 (18 over a nine) lose strokes — score 12.5
 - **Found by**: invariant "strokes given total the course handicap" (`checkStrokes` in
@@ -60,26 +40,6 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
   `genHdcp` in `test/invariants.test.js` is removed and the hunt passes.
 - **Size**: S · impact 5, confidence 5, effort 2
 - **Status**: Ready
-
-### B-012 · Bug: Nassau auto-press fires on a 2-stroke deficit, not on being 2 holes down — score 10.0
-- **Found by**: reading the code while writing the hunt's press generator, then confirmed by a probe.
-  The hunt cannot catch it: the result is zero-sum and the same in every order.
-- **Minimal round**: 2 players, hdcp 0, `handicapMode: "none"`, 9 holes, all par 4.
-  `gameType: "nassau"`, `gameOpts: { front: 5, back: 5, overall: 5, press: true, pressVal: 5, strokeRule: 3 }`.
-  Gross A `[3,4,4,4,5,4,4,4,4]`, B `[5,4,4,4,4,4,4,4,4]`. A wins hole 1 by two strokes and B wins hole 5.
-- **Expected**: B is never more than 1 hole down, so no press opens. The match is halved: `[0, 0]`.
-- **Actual**: `[-5, 5]`. A press ("F Press H2", holes 2–9) opens after hole 1, because the trigger adds
-  up *strokes* behind the best score (`n[e] += l[e] - r`). B wins the press with the hole-5 win.
-  The reverse case also happens: winning a hole by 1 and losing another by 3 leaves the match all
-  square but "2 down" by this count. calc.test "Bug 4" already moved settlement to holes won; the
-  press trigger was never changed to match.
-- **Suspected function**: `calcNassauMoney()` in `src/js/app/12-games.js`, the `e.press` block. It
-  should count holes won/lost (team best ball in team mode) and fire when a player or side goes 2
-  holes down. `renderNassauDetail()` shows "N UP" from the same stroke sum and needs the same change.
-- **Done when**: presses open only when a side goes 2 holes down; a regression test covers the round
-  above; the existing "one press per 2-down event" tests still pass.
-- **Size**: S · impact 5, confidence 4, effort 2
-- **Status**: Shipped (PR #140)
 
 ### B-013 · Bug: Vegas with a net 10+ scores it as two digits, so a 4 and a 10 beat a 5 and a 5 — score 10.0
 - **Found by**: reading the code while extending the hunt to blow-up holes, then confirmed by a probe.
@@ -241,19 +201,6 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: M · impact 2, confidence 2, effort 3
 - **Status**: Ready
 
-### B-016 · Flow test broken by the new course data — score 25.0
-- **Why**: Found by QA (2026-12-01). `test/flows.mjs:2237` ("Strokes come from
-  each player's course handicap on the group's tees") clicks a "Blue" tee at
-  Arrowhead, but #133 renamed Arrowhead's tees (Black Bear / Arrowhead /
-  Silver Fox / Columbine). `npm run test:flows` crashes there on main, so the
-  last 3 flow sections never run.
-- **Done when**: the test picks a tee that exists (ideally looked up from
-  `data/courses.json`, not hard-coded) and checks the same handicap rule;
-  the whole flow suite runs to the end.
-- **Touches**: `test/flows.mjs` only
-- **Size**: XS · impact 5, confidence 5, effort 1
-- **Status**: Shipped (PR #137)
-
 ### B-017 · Stakes with fractions of a cent aren't exactly zero-sum — score 6.7
 - **Why**: Found by the money auditor (2026-12-01). Stake inputs have
   `min="1"` but no `step`, so $1.125 or $1.333 can be typed; Wolf winners get
@@ -385,4 +332,55 @@ _(none yet)_
 
 ## Shipped
 
-_(none yet)_
+### B-011 · Bug: Wolf 2v2 on a half-dollar stake pays partners $2 and $1 instead of $1.50 each — score 25.0
+- **Found by**: `test/invariants.test.js` roster-order check, `SEED=2829626026 ROUNDS=20000` (7 rounds failed; one was 4 players, `wolfVal: 1.5`, 9 holes).
+- **Minimal round**: 4 players P0–P3, all hdcp 0, `handicapMode: "none"`, 1 hole, par 4.
+  `gameType: "wolf"`, `gameOpts: { wolfVal: 1.5 }`,
+  `wolfHoles: { 0: { wolf: 0, partners: [1], hammers: 0 } }`, gross `[4, 5, 5, 5]`.
+- **Expected**: `[1.5, 1.5, -1.5, -1.5]`. Equal teams, so each winner gets exactly what each loser pays.
+- **Actual**: `[2, 1, -1.5, -1.5]`. The field winning instead gives `[-1.5, -1.5, 2, 1]`. At `$2.50`
+  it is `[3, 2, -2.5, -2.5]`. The total is still $0, but the partners split it unevenly, and which
+  partner gets the extra dollar depends on roster order (swap the seats and the money moves).
+- **Suspected function**: `calcWolfMoney()` in `src/js/app/12-games.js`, in the losers'-pot split
+  (`un = Number.isInteger(P) ? 1 : 0.01` … `per = Math.floor(tot / W.length)`), both on the scored
+  path and the conceded path. When the pot is whole dollars it splits in whole dollars, even though
+  `P / W.length` is an exact cent amount. The whole-dollar rounding should apply only when an exact
+  share would not be a whole cent (the uneven 2v3 case it was written for).
+- **Done when**: equal teams on any stake pay every winner exactly the per-loser stake; the existing
+  2v3 whole-dollar tests still pass; the `B-011` narrowing in `wolfOrderSensitive()` in
+  `test/invariants.test.js` is removed and the hunt passes.
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Shipped (PR #135)
+
+### B-012 · Bug: Nassau auto-press fires on a 2-stroke deficit, not on being 2 holes down — score 10.0
+- **Found by**: reading the code while writing the hunt's press generator, then confirmed by a probe.
+  The hunt cannot catch it: the result is zero-sum and the same in every order.
+- **Minimal round**: 2 players, hdcp 0, `handicapMode: "none"`, 9 holes, all par 4.
+  `gameType: "nassau"`, `gameOpts: { front: 5, back: 5, overall: 5, press: true, pressVal: 5, strokeRule: 3 }`.
+  Gross A `[3,4,4,4,5,4,4,4,4]`, B `[5,4,4,4,4,4,4,4,4]`. A wins hole 1 by two strokes and B wins hole 5.
+- **Expected**: B is never more than 1 hole down, so no press opens. The match is halved: `[0, 0]`.
+- **Actual**: `[-5, 5]`. A press ("F Press H2", holes 2–9) opens after hole 1, because the trigger adds
+  up *strokes* behind the best score (`n[e] += l[e] - r`). B wins the press with the hole-5 win.
+  The reverse case also happens: winning a hole by 1 and losing another by 3 leaves the match all
+  square but "2 down" by this count. calc.test "Bug 4" already moved settlement to holes won; the
+  press trigger was never changed to match.
+- **Suspected function**: `calcNassauMoney()` in `src/js/app/12-games.js`, the `e.press` block. It
+  should count holes won/lost (team best ball in team mode) and fire when a player or side goes 2
+  holes down. `renderNassauDetail()` shows "N UP" from the same stroke sum and needs the same change.
+- **Done when**: presses open only when a side goes 2 holes down; a regression test covers the round
+  above; the existing "one press per 2-down event" tests still pass.
+- **Size**: S · impact 5, confidence 4, effort 2
+- **Status**: Shipped (PR #140)
+
+### B-016 · Flow test broken by the new course data — score 25.0
+- **Why**: Found by QA (2026-12-01). `test/flows.mjs:2237` ("Strokes come from
+  each player's course handicap on the group's tees") clicks a "Blue" tee at
+  Arrowhead, but #133 renamed Arrowhead's tees (Black Bear / Arrowhead /
+  Silver Fox / Columbine). `npm run test:flows` crashes there on main, so the
+  last 3 flow sections never run.
+- **Done when**: the test picks a tee that exists (ideally looked up from
+  `data/courses.json`, not hard-coded) and checks the same handicap rule;
+  the whole flow suite runs to the end.
+- **Touches**: `test/flows.mjs` only
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Shipped (PR #137)

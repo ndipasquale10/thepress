@@ -48,7 +48,7 @@ The money math is the product, so it has the most tests.
 | --- | --- |
 | `npm test` | Money math, Wolf/Hammer settlement, the check that `index.html` is built from the current `src/` and course data, and a static design-system audit. A few seconds, no dependencies. |
 | `npm run test:flows` | Drives a real browser (Playwright) through complete rounds — the only check that sees bugs in the seam between two screens. |
-| `npm run gate` | Runs every suite once (rules and live too when cloud code changed) and writes each log plus a one-line-per-suite summary to `build/gate/`. |
+| `npm run gate` | Runs every suite once, side by side, and writes each log plus a one-line-per-suite summary to `build/gate/`. |
 | `npm run test:rules` | Runs `firestore.rules` through the real rules engine in the Firestore emulator. Requires Java. |
 | `npm run test:live` | Two real browsers sharing one round against the Firestore and Auth emulators and the real security rules — publishing, joining by code, scores and Breakouts crossing the wire, the watch link, and account deletion. Requires Java. |
 
