@@ -11,6 +11,12 @@ body {
   max-width: 540px;
   margin: 0 auto;
   padding: 12px 14px calc(60px + var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+  /* iOS draws a soft blur band a few points below the status bar (the page
+     draws under it: black-translucent + viewport-fit=cover). Sitting flush
+     against the safe area put the header's top edge inside that band, so it
+     looked out of focus. Push the page clear of it on notched phones only;
+     without a safe-area inset the min() adds nothing. */
+  padding-top: calc(var(--sp-6) + min(var(--sp-6), env(safe-area-inset-top, 0px)));
   position: relative;
 }
 header {

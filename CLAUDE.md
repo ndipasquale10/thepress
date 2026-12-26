@@ -26,11 +26,13 @@ settlement is the worst bug this app can ship. Read `README.md` and
 | `npm run build` | After any change in `src/` or `data/` |
 | `npm test` | Always. Build check + money math + Wolf/Hammer + design audit. Seconds. |
 | `npm ci && npm run test:flows` | Any UI or flow change. Real Chromium. |
+| `npm run gate` | Every suite once, results in `build/gate/`. The Lead runs it before any reviewer. |
 | `npm run test:rules` / `test:live` | Anything touching `firestore.rules` or `src/js/cloud/`. Needs Java. |
 
 In cloud sessions Chromium is preinstalled: do not run `playwright install`.
-If the pinned Playwright cannot find it, launch with
-`executablePath: '/opt/pw-browsers/chromium'`.
+The browser tests launch through `test/browser.mjs`, which falls back to
+`/opt/pw-browsers/chromium` when the pinned Playwright cannot find its own
+build; use it (or that `executablePath`) in any new browser script.
 
 ## The agent team
 

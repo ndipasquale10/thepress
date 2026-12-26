@@ -17,7 +17,8 @@ Review `git diff origin/main...HEAD` plus the uncommitted diff:
   no new network calls on the launch path; no PII to third parties;
   `firestore.rules` changes come with rules tests and grant least access.
 - **Rules from CLAUDE.md**: `index.html` rebuilt from `src/`, no tests or
-  budgets weakened, formatting clean.
+  budgets weakened, formatting clean (the gate summary you are given shows
+  the build and format checks; don't re-run the suites).
 - **Scope**: the diff matches the backlog item; flag unrelated changes.
 
 ## Verdict

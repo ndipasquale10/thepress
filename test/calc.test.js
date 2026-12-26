@@ -1329,18 +1329,114 @@ assertEqual(call('roundNetsToCents', []), [], 'an empty net vector is handled wi
 // ===== Nassau auto-press generation + payout (previously untested path) =====
 console.log('Nassau: an auto-press is generated when a player falls 2 down, then pays out on the pressed holes');
 const nassauPressOpts = { front: 5, back: 0, overall: 0, pressVal: 5 };
+// The fixture used to be [6,3,3] v [4,4,4]: losing ONE hole by two strokes,
+// which only pressed because of the stroke-count trigger (see the next block).
+// A now loses two holes outright, so the press opens on a real 2-down.
 loadState(freshStateLiteral({
-  players: _P2, gameType: 'nassau', holeCount: 3,
-  scores: scoresFor([[6, 3, 3], [4, 4, 4]]), // A loses hole 0 (2 down -> press), then wins holes 1 & 2
+  players: _P2, gameType: 'nassau', holeCount: 5,
+  scores: scoresFor([[5, 5, 3, 3, 3], [4, 4, 4, 4, 4]]), // A loses holes 0 & 1 (2 down -> press), then wins 2, 3 & 4
   gameOpts: Object.assign({ press: true }, nassauPressOpts),
 }));
-assertEqual(call('calcNassauMoney'), [10, -10], 'A wins the $5 front bet (2 holes to 1) plus the $5 auto-press on holes 1-2 = $10');
+assertEqual(call('calcNassauMoney'), [10, -10], 'A wins the $5 front bet (3 holes to 2) plus the $5 auto-press on holes 3-5 = $10');
 loadState(freshStateLiteral({
-  players: _P2, gameType: 'nassau', holeCount: 3,
-  scores: scoresFor([[6, 3, 3], [4, 4, 4]]),
+  players: _P2, gameType: 'nassau', holeCount: 5,
+  scores: scoresFor([[5, 5, 3, 3, 3], [4, 4, 4, 4, 4]]),
   gameOpts: Object.assign({ press: false }, nassauPressOpts),
 }));
 assertEqual(call('calcNassauMoney'), [5, -5], 'with presses off, the identical round pays only the $5 front bet');
+
+// --- A press opens on being 2 HOLES down, not 2 strokes behind. The trigger
+// summed strokes behind the best score each hole, so winning one hole by two
+// opened a press while the match was 1 up, and a 1-stroke win plus a 3-stroke
+// loss read as "2 down" in a match that was all square. Settlement already
+// counted holes (Bug 4); the trigger and the detail text now count the same. ---
+console.log('Nassau: an auto-press opens on 2 holes down, not a 2-stroke deficit');
+(() => {
+  const nassau9 = (players, cards, opts) => {
+    loadState(freshStateLiteral({ players, gameType: 'nassau', holeCount: 9, holeStart: 0, handicapMode: 'none',
+      pars: Array(18).fill(4), hdcps: Array.from({ length: 18 }, (_, i) => i + 1), scores: scoresFor(cards),
+      gameOpts: Object.assign({ front: 5, back: 5, overall: 5, press: true, pressVal: 5, strokeRule: 3 }, opts) }));
+    return call('calcNassauMoney');
+  };
+  const presses = () => JSON.parse(vm.runInContext('JSON.stringify(state._nassauBets)', context))
+    .filter((b) => b.isPress).map((b) => b.label);
+  const status = () => (call('renderNassauDetail').match(/detail-status">([^<]*)</g) || [])
+    .map((m) => m.replace(/^detail-status">|<$/g, ''));
+
+  // The backlog round: A wins hole 1 by two strokes, B wins hole 5 by one.
+  assertEqual(nassau9(_P2, [[3, 4, 4, 4, 5, 4, 4, 4, 4], [5, 4, 4, 4, 4, 4, 4, 4, 4]]), [0, 0],
+    'a 2-stroke hole win is 1 up, not 2: no press opens and the halved match pays nothing (was [-5, 5])');
+  assertEqual(presses(), [], 'no "F Press H2" bet is created after a single 2-stroke hole');
+  assertEqual(status(), ['All Square'], 'the detail reads All Square on holes, not "2 UP" on strokes');
+
+  // The reverse: A wins hole 1 by one stroke, loses hole 2 by three.
+  assertEqual(nassau9(_P2, [[3, 7, 4, 4, 4, 4, 4, 4, 4], [4, 4, 4, 4, 4, 4, 4, 4, 4]]), [0, 0],
+    '1-stroke win + 3-stroke loss is all square on holes: no press, nothing changes hands');
+  assertEqual(presses(), [], 'the 3-stroke-behind player is not "2 down" and does not press');
+  assertEqual(status(), ['All Square'], 'the detail does not call a level match "2 UP"');
+
+  // A real 2-down: B wins holes 1 and 2 by one stroke each, A wins 4-6.
+  assertEqual(nassau9(_P2, [[5, 5, 4, 3, 3, 3, 4, 4, 4], [4, 4, 4, 4, 4, 4, 4, 4, 4]]), [10, -10],
+    'two holes down presses from hole 3; A wins the match 3-2 and the press 3-0 = $10');
+  assertEqual(presses(), ['F Press H3'], 'exactly one press, opened the hole after A went 2 down');
+  assertEqual(status(), ['A 1 UP', 'A 3 UP'], 'detail counts holes won outright: match 3-2, press 3-0');
+
+  // Individual 3-ball: "down" is measured against the leader's outright wins.
+  // C wins 1 and 2 outright; A and B are each 2 down together -> one press.
+  // Holes 3-9 are three-way halves apart from B winning hole 3 outright.
+  nassau9([{ name: 'A', hdcp: 0 }, { name: 'B', hdcp: 0 }, { name: 'C', hdcp: 0 }],
+    [[5, 5, 5, 4, 4, 4, 4, 4, 4], [5, 5, 3, 4, 4, 4, 4, 4, 4], [4, 4, 5, 4, 4, 4, 4, 4, 4]]);
+  assertEqual(presses(), ['F Press H3'], 'two players 2 down on the same hole open one deduped press');
+
+  // 2v2 best ball: the side counts as one. A&B's best ball wins holes 1 and 2,
+  // so C&D are 2 down and press once; C&D then win holes 3 and 4.
+  const team = { nassauTeams: true, nassauTeamRoster: [[0, 1], [2, 3]] };
+  const t1 = nassau9(_P4, [[3, 3, 4, 4, 4, 4, 4, 4, 4], [6, 6, 4, 4, 4, 4, 4, 4, 4],
+    [4, 4, 3, 3, 4, 4, 4, 4, 4], [4, 4, 4, 4, 4, 4, 4, 4, 4]], team);
+  assertEqual(presses(), ['F Press H3'], '2v2: the side 2 holes down on best ball presses once (not once per member)');
+  assertEqual(t1, [-10, -10, 10, 10], '2v2: match 2-2 halves; C&D win the $5 press 2-0 (each member $5 from each opponent)');
+  assertEqual(status(), ['All Square', 'C & D 2 UP'], '2v2 detail: match level, press to C & D');
+  // B's 6s are 2 strokes behind A twice and 4 behind C/D, but B's SIDE wins
+  // those holes: a team member is never "down" on holes his partner won.
+  nassau9(_P4, [[3, 4, 4, 4, 4, 4, 4, 4, 4], [9, 4, 4, 4, 4, 4, 4, 4, 4],
+    [4, 4, 4, 4, 4, 4, 4, 4, 4], [4, 4, 4, 4, 4, 4, 4, 4, 4]], team);
+  assertEqual(presses(), [], '2v2: a teammate\'s blow-up on a hole his side won opens no press');
+
+  // Edge trigger survives the switch to holes: 2 down, back to 1 down, then 2
+  // down again opens a second press. B wins H1, H2 (press H3); A wins H3 (1
+  // down); B wins H4 (2 down again -> press H5); H5-H9 halved.
+  // Match B 3-1 = B +$5; press H3 A 1-1 halved; press H5 all halved -> [-5, 5].
+  assertEqual(nassau9(_P2, [[5, 5, 3, 5, 4, 4, 4, 4, 4], [4, 4, 4, 4, 4, 4, 4, 4, 4]]), [-5, 5],
+    're-falling 2 down: match pays B $5, both presses halve');
+  assertEqual(presses(), ['F Press H3', 'F Press H5'], 're-falling to 2 down after recovering to 1 down opens a second press');
+  // Staying 2 down (halving every hole after) mints no further presses.
+  assertEqual(nassau9(_P2, [[5, 5, 4, 4, 4, 4, 4, 4, 4], [4, 4, 4, 4, 4, 4, 4, 4, 4]]), [-5, 5],
+    'stays 2 down: B wins the match 2-0, the press H3-H9 halves');
+  assertEqual(presses(), ['F Press H3'], 'staying 2 down opens exactly one press');
+  // Going 2 down on the nine's last hole leaves no holes to press.
+  assertEqual(nassau9(_P2, [[4, 4, 4, 4, 4, 4, 4, 5, 5], [4, 4, 4, 4, 4, 4, 4, 4, 4]]), [-5, 5],
+    '2 down only on hole 9: B wins the match, nothing else');
+  assertEqual(presses(), [], 'no press opens when 2 down arrives on the last hole of the nine');
+})();
+
+// 18 holes: a back-nine press counts only scored holes, and pays the press
+// stake in play at its last hole. Front all halved. Back: B wins H10, H11 is
+// unscored for B (skipped), B wins H12 -> A 2 down -> "B Press H13"; A then
+// wins H13-H15. Back A 3-2 (+5), overall A 3-2 (+5), press H13-H18 A 3-0 at
+// pressVal 10 (the $2 history ends at hole index 10, before the press ends)
+// -> A +20.
+console.log('Nassau: back-nine press over an unscored hole, stake from the press\'s last hole');
+(() => {
+  const back = [5, 4, 5, 3, 3, 3, 4, 4, 4];
+  const sc = scoresFor([[...Array(9).fill(4), ...back], Array(18).fill(4)]);
+  delete sc[1][10];
+  loadState(freshStateLiteral({ players: _P2, gameType: 'nassau', holeCount: 18, holeStart: 0, scores: sc,
+    gameOpts: { front: 5, back: 5, overall: 5, press: true, pressVal: 10, strokeRule: 3,
+      stakeHist: { pressVal: [{ until: 10, val: 2 }] } } }));
+  assertEqual(call('calcNassauMoney'), [20, -20], 'back $5 + overall $5 + $10 press on the back = A +$20');
+  assertEqual(JSON.parse(vm.runInContext('JSON.stringify(state._nassauBets.filter((b) => b.isPress).map((b) => [b.label, b.start, b.end, b.val]))', context)),
+    [['B Press H13', 12, 17, 10]], 'one back press from H13 to H18 at the $10 stake');
+})();
 
 // ===== Spectator mode: mutation guards make watching strictly read-only =====
 console.log('Spectator: mutation guards block scoring changes while watching');
