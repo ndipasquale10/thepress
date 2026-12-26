@@ -162,3 +162,13 @@ bottom) and reads the last few before starting the next. Format:
   `--app`, because an auditor adding a test made it look stale.
 - Lesson: none of this has run in a real cycle yet. Record **Cost** in each
   entry from now on, and compare it with the two numbers above.
+
+## 2026-12-26 · B-014 App opens offline after one launch (owner request)
+- Outcome: shipped PR #144, outside the weekly cycle, no subagents.
+- Found on the way: a worker update whose page download failed still activated
+  and deleted the only offline copy. The install now fails instead, so the old
+  worker and its cache stay.
+- Follow-ups added: none.
+- Lesson: to test an outage, make the server answer 503. Python's file server
+  answers 200 with a folder listing when `index.html` is missing, which looks
+  like a working page to the worker.
