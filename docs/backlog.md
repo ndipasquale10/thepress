@@ -17,51 +17,6 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 
 ## Ready
 
-### B-014 · App does not open offline after a single launch — score 25.0
-- **Why**: Found by the speed guardian (2026-12-01, `docs/perf-baseline.md`).
-  `sw.js` `install` precaches only the static assets, not the shell, and the
-  first launch is not under the worker's control, so `index.html` is first
-  cached on the *second* launch. A player who installs the app at home, opens
-  it once, and drives to a course with no signal gets `net::ERR_FAILED`
-  instead of the app. Reproduced with the HTTP server stopped: 1 launch then
-  offline fails (with or without the HTTP cache); 2 launches then offline
-  opens and a round starts. `context.setOffline(true)` alone does NOT catch
-  this: in Playwright it does not apply to the worker's own fetches, so the
-  worker quietly fetches the shell from the server and the test passes.
-- **Done when**: `install` also caches the shell (both `./` and
-  `./index.html`, or one normalised key the fetch handler matches for both,
-  keeping the subpath-safe `SHELL_BASE` logic); `CACHE_NAME` bumped; the
-  single-launch check in `test/offline-launch.mjs` is enforced (set
-  `KNOWN_FAIL_SINGLE_LAUNCH = false`) and the rest of that file still passes.
-- **Touches**: `sw.js` (repo root, not `src/`), `test/offline-launch.mjs`
-- **Size**: XS · impact 5, confidence 5, effort 1
-- **Status**: Ready · **Owner's pick** (2026-12-26: goes next, ahead of money bugs)
-
-### B-009 · Bug: strokes stop at 2 a hole, so playing handicaps over 36 (18 over a nine) lose strokes — score 12.5
-- **Found by**: invariant "strokes given total the course handicap" (`checkStrokes` in
-  `test/invariants.test.js`, now limited to 0–36 / 0–18 until this ships), confirmed by a probe.
-  Fails for every handicap above the cap, whatever the seed.
-- **Reachable**: indexes go from +10 to 54 (`parseHdcp`). Strokes are counted from the low player, so
-  a +5 against a 40 is 45 strokes, and a 54 against scratch on a 140 slope is 67.
-- **Minimal round**: 2 players, hdcp `-5` (plus 5) and `40`. `handicapMode: "full"`,
-  `gameOpts: { strokeRule: 3, matchFormat: "perhole", holeVal: 1 }`, `gameType: "match"`,
-  `selectedTee: { rating: 72, slope: 113, par: 72 }`, 18 holes, all par 4, stroke index = hole number.
-  Playing handicaps `[0, 45]`. Gross: P0 shoots 4 on every hole; P1 shoots 7 on holes 1–4 and 6 on holes 5–18.
-- **Expected**: 45 strokes means 3 strokes on index 1–9 and 2 on index 10–18. P1's nets are
-  4,4,4,4,3,3,3,3,3 then 4 nine times, so P1 wins 5 holes: `[-5, 5]`.
-- **Actual**: `[4, -4]`. `strokesOnHoleFor(r, hc, h)` returns at most 2, so the strokes add up to
-  36 for any hc ≥ 36 (and 18 on a nine for any hc ≥ 18). The 40 handicap loses holes 1–4. Picked-up
-  holes (`pickUpGross`) are also scored off the capped table.
-- **Suspected function**: `strokesOnHoleFor()` in `src/js/app/08-game-setup.js`
-  (`hc >= 18 + a ? 2 : hc >= a ? 1 : 0`, and the `9 + k` branch for nines). It should be
-  `floor(hc / 18) + (hc % 18 >= a ? 1 : 0)` (per nine: `/ 9`). The stroke summary
-  (`strokesData`) and the scorecard dots only know "single" and "double" and need a "3+" case.
-- **Done when**: the strokes on a card always total the playing handicap, for any value up to the
-  largest one reachable; the stroke display handles 3+; the 36/18 limit in `checkStrokes` and
-  `genHdcp` in `test/invariants.test.js` is removed and the hunt passes.
-- **Size**: S · impact 5, confidence 5, effort 2
-- **Status**: In review (PR #139)
-
 ### B-013 · Bug: Vegas with a net 10+ scores it as two digits, so a 4 and a 10 beat a 5 and a 5 — score 10.0
 - **Found by**: reading the code while extending the hunt to blow-up holes, then confirmed by a probe.
   The hunt's monotonicity check passes because the number still rises with the score, just far too slowly.
@@ -304,29 +259,6 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Done when**: names show in full when they fit, truncating with an ellipsis only when needed; design audit passes.
 - **Size**: XS · impact 1, confidence 4, effort 2
 - **Status**: Ready
-
-### B-020 · Bug: Junk side bet without Snake records a Greenie as a 3-putt, so Greenies pay $0 — score 25.0
-- **Found by**: bug hunter, 2026-12-09, reading the bonus buttons while adding the Junk oracle to
-  `test/invariants.test.js`, then confirmed by rendering the hole in the sandbox and tapping the button.
-  The hunt cannot see it: the money math is right for what gets stored, but the button stores the wrong key.
-- **Minimal round**: 2 players A, B, hdcp 0, 9 holes, par 4. `gameType: "skins"`,
-  `gameOpts: { skinVal: 1, carry: false, strokeRule: 3 }`,
-  `sideBets: { junk: { on: true, val: 2 }, snake: { on: false }, skins: { on: false } }`.
-  On hole 1, tap **Greenie** for A.
-- **Expected**: A records a Greenie (`bonusPoints[0][0] = { 1: true }`) and the Junk bet pays `[2, -2]`.
-- **Actual**: the button is `addBonus(0,0,0)`, so it stores key 0, which is "3-Putt": `{ 0: true }`.
-  Junk pays `[0, 0]`. The Greenie button never lights up (it checks key 1), and every other button
-  is off by one: Sandy stores Greenie, ..., Polie stores Eagle. Those still pay, because junk
-  categories are all worth the same, but the card records the wrong thing. If the Snake side bet is
-  turned on later, a player who won a Greenie suddenly holds the snake.
-- **Suspected function**: `renderHole()` in `src/js/app/10-scoring.js`, bonus section. With side
-  bets the button list is `_idx = [snake ? 0, junk ? 1..6]`, and `awarded` / `removeBonusCategory`
-  use `_ci(c)`, but the add call is `addBonus(${s},${e},${c})` with the raw button position.
-  It should be `addBonus(s, e, _ci(c))`. Snake and Junk together happen to line up, so only Junk alone is wrong.
-- **Done when**: every side-bet button stores the category it shows, for Junk alone, Snake alone and
-  both; a test renders the hole, takes each button's `data-act`, and checks the stored key.
-- **Size**: XS · impact 5, confidence 5, effort 1
-- **Status**: In review (PR #136)
 
 ### B-021 · Bug: In a live Wolf round with fixed pairs, joining phones settle without the pairings — score 12.5
 - **Found by**: bug hunter, 2026-12-09, new live round-trip invariant (`checkLiveRoundTrip` in
@@ -611,6 +543,74 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 _(none yet)_
 
 ## Shipped
+
+### B-020 · Bug: Junk side bet without Snake records a Greenie as a 3-putt, so Greenies pay $0 — score 25.0
+- **Found by**: bug hunter, 2026-12-09, reading the bonus buttons while adding the Junk oracle to
+  `test/invariants.test.js`, then confirmed by rendering the hole in the sandbox and tapping the button.
+  The hunt cannot see it: the money math is right for what gets stored, but the button stores the wrong key.
+- **Minimal round**: 2 players A, B, hdcp 0, 9 holes, par 4. `gameType: "skins"`,
+  `gameOpts: { skinVal: 1, carry: false, strokeRule: 3 }`,
+  `sideBets: { junk: { on: true, val: 2 }, snake: { on: false }, skins: { on: false } }`.
+  On hole 1, tap **Greenie** for A.
+- **Expected**: A records a Greenie (`bonusPoints[0][0] = { 1: true }`) and the Junk bet pays `[2, -2]`.
+- **Actual**: the button is `addBonus(0,0,0)`, so it stores key 0, which is "3-Putt": `{ 0: true }`.
+  Junk pays `[0, 0]`. The Greenie button never lights up (it checks key 1), and every other button
+  is off by one: Sandy stores Greenie, ..., Polie stores Eagle. Those still pay, because junk
+  categories are all worth the same, but the card records the wrong thing. If the Snake side bet is
+  turned on later, a player who won a Greenie suddenly holds the snake.
+- **Suspected function**: `renderHole()` in `src/js/app/10-scoring.js`, bonus section. With side
+  bets the button list is `_idx = [snake ? 0, junk ? 1..6]`, and `awarded` / `removeBonusCategory`
+  use `_ci(c)`, but the add call is `addBonus(${s},${e},${c})` with the raw button position.
+  It should be `addBonus(s, e, _ci(c))`. Snake and Junk together happen to line up, so only Junk alone is wrong.
+- **Done when**: every side-bet button stores the category it shows, for Junk alone, Snake alone and
+  both; a test renders the hole, takes each button's `data-act`, and checks the stored key.
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Shipped (PR #136)
+
+### B-009 · Bug: strokes stop at 2 a hole, so playing handicaps over 36 (18 over a nine) lose strokes — score 12.5
+- **Found by**: invariant "strokes given total the course handicap" (`checkStrokes` in
+  `test/invariants.test.js`, now limited to 0–36 / 0–18 until this ships), confirmed by a probe.
+  Fails for every handicap above the cap, whatever the seed.
+- **Reachable**: indexes go from +10 to 54 (`parseHdcp`). Strokes are counted from the low player, so
+  a +5 against a 40 is 45 strokes, and a 54 against scratch on a 140 slope is 67.
+- **Minimal round**: 2 players, hdcp `-5` (plus 5) and `40`. `handicapMode: "full"`,
+  `gameOpts: { strokeRule: 3, matchFormat: "perhole", holeVal: 1 }`, `gameType: "match"`,
+  `selectedTee: { rating: 72, slope: 113, par: 72 }`, 18 holes, all par 4, stroke index = hole number.
+  Playing handicaps `[0, 45]`. Gross: P0 shoots 4 on every hole; P1 shoots 7 on holes 1–4 and 6 on holes 5–18.
+- **Expected**: 45 strokes means 3 strokes on index 1–9 and 2 on index 10–18. P1's nets are
+  4,4,4,4,3,3,3,3,3 then 4 nine times, so P1 wins 5 holes: `[-5, 5]`.
+- **Actual**: `[4, -4]`. `strokesOnHoleFor(r, hc, h)` returns at most 2, so the strokes add up to
+  36 for any hc ≥ 36 (and 18 on a nine for any hc ≥ 18). The 40 handicap loses holes 1–4. Picked-up
+  holes (`pickUpGross`) are also scored off the capped table.
+- **Suspected function**: `strokesOnHoleFor()` in `src/js/app/08-game-setup.js`
+  (`hc >= 18 + a ? 2 : hc >= a ? 1 : 0`, and the `9 + k` branch for nines). It should be
+  `floor(hc / 18) + (hc % 18 >= a ? 1 : 0)` (per nine: `/ 9`). The stroke summary
+  (`strokesData`) and the scorecard dots only know "single" and "double" and need a "3+" case.
+- **Done when**: the strokes on a card always total the playing handicap, for any value up to the
+  largest one reachable; the stroke display handles 3+; the 36/18 limit in `checkStrokes` and
+  `genHdcp` in `test/invariants.test.js` is removed and the hunt passes.
+- **Size**: S · impact 5, confidence 5, effort 2
+- **Status**: Shipped (PR #139)
+
+### B-014 · App does not open offline after a single launch — score 25.0
+- **Why**: Found by the speed guardian (2026-12-01, `docs/perf-baseline.md`).
+  `sw.js` `install` precaches only the static assets, not the shell, and the
+  first launch is not under the worker's control, so `index.html` is first
+  cached on the *second* launch. A player who installs the app at home, opens
+  it once, and drives to a course with no signal gets `net::ERR_FAILED`
+  instead of the app. Reproduced with the HTTP server stopped: 1 launch then
+  offline fails (with or without the HTTP cache); 2 launches then offline
+  opens and a round starts. `context.setOffline(true)` alone does NOT catch
+  this: in Playwright it does not apply to the worker's own fetches, so the
+  worker quietly fetches the shell from the server and the test passes.
+- **Done when**: `install` also caches the shell (both `./` and
+  `./index.html`, or one normalised key the fetch handler matches for both,
+  keeping the subpath-safe `SHELL_BASE` logic); `CACHE_NAME` bumped; the
+  single-launch check in `test/offline-launch.mjs` is enforced (set
+  `KNOWN_FAIL_SINGLE_LAUNCH = false`) and the rest of that file still passes.
+- **Touches**: `sw.js` (repo root, not `src/`), `test/offline-launch.mjs`
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Shipped (PR #144)
 
 ### B-035 · Same-session A/B launch timing so the 5% rule can be enforced — score 6.0
 - **Why**: Found by the speed guardian (2026-12-16). On unchanged code, interactive launch moved 620 → 350 → 478 ms over three weekly baselines. Numbers from different sessions can't tell a real slowdown from the host. A same-session alternating run (the guardian's scratch `ab.mjs`) did measure B-009 at +2.4%.
