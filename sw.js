@@ -1,4 +1,4 @@
-const CACHE_NAME = "thepress-shell-v9";
+const CACHE_NAME = "thepress-shell-v10";
 
 // The directory this worker was served from: "/" at a domain root, "/thepress/"
 // on a GitHub Pages project site. Everything else here is already relative --
@@ -9,6 +9,12 @@ const CACHE_NAME = "thepress-shell-v9";
 // the offline support this worker exists to provide -- on a course with no
 // signal, the one place it matters.
 const SHELL_BASE = self.location.pathname.replace(/[^/]*$/, "");
+
+// The app is one page with several addresses: "/", "/index.html", and either
+// with a query ("?watch=..."). They all share one cached copy under this key,
+// so launching by one address is enough to open by any other with no signal.
+const SHELL_KEY = SHELL_BASE;
+
 const STATIC_ASSETS = [
   "./manifest.json",
   "./logo.png",
@@ -19,14 +25,33 @@ const STATIC_ASSETS = [
   "./html2canvas.min.js",
 ];
 
+/**
+ * Save the app itself while installing. The first launch happens before this
+ * worker controls the page, so the fetch handler never sees that request:
+ * without this, a player who opened the app once at home had nothing cached on
+ * the course.
+ *
+ * This one throws on purpose. A failed install leaves the previous worker and
+ * its cache in place and the browser tries again on a later launch, whereas
+ * activating without a shell would delete the old cache and leave the phone
+ * with no offline copy at all. "no-cache" checks with the server, which
+ * normally answers "unchanged" instead of sending the page a second time.
+ */
+async function cacheShell(cache) {
+  const res = await fetch(new Request(SHELL_KEY, { cache: "no-cache", credentials: "same-origin" }));
+  if (!res.ok) throw new Error(`shell: HTTP ${res.status}`);
+  await cache.put(SHELL_KEY, res);
+}
+
 self.addEventListener("install", (event) => {
-  // Deliberately not cache.addAll(): that rejects atomically, so a single
-  // renamed or missing asset fails the whole install, the worker never
-  // activates, and the app silently loses offline support entirely. Cache
-  // each asset on its own and let the stragglers be fetched on demand.
+  // The other assets are deliberately not cache.addAll(): that rejects
+  // atomically, so a single renamed or missing asset fails the whole install,
+  // the worker never activates, and the app silently loses offline support
+  // entirely. Cache each asset on its own and let the stragglers be fetched
+  // on demand.
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      Promise.all(STATIC_ASSETS.map((a) => cache.add(a).catch(() => {})))
+      Promise.all([cacheShell(cache), ...STATIC_ASSETS.map((a) => cache.add(a).catch(() => {}))])
     )
   );
   self.skipWaiting();
@@ -95,7 +120,7 @@ self.addEventListener("fetch", (event) => {
       .then(async (res) => {
         if (!res || !res.ok) return res;
         const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match(req);
+        const cached = await cache.match(SHELL_KEY);
         if (cached) {
           const [a, b] = await Promise.all([
             cached.clone().text(),
@@ -103,7 +128,7 @@ self.addEventListener("fetch", (event) => {
           ]);
           if (a !== b) await announceUpdate();
         }
-        await cache.put(req, res.clone());
+        await cache.put(SHELL_KEY, res.clone());
         return res;
       })
       .catch(() => null);
@@ -116,7 +141,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches
         .open(CACHE_NAME)
-        .then((cache) => cache.match(req))
+        .then((cache) => cache.match(SHELL_KEY))
         // Only wait on the network when there is nothing cached to show.
         .then((cached) => cached || network.then((res) => res || Response.error()))
     );

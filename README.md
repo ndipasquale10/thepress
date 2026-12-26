@@ -78,8 +78,9 @@ Diagrams of the system, the money engine, live rounds, and CI live in
   cross-origin JavaScript in front of the scorecard, and in a dead zone the app
   never opened at all. Anything that genuinely needs the SDK (sign-in, joining
   a live round, a `?watch=` link) awaits `ensureFirebase()`.
-- **`sw.js`** — the service worker. Caches the shell and static assets
-  individually (never `addAll`, which fails atomically) and announces updates
+- **`sw.js`** — the service worker. Saves the app page while it installs, so
+  one launch with signal is enough to open offline. Caches the static assets
+  individually (never `addAll`, which fails atomically), and announces updates
   through the cache so a reloaded page still sees them.
 - **`src/`** — the readable source `index.html` is built from.
 - **`data/`, `scripts/`** — the course database, `build.js` (which assembles
