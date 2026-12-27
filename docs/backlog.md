@@ -325,26 +325,6 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: S · impact 4, confidence 4, effort 2
 - **Status**: Ready
 
-### B-024 · Bug: Changing the Wolf order while viewing an earlier hole erases picks already played — score 25.0
-- **Found by**: bug hunter, 2026-12-09, reading `saveEditRound()` next to `stakeChangeHole()`, then
-  confirmed by driving `saveEditRound()` in the sandbox.
-- **Minimal round**: 4 players A–D, hdcp 0, 9 holes, par 4, `gameType: "wolf"`,
-  `gameOpts: { wolfVal: 1, lone2x: true, strokeRule: 3 }`. Lone wolf on holes 1–3:
-  `wolfHoles: { 0: {wolf:0,partners:[]}, 1: {wolf:1,partners:[]}, 2: {wolf:2,partners:[]} }`.
-  Gross A `[4,4,4]`, B `[5,3,5]`, C `[5,5,5]`, D `[5,5,3]`. The player taps back to hole 1
-  (`currentHole: 0`), opens Edit Round, swaps B and C in the Wolf order, and saves.
-- **Expected**: `[6, 14, -18, -2]` before and after. Holes already played keep paying what they
-  were played for. Only holes not yet played follow the new order.
-- **Actual**: `[6, -2, -2, -2]`. The picks for holes 2 and 3 are deleted, so their money is gone.
-  From hole 4 (`currentHole: 3`) the same edit changes nothing.
-- **Suspected function**: `saveEditRound()` in `src/js/app/07-edit-round.js`:
-  `for (let h = state.currentHole; h < maxHole(); h++) … delete state.wolfHoles[h]`. Start from
-  `stakeChangeHole()` (the first hole not yet scored or conceded), as the stake edit does just below it.
-- **Done when**: a wolf-order edit never removes a pick on a scored or conceded hole, wherever the
-  player is looking; regression test for the round above.
-- **Size**: XS · impact 5, confidence 5, effort 1
-- **Status**: Ready
-
 ### B-025 · Bug: Adding a dot to a legacy numeric bonus record drops points (3 dots + 1 = 2) — score 15.0
 - **Found by**: bug hunter, 2026-12-09, reading `getBonusCount()` while writing the Dots/BBB oracle,
   then confirmed with `addBonus()` in the sandbox.
@@ -543,6 +523,26 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 _(none yet)_
 
 ## Shipped
+
+### B-024 · Bug: Changing the Wolf order while viewing an earlier hole erases picks already played — score 25.0
+- **Found by**: bug hunter, 2026-12-09, reading `saveEditRound()` next to `stakeChangeHole()`, then
+  confirmed by driving `saveEditRound()` in the sandbox.
+- **Minimal round**: 4 players A–D, hdcp 0, 9 holes, par 4, `gameType: "wolf"`,
+  `gameOpts: { wolfVal: 1, lone2x: true, strokeRule: 3 }`. Lone wolf on holes 1–3:
+  `wolfHoles: { 0: {wolf:0,partners:[]}, 1: {wolf:1,partners:[]}, 2: {wolf:2,partners:[]} }`.
+  Gross A `[4,4,4]`, B `[5,3,5]`, C `[5,5,5]`, D `[5,5,3]`. The player taps back to hole 1
+  (`currentHole: 0`), opens Edit Round, swaps B and C in the Wolf order, and saves.
+- **Expected**: `[6, 14, -18, -2]` before and after. Holes already played keep paying what they
+  were played for. Only holes not yet played follow the new order.
+- **Actual**: `[6, -2, -2, -2]`. The picks for holes 2 and 3 are deleted, so their money is gone.
+  From hole 4 (`currentHole: 3`) the same edit changes nothing.
+- **Suspected function**: `saveEditRound()` in `src/js/app/07-edit-round.js`:
+  `for (let h = state.currentHole; h < maxHole(); h++) … delete state.wolfHoles[h]`. Start from
+  `stakeChangeHole()` (the first hole not yet scored or conceded), as the stake edit does just below it.
+- **Done when**: a wolf-order edit never removes a pick on a scored or conceded hole, wherever the
+  player is looking; regression test for the round above.
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Shipped (PR #146)
 
 ### B-020 · Bug: Junk side bet without Snake records a Greenie as a 3-putt, so Greenies pay $0 — score 25.0
 - **Found by**: bug hunter, 2026-12-09, reading the bonus buttons while adding the Junk oracle to
