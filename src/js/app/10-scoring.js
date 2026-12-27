@@ -905,19 +905,22 @@ function removeBonus(e, t) {
     debouncedSave(),
     renderHole());
 }
-function getWolfForHole(e) {
-  const n = state.players.length;
-  if (!n) return 0;
-  if (state.wolfBreakouts) {
-    const b = state.wolfBreakouts[e];
-    if (Number.isInteger(b) && b >= 0 && b < n) return b;
-  }
-  const ord = state.gameOpts && state.gameOpts.wolfOrder;
-  if (Array.isArray(ord) && ord.length === n) {
-    const w = ord[((e % n) + n) % n];
-    if (Number.isInteger(w) && w >= 0 && w < n) return w;
-  }
-  return e % n;
+/* Whose turn it is to be Wolf: a Breakout, else the rotation. */
+function scheduledWolfForHole(hole) {
+  const breakout = state.wolfBreakouts && state.wolfBreakouts[hole];
+  return Number.isInteger(breakout) && breakout >= 0 && breakout < state.players.length
+    ? breakout
+    : rotationWolfForHole(hole);
+}
+/* The Wolf on a hole. Once a pick is made, that is the Wolf it was made with,
+   because that is who the hole pays: after the order is edited mid-round, the
+   schedule would name somebody else on a hole already played, and touching the
+   pick there would re-price it for them. */
+function getWolfForHole(hole) {
+  const picked = state.wolfHoles && state.wolfHoles[hole] && state.wolfHoles[hole].wolf;
+  return Number.isInteger(picked) && picked >= 0 && picked < state.players.length
+    ? picked
+    : scheduledWolfForHole(hole);
 }
 function rotationWolfForHole(e) {
   const n = state.players.length;

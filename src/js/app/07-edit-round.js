@@ -275,9 +275,12 @@ function saveEditRound() {
       _erWolfOrder.some((v, i) => _prev[i] !== v)
     ) {
       state.gameOpts.wolfOrder = [..._erWolfOrder];
-      for (let h = state.currentHole; h < maxHole(); h++) {
+      /* Picks on holes already played stay, and so does their money. Not from
+         the hole on screen: tapping back to hole 1 used to erase every pick
+         made since. */
+      for (let h = stakeChangeHole(); h < maxHole(); h++) {
         const wh = state.wolfHoles[h];
-        if (wh && Number.isInteger(wh.wolf) && wh.wolf !== getWolfForHole(h))
+        if (wh && Number.isInteger(wh.wolf) && wh.wolf !== scheduledWolfForHole(h))
           delete state.wolfHoles[h];
       }
     }

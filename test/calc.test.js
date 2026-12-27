@@ -2676,5 +2676,52 @@ console.log('Bonus buttons, audit of B-020: main games and no side bets keep the
   vm.runInContext('state.sideBets = defaultSideBets()', context);
 }
 
+// ---------------------------------------------------------------------------
+// B-024: a Wolf order edit leaves the holes already played alone, wherever the
+// player happens to be looking when they save it.
+// ---------------------------------------------------------------------------
+{
+  const lone = (wolf) => ({ wolf, partners: [] });
+  const round = (over) => freshStateLiteral(Object.assign({
+    players: ['A', 'B', 'C', 'D'].map((name) => ({ name, hdcp: 0 })),
+    pars: Array(18).fill(4), holeCount: 9, handicapMode: 'none', gameType: 'wolf', started: true,
+    gameOpts: { wolfVal: 1, lone2x: true, strokeRule: 3 },
+    scores: { 0: { 0: 4, 1: 4, 2: 4 }, 1: { 0: 5, 1: 3, 2: 5 }, 2: { 0: 5, 1: 5, 2: 5 }, 3: { 0: 5, 1: 5, 2: 3 } },
+    wolfHoles: { 0: lone(0), 1: lone(1), 2: lone(2) }, wolfBreakouts: {}, pickedUp: {},
+  }, over));
+  const read = (expr) => JSON.parse(vm.runInContext(`JSON.stringify(${expr})`, context));
+  const reorder = (order) => vm.runInContext(`_erWolfOrder = ${JSON.stringify(order)}; saveEditRound()`, context);
+  const paid = [6, 14, -18, -2];
+  for (const currentHole of [0, 1, 2, 3]) {
+    loadState(round({ currentHole }));
+    assertEqual(read('calcWolfMoney()'), paid, `wolf order, on hole ${currentHole + 1}: money before the edit`);
+    reorder([0, 2, 1, 3]);
+    assertEqual(read('state.gameOpts.wolfOrder'), [0, 2, 1, 3], `wolf order, on hole ${currentHole + 1}: the edit is saved`);
+    assertEqual(read('calcWolfMoney()'), paid, `wolf order, on hole ${currentHole + 1}: played holes still pay the same`);
+    assertEqual(read('[0,1,2].map(getWolfForHole)'), [0, 1, 2], `wolf order, on hole ${currentHole + 1}: played holes still name the Wolf they were played with`);
+    assertEqual(read('[4,5,6].map(getWolfForHole)'), [0, 2, 1], `wolf order, on hole ${currentHole + 1}: holes to come follow the new order`);
+  }
+  // Correcting the pick on a played hole keeps its Wolf: B partners D on hole 2.
+  loadState(round({ currentHole: 3 }));
+  reorder([0, 2, 1, 3]);
+  vm.runInContext('toggleWolfPartner(1, 3)', context);
+  assertEqual(read('[state.wolfHoles[1].wolf, state.wolfHoles[1].partners]'), [1, [3]], 'wolf order: a corrected pick on a played hole keeps its Wolf');
+  // Picks made ahead on holes nobody has played: dropped if their Wolf changed
+  // (even behind the hole on screen), kept if not.
+  loadState(round({ currentHole: 6, wolfHoles: { 0: lone(0), 1: lone(1), 2: lone(2), 3: lone(3), 5: lone(1) } }));
+  reorder([0, 2, 1, 3]);
+  assertEqual(read('Object.keys(state.wolfHoles)'), ['0', '1', '2', '3'], 'wolf order: an unplayed pick goes only if its Wolf changed');
+  // A conceded hole is played, scores or not. A Breakout still outranks the order.
+  loadState(round({
+    currentHole: 0,
+    wolfHoles: { 0: lone(0), 1: lone(1), 2: lone(2), 3: lone(3), 5: { wolf: 1, partners: [], conceded: 'sheep' }, 6: lone(0) },
+    wolfBreakouts: { 6: 0, 7: 0 },
+  }));
+  const conceded = read('calcWolfMoney()');
+  reorder([0, 2, 1, 3]);
+  assertEqual(read('calcWolfMoney()'), conceded, 'wolf order: a conceded hole keeps its pick and its money');
+  assertEqual(read('[getWolfForHole(6), getWolfForHole(7), !!state.wolfHoles[6]]'), [0, 0, true], 'wolf order: a Breakout and the pick made on it survive');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);
