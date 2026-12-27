@@ -172,3 +172,13 @@ bottom) and reads the last few before starting the next. Format:
 - Lesson: to test an outage, make the server answer 503. Python's file server
   answers 200 with a folder listing when `index.html` is missing, which looks
   like a working page to the worker.
+
+## 2026-12-27 · B-024 Wolf order edit erased played picks (owner request)
+- Outcome: shipped PR #146, outside the weekly cycle, no subagents.
+- Found on the way: a played hole looked its Wolf up in the new order, so it
+  named the wrong player and a corrected pick there paid them. `getWolfForHole()`
+  now answers with the Wolf the pick was made with; use `scheduledWolfForHole()`
+  for whose turn it is.
+- Follow-ups added: none.
+- Lesson: when a fix keeps old data that used to be deleted, check every screen
+  that reads it. The Edit Round hint already promised the right behaviour.
