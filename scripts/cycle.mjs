@@ -21,6 +21,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { changedCards, whoReviews } from "./reviewers.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const NOTES = resolve(process.env.NOTEBOOK || resolve(ROOT, "../notebook"));
@@ -28,7 +29,7 @@ const BACKLOG = resolve(NOTES, "docs/backlog.md");
 const LOG = resolve(NOTES, "docs/agent-log.md");
 const REPO = "ndipasquale10/thepress";
 
-const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 26 }).trim();
 const gh = (path) => JSON.parse(execFileSync("gh", ["api", `repos/${REPO}/${path}`], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 26 }));
 const stop = (message) => {
   console.error(`cycle: ${message}`);
@@ -108,19 +109,12 @@ function reviewers() {
     ...git("ls-files", "--others", "--exclude-standard").split("\n"),
   ].filter(Boolean);
   if (!files.length) return console.log("No change against origin/main.");
-  const added = git("diff", "origin/main", "--", "src/js").split("\n").filter((l) => /^[+-](?![+-])/.test(l)).join("\n");
   const hit = (re) => files.filter((f) => re.test(f));
-  const rows = [["code-reviewer", "every change"]];
-  const add = (who, found, why) => found.length && rows.push([who, `${why}: ${found.slice(0, 4).join(", ")}${found.length > 4 ? ", …" : ""}`]);
-  add("money-auditor", hit(/^src\/js\/app\/(0[5-9]|1[0-4]|17|23|26|27)-/), "money, strokes or round state");
-  add("qa-tester", hit(/^(index\.html|sw\.js|manifest\.json)$/), "the app changed");
-  const live = hit(/^(src\/js\/cloud\/|firestore\.rules)/);
-  if (/\b(startRound|repeatLastRound|finishRound|serializeRound|liveCode|isLive\w*)\b/.test(added)) live.push("round start/finish or live state in the diff");
-  add("live-rounds-specialist", live, "live rounds or the stored round");
-  const look = hit(/^src\/css\//);
-  if (/<\/?[a-z]+[ >]|class(Name|List)/.test(added)) look.push("markup in the diff");
-  add("design-reviewer", look, "looks");
-  add("speed-guardian", hit(/^(sw\.js|manifest\.json|src\/js\/boot\/|src\/css\/01-fonts)/), "launch, offline or updates");
+  const courses = "data/courses.json";
+  const cards = files.includes(courses)
+    ? changedCards(JSON.parse(git("show", `origin/main:${courses}`)), JSON.parse(readFileSync(resolve(ROOT, courses), "utf8")))
+    : [];
+  const rows = whoReviews({ files, diff: git("diff", "-U0", "origin/main", "--", "src/js"), cards });
   for (const [who, why] of rows) console.log(`${who.padEnd(23)} ${why}`);
   const notebook = hit(/^(docs\/(backlog|agent-log|perf-baseline|whats-new)\.md|CHANGELOG\.md|\.claude\/)/);
   if (notebook.length) console.log(`\nWARNING: notebook files don't belong in an item PR: ${notebook.join(", ")}`);
