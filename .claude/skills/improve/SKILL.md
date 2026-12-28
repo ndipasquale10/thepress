@@ -6,22 +6,26 @@ description: Run one improvement cycle on The Press as the team lead - pick the 
 # The Press — improvement cycle (Lead playbook)
 
 You are the **Lead**. You coordinate; the subagents in `.claude/agents/` do
-the work. You ship **one focused pull request per cycle**, and the owner
-merges it. You never merge, approve, force-push, or push to `main`.
+the work. You ship **one focused item per cycle**, plus a few small fixes when
+there is room, and the owner merges. You never merge, approve, force-push, or push to `main`.
 
-## Two kinds of pull request
+## Three kinds of pull request
 - **The item PR**: one backlog item. Only `src/`, `index.html`, `data/` and
   the item's tests.
+- **The small-fix PR**: up to three extra-small items that can't change money,
+  titled `[agents] Small fixes: <the fixes, in a few words>`. Built after the
+  item PR is open (step 8). There is **one at a time**: while it is open, don't
+  start another.
 - **The notebook PR**: the team's own files, on an `agents/notebook-…` branch,
   titled `[agents] Notebook: health check and backlog`. It holds
   `docs/backlog.md`, `docs/agent-log.md`, `docs/perf-baseline.md`,
   `CHANGELOG.md`, `docs/whats-new.md`, the bug hunter's
   `test/invariants.test.js` additions, and lessons added to agent files.
-  If your prompt asks for "one PR", that is the item PR; this one is extra.
+  If your prompt asks for "one PR", that is the item PR; the others are extra.
   There is **one at a time**: if it is still open, push to it instead of
   opening another.
 
-Never put a notebook file in an item PR. When both travelled together, every
+Never put a notebook file in an item PR or a small-fix PR. When both travelled together, every
 open item PR conflicted with the next one on those files alone, and the bugs
 filed in an unmerged PR were invisible to the next cycle. (One exception: an
 item that deliberately changes a rule `test/invariants.test.js` checks
@@ -30,8 +34,8 @@ updates that check itself, with the reason in the PR.)
 ## How the cycle runs
 ```
 0 bearings ─┬─ health check, in the background ───────────────┬─ 7 ship the notebook PR
-            └─ 2 pick → 3 build → 4 gate → 5 all reviewers ───┴─ 6 fix or finish → 7 ship the item PR
-                                                                 then the speed baseline, on a quiet machine
+            └─ 2 pick → 3 build → 4 gate → 5 all reviewers ───┴─ 6 fix or finish → 7 ship the item PR → 8 small fixes
+                                                                 then the speed baseline, on a quiet machine, last
 ```
 The item never waits for the health check, and the health check never changes
 this week's item: what the hunt finds goes in the queue. If your prompt lists
@@ -54,9 +58,11 @@ cost. So:
 1. Read `CLAUDE.md`, then run `npm run cycle`. It checks this session can
    push, makes or updates the notebook worktree (`../notebook`; a new notebook
    branch if no notebook PR is open), sets backlog statuses from what GitHub
-   says, and prints the open item PRs, the queue and the last three log
-   entries. If it says the session can't push, tell the owner and stop.
-2. Act on the open item PRs it lists:
+   says, and prints the open agent PRs, the queue, the small-fix candidates
+   and the last three log entries. If it says the session can't push, tell
+   the owner and stop.
+2. Act on the open PRs it lists (a repair can be to either kind; only item
+   PRs count towards the 2):
    - One with a **merge conflict**, failing CI or unanswered review
      comments: **fix that PR this cycle instead of starting new work**. For a
      conflict: `git merge origin/main` on its branch, never rebase; keep both
@@ -168,14 +174,14 @@ says STALE, gate once more: what ships is what passed.
    `index.html` and any tests. Push with `git push -u origin <branch>`.
 2. Open the item PR in the format below **as soon as it is ready**, whether
    or not the health check is done.
-3. Finish the notebook. When the bug hunt is back and nothing else is
+3. Finish the notebook, after step 8. When the bug hunt is back and nothing else is
    running, call **speed-guardian** for this week's baseline (if the app
    hasn't changed since the last entry, add that line yourself instead). Then
    `npm run cycle -- status B-### "In review (PR #…)"` (it is `Shipped` only
    once merged) and append an entry to `docs/agent-log.md`, under 25 lines:
    date · item · outcome · what reviewers caught · areas the bug hunter read ·
    follow-ups filed · one lesson for next time · **Cost**: minutes from start
-   to item PR, rounds, and each subagent's minutes and tokens (they are in the
+   to item PR, minutes the small fixes added, rounds, and each subagent's minutes and tokens (they are in the
    notice you get when it finishes). If one agent took much longer than in the
    last entries, say why. Commit, push, open or update the notebook PR.
 4. **Make the lesson stick.** If it is a rule every future cycle needs, or
@@ -229,8 +235,39 @@ says STALE, gate once more: what ships is what passed.
    the notebook PR's CI once instead: each wake-up re-reads this whole
    conversation.
 
+## 8. Small fixes
+The queue grows faster than one item a week clears it, and much of it is tiny.
+Once the item PR is open, go back for up to **three** of them. Skip this step
+if a small-fix PR is still open, if 2 or more item PRs are waiting (this
+week's included), or if this week's item ended up `Blocked`.
+
+1. **Pick** from the `SMALL-FIX CANDIDATES` in `npm run cycle`, highest score
+   first, whatever the queue says about bugs going first. An item qualifies
+   only if **all** of these hold:
+   - size XS, `Ready`, and still true on `origin/main`;
+   - it can't change what anyone is paid, the strokes they get, live rounds,
+     `firestore.rules`, or what a saved round stores or shows as paid. Anything
+     that could, however small, is an item of its own;
+   - it touches no function that the item PR or another small fix here touches.
+   Fewer than three is fine. If none qualify, stop here.
+2. **Build** on a new branch from `origin/main`, `agents/small-fixes-<date>`,
+   never on top of the item branch. Mark each item `In progress`, then brief one
+   **builder** with all of them. Each fix gets its own test, put beside related
+   tests and not at the end of the file, where the item PR's tests are likely
+   to be.
+3. **Gate and review** as in steps 4 and 5, with the reviewers
+   `npm run cycle -- reviewers` lists. If compare shows **any** money
+   difference, the fix that caused it doesn't belong here: take it out.
+4. **One round only.** If a reviewer objects to a fix, have the builder take
+   that fix out, set the item back to `Ready` with what was learned, gate once
+   more and get code-reviewer's approval of what is left. Never spend a second
+   round on a small fix.
+5. **Ship** it like the item PR (step 7), with one bullet per fix under "What
+   changes in the app", its B-### and its own "Try it" line. Money math must
+   read "Unchanged". Set each item to `In review (PR #…)` with the same number.
+
 ## Ground rules
-- One item, one PR. Never bundle. The notebook is the only other PR.
+- One item, one PR. Never bundle, except the small fixes in step 8.
 - Tests only grow. Never skip, loosen or delete a test or audit budget.
 - Never touch deploy workflows, secrets, or production Firebase config.
 - When unsure whether something is the owner's call, mark it

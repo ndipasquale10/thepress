@@ -141,6 +141,7 @@ function start() {
     stop(`can't list pull requests: ${reason(e)}`);
   }
   const isNotebook = (p) => /^\[agents\] Notebook/i.test(p.title);
+  const isSmall = (p) => /^\[agents\] Small fixes/i.test(p.title);
   const notebook = open.find(isNotebook);
 
   if (!existsSync(NOTES)) {
@@ -171,9 +172,11 @@ function start() {
     }
   }
 
-  const waiting = open.filter((p) => !isNotebook(p)).sort((a, b) => a.number - b.number);
+  const oldestFirst = (a, b) => a.number - b.number;
+  const waiting = open.filter((p) => !isNotebook(p) && !isSmall(p)).sort(oldestFirst);
+  const small = open.filter(isSmall).sort(oldestFirst);
   console.log(`\nOPEN ITEM PRs: ${waiting.length || "none"}${waiting.length >= 2 ? " · 2 or more: start no new work except an Owner's pick" : ""}`);
-  for (const p of waiting) {
+  const show = (p) => {
     // GitHub works mergeability out on request, so the first answer is often null.
     let pr = gh(`pulls/${p.number}`);
     for (let i = 0; pr.mergeable === null && i < 5; i++) {
@@ -185,7 +188,10 @@ function start() {
     const running = checks.some((c) => c.status !== "completed");
     const merge = pr.mergeable === null ? "mergeability unknown" : pr.mergeable ? "merges cleanly" : "CONFLICT: repair it first";
     console.log(`  #${p.number} ${p.title}\n     ${p.head.ref} · ${merge} · CI ${bad.length ? `FAILING (${bad.join(", ")})` : running ? "running" : checks.length ? "green" : "has not run"} · ${pr.comments + pr.review_comments} comments`);
-  }
+  };
+  waiting.forEach(show);
+  console.log(`\nSMALL-FIX PR: ${small.length ? "open, so no small fixes this week" : "none open"}`);
+  small.forEach(show);
 
   const { items } = readBacklog();
   const ready = items.filter((it) => /^(Ready|In progress)/.test(it.status));
@@ -193,6 +199,11 @@ function start() {
   ready.sort((a, b) => rank(b) - rank(a) || b.score - a.score);
   console.log(`\nQUEUE · ${ready.length} ready · next free ID ${nextId(items)}\nOwner's pick first, then bugs, then the rest, each by score. A bug that makes money wrong beats one that doesn't: you judge that.`);
   for (const it of ready) console.log(`  ${it.id} ${String(it.score).padStart(4)}  ${it.title}${/^Ready$/.test(it.status) ? "" : `  [${it.status}]`}`);
+
+  // By score alone: a small fix waits behind every bug in the queue above.
+  const tiny = ready.filter((it) => /^Ready\b/.test(it.status) && /^- \*\*Size\*\*: *XS\b/m.test(it.block)).sort((a, b) => b.score - a.score);
+  console.log(`\nSMALL-FIX CANDIDATES · ${tiny.length} extra small\nOnly those that can't change money, strokes, live rounds or saved rounds: read the item to judge that.`);
+  for (const it of tiny) console.log(`  ${it.id} ${String(it.score).padStart(4)}  ${it.title}`);
 
   const entries = readFileSync(LOG, "utf8").split(/^(?=## \d{4}-)/m).slice(1);
   console.log(`\nLAST 3 LOG ENTRIES\n\n${entries.slice(-3).join("").trimEnd()}`);
