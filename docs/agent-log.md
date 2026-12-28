@@ -182,3 +182,15 @@ bottom) and reads the last few before starting the next. Format:
 - Follow-ups added: none.
 - Lesson: when a fix keeps old data that used to be deleted, check every screen
   that reads it. The Edit Round hint already promised the right behaviour.
+
+## 2026-12-28 · Small-fix PR and reviewer picker (owner request)
+- Outcome: playbook and scripts changed; no app change.
+- Found: 38 items Ready and one shipped a week, 15 of them extra small. The
+  picker never called the money auditor for a changed course card or the
+  Settle screen.
+- Changes: (1) step 8: after the item PR, up to three extra-small fixes that
+  can't change money go out in one small-fix PR, with one review round.
+  (2) `npm run cycle` lists the candidates. (3) The picker compares course
+  cards and reads the changed lines for money terms (PR #148).
+- Lesson: step 8 hasn't run in a real cycle yet. Record the minutes it adds,
+  and whether any fix had to be taken out.
