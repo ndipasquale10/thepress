@@ -610,7 +610,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Tried, 2026-12-30**: the one-line fix is right for the results screen but not enough. The viewed round stays in `state` after its results close, so its tee does too, and everything that reads the tee next has to be told whose it is. Three review rounds each found another reader (Settle, the Haymarket quota preview, a live update landing), then the round limit stopped it.
 - **What is left**: `_liveRoundId` can pick up the viewed round's id. (a) Tap Go Live on weak signal, open an old round, the write completes, another phone scores: Settle shows $4 instead of $1. (b) A pending save lands while the old round is open: $7 instead of $2. Display only; stored and shared rounds are untouched. The live-rounds specialist tried a fix on a scratch copy and both cases then matched main: in `shareRoundLive()` read `state.roundId` before any `await`; in `pushLiveProgress()` don't set the id while `_teeBeforeView` is set.
 - **Where the work is**: commit `a7be027` on branch `agents/B-033-history-tee` (don't delete it): fix, tests, and the 2 flow checks that still fail. The branch tip reverts it. Up to `5c4883a` code review, the money audit and QA approved, and the gate passed.
-- **To unblock**: the owner allows one more round on that branch, or B-057 is built so that viewing a round no longer overwrites what setup and live rounds use, which removes the cause of both.
+- **Owner's decision, 2026-12-30**: doesn't have to be fixed. Don't pick it up again unless the owner asks. B-057 may still remove the cause.
 - **Status**: Blocked
 
 ## Shipped

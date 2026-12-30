@@ -219,3 +219,5 @@ bottom) and reads the last few before starting the next. Format:
   final context: builder 14 / 211k, QA 13 / 190k, money 12 / 198k, code review
   12 / 162k, live 7 / 124k, bug hunter 5 / 163k, release notes 1 / 32k, speed
   6 / 45k.
+- Owner's decisions: B-033 doesn't have to be fixed. Nassau rounds saved before
+  #140 may show the corrected money when reopened; that exception is accepted.
