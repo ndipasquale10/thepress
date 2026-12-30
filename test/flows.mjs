@@ -684,6 +684,53 @@ if (mine()) {
 }
 
 /**
+ * An old round takes its strokes from the tee saved on the round, so viewing it
+ * puts that tee in state (B-033). It must not still be there when the next
+ * round tees off, whichever way the results were closed.
+ */
+section("Viewing an old round uses its tee, and the next round does not");
+if (mine()) {
+  const { ctx, p, errors } = await page();
+  await p.evaluate(() => {
+    const all = JSON.parse(localStorage.getItem("golfRounds"));
+    const each = (v) => Object.fromEntries(Array.from({ length: 18 }, (_, h) => [h, v]));
+    all.oldtee = {
+      id: "oldtee", course: "Old Tee GC", finished: true, started: false,
+      date: "2099-01-01T12:00:00Z", finishedDate: "2099-01-01T16:00:00Z",
+      players: [{ name: "Ann", hdcp: 0 }, { name: "Bo", hdcp: 20 }],
+      pars: Array(18).fill(4), hdcps: Array.from({ length: 18 }, (_, h) => h + 1),
+      holeCount: 18, gameType: "match", gameOpts: { matchFormat: "perhole", holeVal: 1 },
+      handicapMode: "course", selectedTee: { name: "Blue", rating: 72, slope: 140 },
+      scores: { 0: each(4), 1: each(5) }, money: [-7, 7],
+    };
+    localStorage.setItem("golfRounds", JSON.stringify(all));
+  });
+  for (const way of ["Done", "Back"]) {
+    await p.evaluate(() => enterScreen("season"));
+    await p.click(`.round-card.history[data-act*="oldtee"]`);
+    await p.waitForSelector("#results-modal:not(.hidden)");
+    const strokes = await p.$$eval("#results-modal .results-phdcp", (els) => els.map((e) => e.textContent));
+    ok(strokes.join() === "(0 strokes),(25 strokes)", `${way}: the old round shows the strokes it was paid on`, strokes.join());
+    if (way === "Done") await p.click("#results-modal .results-actions .btn.ghost");
+    else await p.evaluate(() => history.back());
+    await p.waitForSelector("#results-modal", { state: "hidden" });
+    const next = await p.evaluate(() => {
+      enterScreen("setup");
+      window.showStrokes = () => {};
+      selectGameType("skins");
+      startRound();
+      const out = { started: state.started, tee: state.selectedTee, tees: state.players.map((x) => x.tee || null) };
+      state.started = false;
+      state.roundId = null;
+      return out;
+    });
+    ok(next.started && !next.tee && next.tees.every((x) => !x), `${way}: the next round is not played off its tee`, JSON.stringify(next));
+  }
+  ok(errors.length === 0, "viewing an old round: no page errors", errors[0] || "");
+  await ctx.close();
+}
+
+/**
  * Three ways a round can arrive malformed and be rendered anyway. The importer
  * accepts any JSON with a `rounds` object, and Firebase sync and the live share
  * code deliver rounds nobody on this device typed, so "the app wrote it" is not

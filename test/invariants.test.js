@@ -1009,12 +1009,8 @@ function checkRulesOracle(r, full) {
 }
 
 // Viewing a finished round (History) from a fresh launch shows the money it
-// was settled for. Rounds that take strokes from the round's selectedTee
-// rather than each player's stamped tee are left out: viewFinishedRound()
-// does not restore selectedTee (filed by the 2026-12-16 hunt, "Bug: Viewing an
-// old finished round re-strokes it without its tee"); widen when it ships.
+// was settled for.
 function checkViewFinished(r, full) {
-  if (r.selectedTee && (r.handicapMode === 'course' || r.players.some((p) => !p.tee))) return;
   checks++;
   setState(Object.assign(clone(r), { roundId: r.id }));
   ctx.saveCurrentRound();

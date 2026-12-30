@@ -1725,6 +1725,58 @@ assertEqual(
   'a corrupt buffer is cleared rather than parsed on every read',
 );
 
+// --- Viewing a finished round: its own tee, whatever this phone had in state ---
+// History re-computes a round when it is opened. Rounds from before each player
+// carried a tee take their strokes from the round's selectedTee (B-033).
+console.log('History: a finished round is viewed off the tee it was played from (B-033)');
+{
+  const read = (expr) => JSON.parse(vm.runInContext(`JSON.stringify(${expr})`, context));
+  const blue = { name: 'Blue', rating: 72, slope: 140 };
+  const red = { name: 'Red', rating: 70, slope: 90 };
+  const card = (over) => freshStateLiteral(Object.assign({
+    id: 'v1', course: 'Old', finished: true, started: false,
+    players: [{ name: 'A', hdcp: 0 }, { name: 'B', hdcp: 20 }],
+    handicapMode: 'course', gameType: 'match', gameOpts: { matchFormat: 'perhole', holeVal: 1 },
+    selectedTee: blue, scores: scoresFor([Array(18).fill(4), Array(18).fill(5)]),
+  }, over));
+  // Everything after the money (drawing the results) is not under test.
+  vm.runInContext('globalThis.__realFinish = finishRound; finishRound = () => {}; globalThis.__realEnter = enterScreen; enterScreen = () => {};', context);
+  const view = (saved, teeInState) => {
+    loadState(freshStateLiteral({ selectedTee: teeInState, started: false, roundId: saved.id }));
+    vm.runInContext(`localStorage.clear(); localStorage.setItem("golfRounds", ${JSON.stringify(JSON.stringify({ [saved.id]: saved }))});`, context);
+    const before = read('localStorage.getItem("golfRounds")');
+    call('viewFinishedRound', saved.id);
+    const shown = [read('getPlayingHandicaps()'), read('roundNetsToCents(calcMoney())')];
+    assertEqual(read('localStorage.getItem("golfRounds")'), before, '  the saved round is not rewritten');
+    return shown;
+  };
+  const withTee = card(), noTee = card({ selectedTee: null });
+  const rule3 = card({ handicapMode: 'full', gameOpts: { matchFormat: 'perhole', holeVal: 1, strokeRule: 3 } });
+  const unsaved = card(); delete unsaved.selectedTee;
+  for (const [from, tee] of [['a fresh launch', null], ["another round's tee in state", red]]) {
+    assertEqual(view(withTee, tee), [[0, 25], [-7, 7]], `from ${from}: B plays off 25 and it shows [-7, 7] as paid`);
+    assertEqual(view(rule3, tee), [[0, 25], [-7, 7]], `from ${from}: a rule-3 round with no player tees shows [-7, 7] as paid`);
+    assertEqual(view(noTee, tee), [[0, 20], [-2, 2]], `from ${from}: a round saved with no tee plays off 20 and shows [-2, 2]`);
+    assertEqual(view(unsaved, tee), [[0, 20], [-2, 2]], `from ${from}: a round saved before tees were stored does too`);
+  }
+
+  // Looking at an old round does not choose the next round's tees: once it is
+  // closed, the tee being set up is back, or none.
+  for (const close of ['closeFinishRound()', 'closeModal("results-modal")'])
+    for (const tee of [null, red]) {
+      view(withTee, tee);
+      call('viewFinishedRound', withTee.id); // a second look keeps the first tee
+      vm.runInContext(close, context);
+      assertEqual(read('state.selectedTee'), tee, `${close}: the tee in setup is ${tee ? 'still Red' : 'still unset'}`);
+      call('stampPlayerTees');
+      assertEqual(read('state.players.map((p) => p.tee ? p.tee.name : null)'), Array(2).fill(tee ? 'Red' : null), '  and the next round is stamped with that');
+    }
+  // A round opened to play afterwards keeps its own tee when its results close.
+  vm.runInContext('state.selectedTee = { name: "White", rating: 71, slope: 120 }; closeFinishRound();', context);
+  assertEqual(read('state.selectedTee.name'), 'White', 'closing the results of a round just played leaves its tee alone');
+  vm.runInContext('finishRound = globalThis.__realFinish; enterScreen = globalThis.__realEnter; localStorage.clear(); state.selectedTee = null; state.roundId = null;', context);
+}
+
 // --- Picking up: a real thing that happens, scored by a real rule ---
 // Before this there was no way to say "I put it in my pocket", so people typed
 // a number they made up and the money engine settled on it. A pick-up now

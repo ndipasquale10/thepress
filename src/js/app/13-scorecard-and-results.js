@@ -1221,37 +1221,47 @@ async function confirmLeaveActiveRound(what) {
     ))
   );
 }
-async function viewFinishedRound(e) {
-  const t = readRounds()[e];
-  if (!t) return;
-  if (t.id !== state.roundId && !(await confirmLeaveActiveRound("this finished round"))) return;
+/* An old round is viewed off its own tee, but looking at it does not choose the
+   next round's: the tee that was in state goes back when the results close.
+   undefined while no finished round is being viewed. */
+let _teeBeforeView;
+function restoreTeeAfterView() {
+  if (void 0 === _teeBeforeView) return;
+  ((state.selectedTee = _teeBeforeView), (_teeBeforeView = void 0), invalidateHdcpCache());
+}
+async function viewFinishedRound(roundId) {
+  const saved = readRounds()[roundId];
+  if (!saved) return;
+  if (saved.id !== state.roundId && !(await confirmLeaveActiveRound("this finished round"))) return;
   state.started && saveCurrentRound();
-  ((state.roundId = t.id),
-    (state.course = t.course),
-    (state.gameType = t.gameType),
-    (state.gameOpts = t.gameOpts),
-    (state.sideBets = Object.assign(defaultSideBets(), t.sideBets || {})),
-    (state.players = t.players),
-    (state.pars = t.pars),
-    (state.hdcps = t.hdcps),
-    (state.scores = t.scores),
-    (state.bonusPoints = t.bonusPoints || {}),
-    (state.wolfHoles = t.wolfHoles || {}),
-    (state.wolfBreakouts = t.wolfBreakouts || {}),
-    (state.bankerHoles = t.bankerHoles || {}),
-    (state.bankerPresses = t.bankerPresses || {}),
-    (state.confirmedHoles = t.confirmedHoles || {}),
-    (state.pickedUp = t.pickedUp || {}),
-    (state.holeStats = t.holeStats || {}),
-    (state.pairings = t.pairings),
-    (state.pairingsLocked = t.pairingsLocked || !1),
-    (state.matchPresses = t.matchPresses || []),
-    (state.handicapMode = t.handicapMode),
-    (state.holeCount = t.holeCount || 18),
-    (state.holeStart = t.holeStart || 0),
+  void 0 === _teeBeforeView && (_teeBeforeView = state.selectedTee || null);
+  ((state.roundId = saved.id),
+    (state.course = saved.course),
+    (state.gameType = saved.gameType),
+    (state.gameOpts = saved.gameOpts),
+    (state.sideBets = Object.assign(defaultSideBets(), saved.sideBets || {})),
+    (state.players = saved.players),
+    (state.pars = saved.pars),
+    (state.hdcps = saved.hdcps),
+    (state.scores = saved.scores),
+    (state.bonusPoints = saved.bonusPoints || {}),
+    (state.wolfHoles = saved.wolfHoles || {}),
+    (state.wolfBreakouts = saved.wolfBreakouts || {}),
+    (state.bankerHoles = saved.bankerHoles || {}),
+    (state.bankerPresses = saved.bankerPresses || {}),
+    (state.confirmedHoles = saved.confirmedHoles || {}),
+    (state.pickedUp = saved.pickedUp || {}),
+    (state.holeStats = saved.holeStats || {}),
+    (state.pairings = saved.pairings),
+    (state.pairingsLocked = saved.pairingsLocked || !1),
+    (state.matchPresses = saved.matchPresses || []),
+    (state.handicapMode = saved.handicapMode),
+    (state.selectedTee = saved.selectedTee || null),
+    (state.holeCount = saved.holeCount || 18),
+    (state.holeStart = saved.holeStart || 0),
     (state.started = !1));
-  const a = document.getElementById("handicap-mode");
-  (a && (a.value = state.handicapMode || "full"),
+  const modeSelect = document.getElementById("handicap-mode");
+  (modeSelect && (modeSelect.value = state.handicapMode || "full"),
     invalidateHdcpCache(),
     invalidateMoneyCache(),
     finishRound(!0));
