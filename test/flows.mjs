@@ -787,6 +787,62 @@ if (mine()) {
 }
 
 /**
+ * A phone sharing a live round can be looking at an old one when it hears back
+ * from the server or a pending save lands. The old round must not be mistaken
+ * for the live one: the next live update would then settle the live round off
+ * the old round's tee (B-033). Firestore is a stand-in; nothing here is online.
+ */
+section("Viewing an old round while this phone's live round syncs");
+if (mine()) {
+  for (const how of ["Go Live answered late", "a save landed late"]) {
+    const { ctx, p, errors } = await page();
+    const got = await p.evaluate(async (how) => {
+      const each = (n, v) => Object.fromEntries(Array.from({ length: n }, (_, h) => [h, v]));
+      const all = JSON.parse(localStorage.getItem("golfRounds"));
+      all.oldtee = {
+        id: "oldtee", course: "Old Tee GC", finished: true, started: false,
+        date: "2099-01-01T12:00:00Z", finishedDate: "2099-01-01T16:00:00Z",
+        players: [{ name: "Ann", hdcp: 0 }, { name: "Bo", hdcp: 20 }],
+        pars: Array(18).fill(4), hdcps: Array.from({ length: 18 }, (_, h) => h + 1),
+        holeCount: 18, gameType: "match", gameOpts: { matchFormat: "perhole", holeVal: 1 },
+        handicapMode: "course", selectedTee: { name: "Blue", rating: 72, slope: 140 },
+        scores: { 0: each(18, 4), 1: each(18, 5) }, money: [-7, 7],
+      };
+      localStorage.setItem("golfRounds", JSON.stringify(all));
+      let update, answer;
+      const doc = {
+        set: () => (how === "Go Live answered late" ? new Promise((r) => (answer = r)) : Promise.resolve()),
+        update: () => Promise.resolve(),
+        onSnapshot: (f) => ((update = f), () => {}),
+      };
+      window.firebase = { firestore: { FieldValue: { delete() {}, serverTimestamp() {} }, FieldPath: class {} } };
+      db = { collection: () => ({ doc: () => doc }) };
+      currentUser = { uid: "me", displayName: "Me" };
+      window.appConfirm = async () => true;
+      Object.assign(state, {
+        roundId: "mine", course: "Live GC", gameType: "match", handicapMode: "full", selectedTee: null, started: true,
+        gameOpts: { matchFormat: "perhole", holeVal: 1, strokeRule: 4 },
+        players: [{ name: "Ann", hdcp: 0 }, { name: "Bo", hdcp: 20 }],
+        pars: Array(18).fill(4), hdcps: Array.from({ length: 18 }, (_, h) => h + 1), holeCount: 18,
+        scores: { 0: each(9, 4), 1: each(9, 5) },
+      });
+      const live = JSON.parse(JSON.stringify(state));
+      const shared = shareRoundLive();
+      if (!answer) await shared;
+      await viewFinishedRound("oldtee");
+      answer ? (answer(), await shared) : pushLiveProgress();
+      update({ exists: true, data: () => live });
+      closeFinishRound();
+      return [state.course, getPlayingHandicaps().join(), roundNetsToCents(calcMoney()).join()];
+    }, how);
+    // 20 strokes over 18 holes: Bo wins holes 1 and 2 net, ties the rest.
+    ok(got.join(" ") === "Live GC 0,20 -2,2", `${how}: the live round is not settled off the old round's tee`, got.join(" "));
+    ok(errors.length === 0, `${how}: no page errors`, errors[0] || "");
+    await ctx.close();
+  }
+}
+
+/**
  * Three ways a round can arrive malformed and be rendered anyway. The importer
  * accepts any JSON with a `rounds` object, and Firebase sync and the live share
  * code deliver rounds nobody on this device typed, so "the app wrote it" is not
