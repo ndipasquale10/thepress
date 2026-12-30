@@ -1223,24 +1223,25 @@ async function confirmLeaveActiveRound(what) {
 }
 /* A viewed round stays in state after its results close -- Settle and the recap
    still read it -- so its tee stays with it. The tee being set up before is kept
-   here (undefined when no round has been viewed) and goes back into state when
-   something else takes over: the next round starting, another round opening, or
-   a tee being picked or cleared in setup, which then writes its own. */
+   here, with the viewed round's id (undefined when no round has been viewed). It
+   goes back into state when something else takes over: the next round starting,
+   another round opening, a live update, or a tee being picked or cleared in
+   setup, which then writes its own. */
 let _teeBeforeView;
 function restoreTeeAfterView() {
   if (void 0 === _teeBeforeView) return;
-  ((state.selectedTee = _teeBeforeView), (_teeBeforeView = void 0), invalidateHdcpCache());
+  ((state.selectedTee = _teeBeforeView.tee), (_teeBeforeView = void 0), invalidateHdcpCache());
 }
 // The tee the next round will start on, for setup to show.
 function setupTee() {
-  return void 0 === _teeBeforeView ? state.selectedTee : _teeBeforeView;
+  return _teeBeforeView ? _teeBeforeView.tee : state.selectedTee;
 }
 async function viewFinishedRound(roundId) {
   const saved = readRounds()[roundId];
   if (!saved) return;
   if (saved.id !== state.roundId && !(await confirmLeaveActiveRound("this finished round"))) return;
   state.started && saveCurrentRound();
-  void 0 === _teeBeforeView && (_teeBeforeView = state.selectedTee || null);
+  _teeBeforeView = { tee: setupTee() || null, viewedId: saved.id };
   ((state.roundId = saved.id),
     (state.course = saved.course),
     (state.gameType = saved.gameType),

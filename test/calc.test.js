@@ -1783,6 +1783,16 @@ console.log('History: a finished round is viewed off the tee it was played from 
       assertEqual(started(), tee ? on('Red', [0, 16]) : on(null, [0, 20]), `${close}: after two old rounds, setup shows and the next round starts on ${tee ? 'Red, as before' : 'no tee, as before'}`);
     }
 
+  // A start that setup refuses, then goes through, still lands on that tee.
+  for (const tee of [null, red]) {
+    view(withTee, tee);
+    vm.runInContext('closeFinishRound(); state.players[1].name = "A"; startRound();', context);
+    assertEqual(read('state.started'), false, 'two players sharing a name do not tee off');
+    vm.runInContext('state.players[1].name = "B"; state.gameType = "sixes"; startRound();', context);
+    assertEqual(read('state.started'), false, 'nor do two players in Sixes');
+    assertEqual(started('state.gameType = "match";'), tee ? on('Red', [0, 16]) : on(null, [0, 20]), `once fixed, the round starts on ${tee ? 'Red' : 'no tee'}`);
+  }
+
   // A tee picked or cleared in setup after looking wins over the one before.
   const course = { name: 'New', city: 'X', state: 'Y', pars: Array(18).fill(4), hdcps: freshStateLiteral({}).hdcps, tees: [{ name: 'White', rating: 72, slope: 113 }, { name: 'Black', rating: 72, slope: 150 }] };
   const pick = `window._courseResults = [${JSON.stringify(course)}]; selectCourse(0);`;
@@ -1796,6 +1806,24 @@ console.log('History: a finished round is viewed off the tee it was played from 
     view(withTee, red);
     vm.runInContext('closeFinishRound();', context);
     assertEqual(started(setup), want, `after looking, ${what} in setup: setup and the new round agree on it`);
+  }
+  // Haymarket setup lists each quota so the group can check it before teeing off.
+  // Quota = 39 minus the course handicap: B is 20 with no tee, 16 on Red
+  // (20 x 90/113), 27 on Black (20 x 150/113).
+  for (const [what, tee, setup, want] of [
+    ['nothing picked, no tee before', null, '', [39, 19]],
+    ['nothing picked, Red before', red, '', [41, 25]],
+    ['a course and tee picked', red, pick + 'selectTee(1);', [39, 12]],
+    ['the course cleared', red, 'clearCourse();', [39, 19]],
+  ]) {
+    view(withTee, tee);
+    vm.runInContext('closeFinishRound();' + setup, context);
+    vm.runInContext(`state.gameType = "haymarket"; globalThis.__getEl = document.getElementById; globalThis.__quotaBox = { innerHTML: "" };
+      document.getElementById = (id) => (id === "hm-quotas" ? __quotaBox : __getEl(id));
+      renderHaymarketQuotas(); document.getElementById = __getEl;`, context);
+    const preview = [...read('__quotaBox.innerHTML').matchAll(/(-?\d+) pts/g)].map((x) => +x[1]);
+    started();
+    assertEqual([preview, read('haymarketQuotas(state)')], [want, want], `Haymarket after looking at an old round, ${what}: the quotas in setup are the ones played`);
   }
   // Tapping between tees of a course picked before looking.
   view(withTee, null);
@@ -1815,6 +1843,37 @@ console.log('History: a finished round is viewed off the tee it was played from 
     view(withTee, tee);
     vm.runInContext(`applyLiveDoc({ id: 'ABCDEF', data: () => (${JSON.stringify(noTee)}) }, 'ABCDEF'); invalidateMoneyCache();`, context);
     assertEqual(read('[state.selectedTee, _teeBeforeView === undefined]'), [tee, true], `a live round joined after looking is not stroked off the viewed tee (${tee ? 'Red' : 'none'} before)`);
+  }
+  // A phone in a live round looks at an old one, and another phone scores: the
+  // snapshot puts the live card and roster in state, so Settle draws the live
+  // round. It must stroke it as every other phone does, not off the viewed tee.
+  {
+    const liveCard = card({ id: 'ABCDEF', course: 'Live', handicapMode: 'full', selectedTee: null, gameOpts: { matchFormat: 'perhole', holeVal: 1, strokeRule: 4 } });
+    vm.runInContext(`globalThis.__db = db; globalThis.__draw = [renderHole, refreshWatchScreen]; renderHole = refreshWatchScreen = () => {};
+      db = { collection: () => ({ doc: () => ({ onSnapshot: (f) => ((globalThis.__fire = f), () => {}) }) }) };`, context);
+    const liveSnap = `{ id: 'ABCDEF', exists: true, data: () => (${JSON.stringify(liveCard)}) }`;
+    view(withTee, null);
+    vm.runInContext(`applyLiveDoc(${liveSnap}, 'ABCDEF'); subscribeLiveUpdates('ABCDEF'); invalidateMoneyCache();`, context);
+    const want = read('[state.course, getPlayingHandicaps(), roundNetsToCents(calcMoney())]');
+    assertEqual(want, ['Live', [0, 20], [-2, 2]], 'a live round played with no tee: B plays off 20');
+    call('viewFinishedRound', 'v1');
+    vm.runInContext(`__fire(${liveSnap}); closeFinishRound();`, context);
+    assertEqual(read('[state.course, getPlayingHandicaps(), roundNetsToCents(calcMoney())]'), want, 'a live update arriving while an old round is viewed: the live round keeps its own strokes and money');
+    // Looking back at the live round itself, finished, with Red now picked for
+    // the next one: another phone's ping leaves it on the tee it was paid on.
+    const own = card({ id: 'round_ABCDEF', course: 'Live', handicapMode: 'full', selectedTee: null, gameOpts: liveCard.gameOpts });
+    for (const how of ['joined', 'hosted']) {
+      if (how === 'hosted') Object.assign(own, { id: 'mine' });
+      view(own, red);
+      vm.runInContext(`db.collection = () => ({ doc: () => ({ update: () => Promise.resolve(), onSnapshot: (f) => ((globalThis.__fire = f), () => {}) }) });
+        firebase.firestore.FieldPath = class {}; applyLiveDoc(${liveSnap}, 'ABCDEF');`, context);
+      if (how === 'hosted') vm.runInContext('state.roundId = "mine"; _liveBase = null; pushLiveProgress();', context);
+      vm.runInContext(`subscribeLiveUpdates('ABCDEF'); state.selectedTee = ${JSON.stringify(red)};`, context);
+      call('viewFinishedRound', own.id);
+      vm.runInContext(`__fire(${liveSnap}); closeFinishRound(); __fire(${liveSnap});`, context);
+      assertEqual(read('[getPlayingHandicaps(), roundNetsToCents(calcMoney()), setupTee().name]'), [[0, 20], [-2, 2], 'Red'], `a live round this phone ${how}, viewed once finished: updates leave it on its own tee, and Red stays for the next`);
+    }
+    vm.runInContext('_liveBase = _liveRoundId = null; liveUnsubscribe = null; db = globalThis.__db; [renderHole, refreshWatchScreen] = globalThis.__draw;', context);
   }
   vm.runInContext('state.liveId = state.liveCode = state.liveOwner = null;', context);
 
