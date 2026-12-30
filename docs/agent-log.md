@@ -217,5 +217,5 @@ bottom) and reads the last few before starting the next. Format:
   tackles the cause; B-054 and B-055 are the next small, high-scored money bugs.
 - **Cost**: about 45 minutes, no item PR, small fixes 0, 3 rounds. Minutes and
   final context: builder 14 / 211k, QA 13 / 190k, money 12 / 198k, code review
-  12 / 162k, live 7 / 124k, bug hunter 5 / 163k, release notes 1 / 32k; speed
-  guardian not noted.
+  12 / 162k, live 7 / 124k, bug hunter 5 / 163k, release notes 1 / 32k, speed
+  6 / 45k.
