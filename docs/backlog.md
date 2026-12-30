@@ -544,6 +544,17 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: S · impact 5, confidence 5, effort 2
 - **Status**: Ready
 
+### B-058 · Bug: Opening an old round within a second of a score tap can un-finish it and drop its money — score 10.0
+- **Found by**: QA and code review of B-033, 2026-12-30; reproduced by QA in Chromium on main and on the B-033 branch.
+- **Reachable**: rare. The score tap, the trip to History, the "Leave Round?" answer and the open all have to happen inside the 1 s autosave delay.
+- **Minimal round**: any finished round in History (stored `finished: true` with `money`), and a second round in progress. Score a hole in the second round, then call `viewFinishedRound(<old id>)` 0.2 s later and accept "Leave". Wait 2 seconds.
+- **Expected**: the old round stays `finished: true` with its money.
+- **Actual**: the pending autosave fires with the old round in `state` and stores it as `started: false, finished: false` with no `money`. It leaves History and the season totals.
+- **Suspected function**: `viewFinishedRound()` (`13-scorecard-and-results.js`) saves the active round but never clears `_saveTimer`; `debouncedSave()` / `saveCurrentRound()` in `14-round-storage.js`. Same root as B-056: `saveCurrentRound()` should never overwrite a finished round when `state.started` is false. Build the two together.
+- **Done when**: a save pending when an old round opens can't change that round; a test covers it.
+- **Size**: XS · impact 2, confidence 5, effort 1
+- **Status**: Ready
+
 ## Needs decision
 
 ### B-052 · Vegas when a net score is 0 or below
