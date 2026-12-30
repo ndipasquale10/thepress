@@ -10992,14 +10992,11 @@ let _hcpToastShown = !1;
 /* What the index is worth on this course, beside it: the strokes come from
    this figure, and it is the one GHIN shows for these tees -- for the nine,
    on a nine-hole round. Worked out as the round about to start will. */
-function rosterCourseHcpHTML(player) {
-  const r = Object.assign({}, state, {
-      gameOpts: { strokeRule: STROKE_RULE },
-      selectedTee: setupTee(),
-    }),
-    t = teeOf(r, player);
+function rosterCourseHcpHTML(p) {
+  const t = teeOf(state, p);
   if (!t) return "";
-  const c = roundHcp(courseHandicapExact(r, player));
+  const r = Object.assign({}, state, { gameOpts: { strokeRule: STROKE_RULE } }),
+    c = roundHcp(courseHandicapExact(r, p));
   return (
     '<small class="roster-ch" title="Course handicap from the ' +
     esc(t.name || "selected") +
@@ -12777,7 +12774,6 @@ function startRound() {
       ? vegasSetupValid() && nassauSetupValid() && sixesSetupValid() && bankerSetupValid()
         ? ((state.course = document.getElementById("course-name").value || "Round"),
           (state.gameOpts = Object.assign(readGameOpts(), { strokeRule: STROKE_RULE })),
-          restoreTeeAfterView(),
           stampPlayerTees(),
           invalidateHdcpCache(),
           (state.sideBets = readSideBets()),
@@ -17252,54 +17248,37 @@ async function confirmLeaveActiveRound(what) {
     ))
   );
 }
-/* A viewed round stays in state after its results close -- Settle and the recap
-   still read it -- so its tee stays with it. The tee being set up before is kept
-   here, with the viewed round's id (undefined when no round has been viewed). It
-   goes back into state when something else takes over: the next round starting,
-   another round opening, a live update, or a tee being picked or cleared in
-   setup, which then writes its own. */
-let _teeBeforeView;
-function restoreTeeAfterView() {
-  if (void 0 === _teeBeforeView) return;
-  ((state.selectedTee = _teeBeforeView.tee), (_teeBeforeView = void 0), invalidateHdcpCache());
-}
-// The tee the next round will start on, for setup to show.
-function setupTee() {
-  return _teeBeforeView ? _teeBeforeView.tee : state.selectedTee;
-}
-async function viewFinishedRound(roundId) {
-  const saved = readRounds()[roundId];
-  if (!saved) return;
-  if (saved.id !== state.roundId && !(await confirmLeaveActiveRound("this finished round"))) return;
+async function viewFinishedRound(e) {
+  const t = readRounds()[e];
+  if (!t) return;
+  if (t.id !== state.roundId && !(await confirmLeaveActiveRound("this finished round"))) return;
   state.started && saveCurrentRound();
-  _teeBeforeView = { tee: setupTee() || null, viewedId: saved.id };
-  ((state.roundId = saved.id),
-    (state.course = saved.course),
-    (state.gameType = saved.gameType),
-    (state.gameOpts = saved.gameOpts),
-    (state.sideBets = Object.assign(defaultSideBets(), saved.sideBets || {})),
-    (state.players = saved.players),
-    (state.pars = saved.pars),
-    (state.hdcps = saved.hdcps),
-    (state.scores = saved.scores),
-    (state.bonusPoints = saved.bonusPoints || {}),
-    (state.wolfHoles = saved.wolfHoles || {}),
-    (state.wolfBreakouts = saved.wolfBreakouts || {}),
-    (state.bankerHoles = saved.bankerHoles || {}),
-    (state.bankerPresses = saved.bankerPresses || {}),
-    (state.confirmedHoles = saved.confirmedHoles || {}),
-    (state.pickedUp = saved.pickedUp || {}),
-    (state.holeStats = saved.holeStats || {}),
-    (state.pairings = saved.pairings),
-    (state.pairingsLocked = saved.pairingsLocked || !1),
-    (state.matchPresses = saved.matchPresses || []),
-    (state.handicapMode = saved.handicapMode),
-    (state.selectedTee = saved.selectedTee || null),
-    (state.holeCount = saved.holeCount || 18),
-    (state.holeStart = saved.holeStart || 0),
+  ((state.roundId = t.id),
+    (state.course = t.course),
+    (state.gameType = t.gameType),
+    (state.gameOpts = t.gameOpts),
+    (state.sideBets = Object.assign(defaultSideBets(), t.sideBets || {})),
+    (state.players = t.players),
+    (state.pars = t.pars),
+    (state.hdcps = t.hdcps),
+    (state.scores = t.scores),
+    (state.bonusPoints = t.bonusPoints || {}),
+    (state.wolfHoles = t.wolfHoles || {}),
+    (state.wolfBreakouts = t.wolfBreakouts || {}),
+    (state.bankerHoles = t.bankerHoles || {}),
+    (state.bankerPresses = t.bankerPresses || {}),
+    (state.confirmedHoles = t.confirmedHoles || {}),
+    (state.pickedUp = t.pickedUp || {}),
+    (state.holeStats = t.holeStats || {}),
+    (state.pairings = t.pairings),
+    (state.pairingsLocked = t.pairingsLocked || !1),
+    (state.matchPresses = t.matchPresses || []),
+    (state.handicapMode = t.handicapMode),
+    (state.holeCount = t.holeCount || 18),
+    (state.holeStart = t.holeStart || 0),
     (state.started = !1));
-  const modeSelect = document.getElementById("handicap-mode");
-  (modeSelect && (modeSelect.value = state.handicapMode || "full"),
+  const a = document.getElementById("handicap-mode");
+  (a && (a.value = state.handicapMode || "full"),
     invalidateHdcpCache(),
     invalidateMoneyCache(),
     finishRound(!0));
@@ -17533,10 +17512,9 @@ function saveFinishedRound(e, t) {
     safeSetItem("golfRounds", JSON.stringify(a))),
     (state.started = !1));
 }
-function loadRound(roundId) {
-  const t = readRounds()[roundId];
+function loadRound(e) {
+  const t = readRounds()[e];
   if (!t) return;
-  restoreTeeAfterView();
   ((state.roundId = t.id),
     (state.course = t.course),
     (state.gameType = t.gameType),
@@ -20090,10 +20068,9 @@ function searchCourses(e) {
     .join("")),
     t.classList.remove("hidden"));
 }
-function selectCourse(idx) {
-  const t = window._courseResults[idx];
+function selectCourse(e) {
+  const t = window._courseResults[e];
   if (!t) return;
-  restoreTeeAfterView();
   // A copy: correcting a tee's numbers must not rewrite the built-in list.
   ((window._selectedCourse = JSON.parse(JSON.stringify(t))),
     (document.getElementById("course-name").value = t.name),
@@ -20147,15 +20124,14 @@ function teeColor(e) {
               ? "#c62828"
               : "#78909c";
 }
-function selectTee(idx) {
+function selectTee(e) {
   const t = window._selectedCourse;
   t &&
-    (restoreTeeAfterView(),
-    document.querySelectorAll(".tee-option").forEach((t, a) => {
-      t.classList.toggle("active", a === idx);
+    (document.querySelectorAll(".tee-option").forEach((t, a) => {
+      t.classList.toggle("active", a === e);
     }),
-    (_teeIdx = t.tees[idx] ? idx : null),
-    (state.selectedTee = teeForRound(idx)),
+    (_teeIdx = t.tees[e] ? e : null),
+    (state.selectedTee = teeForRound(e)),
     clearPlayerTees(),
     "function" == typeof renderPlayers && renderPlayers(),
     applyCoursePars(),
@@ -20163,7 +20139,6 @@ function selectTee(idx) {
     setParDetailCollapsed(!0));
 }
 function clearCourse() {
-  restoreTeeAfterView();
   ((window._selectedCourse = null),
     (window._manualTees = []),
     (_teeIdx = null),
@@ -20214,7 +20189,6 @@ function teeForRound(i) {
 }
 // After any tee edit: re-point the round's tee and redraw what shows it.
 function refreshSelectedTee() {
-  restoreTeeAfterView();
   ((state.selectedTee = null != _teeIdx ? teeForRound(_teeIdx) : null), clearPlayerTees());
   const box = document.getElementById("tee-options");
   box &&
@@ -20584,7 +20558,6 @@ function repeatCardHTML() {
 function repeatLastRound() {
   const r = repeatableRound();
   if (!r) return void showToast("Nothing to repeat yet.", { type: "info" });
-  restoreTeeAfterView();
   const copy = (v) => (null == v ? v : JSON.parse(JSON.stringify(v))),
     key = (n) =>
       String(n || "")
@@ -21367,8 +21340,7 @@ function renderHaymarketDetail() {
 function renderHaymarketQuotas() {
   const el = document.getElementById("hm-quotas");
   if (!el) return;
-  // Off the tee the round will start on, not that of an old round just viewed.
-  const q = haymarketQuotas(Object.assign({}, state, { selectedTee: setupTee() }));
+  const q = haymarketQuotas(state);
   el.innerHTML = state.players.length
     ? '<div class="wolf-pick-label" style="margin:6px 0 4px">Quotas (' +
       haymarketBase(state) +
@@ -21999,9 +21971,6 @@ const LIVE_DEPTH = {
 };
 /* What this phone last sent or received, to diff the next save against. */
 let _liveBase = null;
-/* The id this phone saves the shared round under, so a snapshot can tell whether
-   the finished round being viewed is that same round. */
-let _liveRoundId = null;
 const cloneLive = (o) => JSON.parse(JSON.stringify(o));
 function liveDiff(base, cur) {
   const out = [],
@@ -22023,7 +21992,7 @@ function pushLiveProgress() {
   const cur = cloneLive(liveProgress()),
     changes = _liveBase ? liveDiff(_liveBase, cur) : Object.keys(cur).map((k) => [[k], cur[k]]);
   if (!changes.length) return;
-  ((_liveBase = cur), (_liveRoundId = state.roundId));
+  _liveBase = cur;
   const FV = firebase.firestore.FieldValue,
     args = [];
   changes.forEach(([path, v]) =>
@@ -22098,7 +22067,7 @@ async function shareRoundLive() {
   ((state.liveCode = code),
     (state.liveId = code),
     (state.liveOwner = state.liveOwner || currentUser.uid));
-  ((_liveBase = cloneLive(liveProgress())), (_liveRoundId = state.roundId));
+  _liveBase = cloneLive(liveProgress());
   subscribeLiveUpdates(code);
   renderHole();
   showLiveSheet(code);
@@ -22109,11 +22078,9 @@ function normalizeLiveCode(v) {
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "");
 }
-function applyLiveDoc(snap, code) {
-  const o = snap.data();
-  restoreTeeAfterView();
-  ((_liveRoundId = "round_" + snap.id),
-    (state.liveId = snap.id),
+function applyLiveDoc(s, code) {
+  const o = s.data();
+  ((state.liveId = s.id),
     (state.liveCode = String(code || "").toUpperCase()),
     (state.liveOwner = o.owner || null),
     (state.course = o.course),
@@ -22292,18 +22259,14 @@ async function joinLiveRound() {
    editor to the host's hole -- tab back to 3 to fix a score, the host confirms
    8, and you are on 8 mid-edit with nothing to say why. Spectators still
    follow the host, which is the whole point of watching. */
-function subscribeLiveUpdates(code) {
+function subscribeLiveUpdates(e) {
   (liveUnsubscribe && liveUnsubscribe(),
     (liveUnsubscribe = db
       .collection("liveRounds")
-      .doc(code)
-      .onSnapshot((snap) => {
-        if (!snap.exists) return;
-        const t = snap.data();
-        /* From here the live card replaces whatever is in state. If that was an
-           old round being viewed, its tee has to leave with it -- unless it is
-           this same round, finished and looked back at. */
-        _teeBeforeView && _teeBeforeView.viewedId !== _liveRoundId && restoreTeeAfterView();
+      .doc(e)
+      .onSnapshot((e) => {
+        if (!e.exists) return;
+        const t = e.data();
         /* Every snapshot is applied. This used to skip any whose updatedAt was
            not newer than the last one seen, to drop "stale" updates -- but a
            single document's snapshots already arrive in order, and updatedAt is

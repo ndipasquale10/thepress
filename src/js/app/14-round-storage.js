@@ -53,10 +53,9 @@ function saveFinishedRound(e, t) {
     safeSetItem("golfRounds", JSON.stringify(a))),
     (state.started = !1));
 }
-function loadRound(roundId) {
-  const t = readRounds()[roundId];
+function loadRound(e) {
+  const t = readRounds()[e];
   if (!t) return;
-  restoreTeeAfterView();
   ((state.roundId = t.id),
     (state.course = t.course),
     (state.gameType = t.gameType),

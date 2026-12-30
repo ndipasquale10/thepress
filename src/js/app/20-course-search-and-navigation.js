@@ -73,10 +73,9 @@ function searchCourses(e) {
     .join("")),
     t.classList.remove("hidden"));
 }
-function selectCourse(idx) {
-  const t = window._courseResults[idx];
+function selectCourse(e) {
+  const t = window._courseResults[e];
   if (!t) return;
-  restoreTeeAfterView();
   // A copy: correcting a tee's numbers must not rewrite the built-in list.
   ((window._selectedCourse = JSON.parse(JSON.stringify(t))),
     (document.getElementById("course-name").value = t.name),
@@ -130,15 +129,14 @@ function teeColor(e) {
               ? "#c62828"
               : "#78909c";
 }
-function selectTee(idx) {
+function selectTee(e) {
   const t = window._selectedCourse;
   t &&
-    (restoreTeeAfterView(),
-    document.querySelectorAll(".tee-option").forEach((t, a) => {
-      t.classList.toggle("active", a === idx);
+    (document.querySelectorAll(".tee-option").forEach((t, a) => {
+      t.classList.toggle("active", a === e);
     }),
-    (_teeIdx = t.tees[idx] ? idx : null),
-    (state.selectedTee = teeForRound(idx)),
+    (_teeIdx = t.tees[e] ? e : null),
+    (state.selectedTee = teeForRound(e)),
     clearPlayerTees(),
     "function" == typeof renderPlayers && renderPlayers(),
     applyCoursePars(),
@@ -146,7 +144,6 @@ function selectTee(idx) {
     setParDetailCollapsed(!0));
 }
 function clearCourse() {
-  restoreTeeAfterView();
   ((window._selectedCourse = null),
     (window._manualTees = []),
     (_teeIdx = null),
@@ -197,7 +194,6 @@ function teeForRound(i) {
 }
 // After any tee edit: re-point the round's tee and redraw what shows it.
 function refreshSelectedTee() {
-  restoreTeeAfterView();
   ((state.selectedTee = null != _teeIdx ? teeForRound(_teeIdx) : null), clearPlayerTees());
   const box = document.getElementById("tee-options");
   box &&

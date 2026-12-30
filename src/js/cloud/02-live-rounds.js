@@ -88,9 +88,6 @@ const LIVE_DEPTH = {
 };
 /* What this phone last sent or received, to diff the next save against. */
 let _liveBase = null;
-/* The id this phone saves the shared round under, so a snapshot can tell whether
-   the finished round being viewed is that same round. */
-let _liveRoundId = null;
 const cloneLive = (o) => JSON.parse(JSON.stringify(o));
 function liveDiff(base, cur) {
   const out = [],
@@ -112,7 +109,7 @@ function pushLiveProgress() {
   const cur = cloneLive(liveProgress()),
     changes = _liveBase ? liveDiff(_liveBase, cur) : Object.keys(cur).map((k) => [[k], cur[k]]);
   if (!changes.length) return;
-  ((_liveBase = cur), (_liveRoundId = state.roundId));
+  _liveBase = cur;
   const FV = firebase.firestore.FieldValue,
     args = [];
   changes.forEach(([path, v]) =>
@@ -187,7 +184,7 @@ async function shareRoundLive() {
   ((state.liveCode = code),
     (state.liveId = code),
     (state.liveOwner = state.liveOwner || currentUser.uid));
-  ((_liveBase = cloneLive(liveProgress())), (_liveRoundId = state.roundId));
+  _liveBase = cloneLive(liveProgress());
   subscribeLiveUpdates(code);
   renderHole();
   showLiveSheet(code);
@@ -198,11 +195,9 @@ function normalizeLiveCode(v) {
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "");
 }
-function applyLiveDoc(snap, code) {
-  const o = snap.data();
-  restoreTeeAfterView();
-  ((_liveRoundId = "round_" + snap.id),
-    (state.liveId = snap.id),
+function applyLiveDoc(s, code) {
+  const o = s.data();
+  ((state.liveId = s.id),
     (state.liveCode = String(code || "").toUpperCase()),
     (state.liveOwner = o.owner || null),
     (state.course = o.course),
@@ -381,18 +376,14 @@ async function joinLiveRound() {
    editor to the host's hole -- tab back to 3 to fix a score, the host confirms
    8, and you are on 8 mid-edit with nothing to say why. Spectators still
    follow the host, which is the whole point of watching. */
-function subscribeLiveUpdates(code) {
+function subscribeLiveUpdates(e) {
   (liveUnsubscribe && liveUnsubscribe(),
     (liveUnsubscribe = db
       .collection("liveRounds")
-      .doc(code)
-      .onSnapshot((snap) => {
-        if (!snap.exists) return;
-        const t = snap.data();
-        /* From here the live card replaces whatever is in state. If that was an
-           old round being viewed, its tee has to leave with it -- unless it is
-           this same round, finished and looked back at. */
-        _teeBeforeView && _teeBeforeView.viewedId !== _liveRoundId && restoreTeeAfterView();
+      .doc(e)
+      .onSnapshot((e) => {
+        if (!e.exists) return;
+        const t = e.data();
         /* Every snapshot is applied. This used to skip any whose updatedAt was
            not newer than the last one seen, to drop "stale" updates -- but a
            single document's snapshots already arrive in order, and updatedAt is

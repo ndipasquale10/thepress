@@ -94,7 +94,6 @@ function startRound() {
       ? vegasSetupValid() && nassauSetupValid() && sixesSetupValid() && bankerSetupValid()
         ? ((state.course = document.getElementById("course-name").value || "Round"),
           (state.gameOpts = Object.assign(readGameOpts(), { strokeRule: STROKE_RULE })),
-          restoreTeeAfterView(),
           stampPlayerTees(),
           invalidateHdcpCache(),
           (state.sideBets = readSideBets()),

@@ -489,14 +489,11 @@ let _hcpToastShown = !1;
 /* What the index is worth on this course, beside it: the strokes come from
    this figure, and it is the one GHIN shows for these tees -- for the nine,
    on a nine-hole round. Worked out as the round about to start will. */
-function rosterCourseHcpHTML(player) {
-  const r = Object.assign({}, state, {
-      gameOpts: { strokeRule: STROKE_RULE },
-      selectedTee: setupTee(),
-    }),
-    t = teeOf(r, player);
+function rosterCourseHcpHTML(p) {
+  const t = teeOf(state, p);
   if (!t) return "";
-  const c = roundHcp(courseHandicapExact(r, player));
+  const r = Object.assign({}, state, { gameOpts: { strokeRule: STROKE_RULE } }),
+    c = roundHcp(courseHandicapExact(r, p));
   return (
     '<small class="roster-ch" title="Course handicap from the ' +
     esc(t.name || "selected") +

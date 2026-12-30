@@ -300,8 +300,7 @@ function renderHaymarketDetail() {
 function renderHaymarketQuotas() {
   const el = document.getElementById("hm-quotas");
   if (!el) return;
-  // Off the tee the round will start on, not that of an old round just viewed.
-  const q = haymarketQuotas(Object.assign({}, state, { selectedTee: setupTee() }));
+  const q = haymarketQuotas(state);
   el.innerHTML = state.players.length
     ? '<div class="wolf-pick-label" style="margin:6px 0 4px">Quotas (' +
       haymarketBase(state) +
