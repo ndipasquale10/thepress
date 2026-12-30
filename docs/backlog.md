@@ -539,6 +539,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Expected**: the card on screen is played: Bo's strokes on 1,2,4,5,6,10,11,13,15, money `[65, -65]`.
 - **Actual**: the screen still shows the standard indexes, the round uses Oldtown's: strokes on 10–18, money `[90, -90]`.
 - **Same cause, also reproduced**: (1) Arrowhead picked in setup, then the old round viewed: Arrowhead's name and tee with the old round's pars and indexes. (2) "9 Holes" highlighted, an 18-hole round starts. (3) Four player cards on screen, two players start. (4) After resume and finish, the old round's 150-slope tee is applied with no tee shown: an 18 handicap gets 24 strokes.
+  (5) View an old round, pick a course in setup, then open Settle: it shows $0 for a round stored at $7. (6) The roster's course handicap can disagree with the round that starts when the viewed players carry their own tees and no course is picked.
 - **Suspected function**: `viewFinishedRound()` / `loadRound()` / `repeatLastRound()` overwrite the same `state` fields setup edits, and `closeFinishRound()` neither restores nor redraws them. Either put the setup draft back when an old round closes, or redraw roster, par grid, hole and nine toggles, tee and handicap mode from `state` when setup opens (without trampling a half-typed name, see the comment above `SCREENS.setup`).
 - **Done when**: after viewing, resuming or repeating a round, everything setup shows equals what `startRound()` uses; a flow test compares the par grid, stroke indexes, hole toggle, tee and player cards with `state`.
 - **Size**: S · impact 5, confidence 5, effort 2
@@ -550,9 +551,32 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Minimal round**: any finished round in History (stored `finished: true` with `money`), and a second round in progress. Score a hole in the second round, then call `viewFinishedRound(<old id>)` 0.2 s later and accept "Leave". Wait 2 seconds.
 - **Expected**: the old round stays `finished: true` with its money.
 - **Actual**: the pending autosave fires with the old round in `state` and stores it as `started: false, finished: false` with no `money`. It leaves History and the season totals.
+- **Live rounds too**: if the round being left is shared, the same save writes the old round's card into the live document (18 score entries), so every phone gets it. Reproduced on main by the live-rounds specialist; include them in the review.
 - **Suspected function**: `viewFinishedRound()` (`13-scorecard-and-results.js`) saves the active round but never clears `_saveTimer`; `debouncedSave()` / `saveCurrentRound()` in `14-round-storage.js`. Same root as B-056: `saveCurrentRound()` should never overwrite a finished round when `state.started` is false. Build the two together.
 - **Done when**: a save pending when an old round opens can't change that round; a test covers it.
 - **Size**: XS · impact 2, confidence 5, effort 1
+- **Status**: Ready
+
+### B-059 · Bug: Resuming a live round from Home can delete the scores another phone entered meanwhile — score 12.5
+- **Found by**: live-rounds specialist reviewing B-033, 2026-12-30; reproduced in Chromium on main with a stand-in Firestore.
+- **Reachable**: any shared round where one phone leaves it (say to look at History) and comes back while another phone keeps scoring.
+- **Minimal round**: phones A and B share a live round, holes 1–9 scored. B opens History. A scores hole 10; the update reaches B. B resumes the round from Home and enters any score.
+- **Expected**: hole 10 stays on every phone.
+- **Actual**: `loadRound()` brings back B's older local card while `_liveBase` already holds A's hole 10, so B's next save sends deletes for `scores.0.9` and `scores.1.9` and hole 10 disappears for everyone.
+- **Suspected function**: `loadRound()` (`14-round-storage.js`) against `_liveBase` in `src/js/cloud/02-live-rounds.js`: resuming the round that is live should take the live document's card, or reset the base to the card just loaded. Not the same path as B-039, but build them with each other in mind.
+- **Done when**: leaving and resuming a live round never deletes another phone's score; a live test covers it; live-rounds specialist approves.
+- **Size**: S · impact 5, confidence 5, effort 2
+- **Status**: Ready
+
+### B-060 · Bug: A joiner's leftover tee strokes a no-tee live round differently from the host — score 10.0
+- **Found by**: live-rounds specialist reviewing B-033, 2026-12-30; reproduced in Chromium on main with a stand-in Firestore.
+- **Reachable**: the host's round has no tee (typed-in course, or a tee with no rating and slope), and the joiner had picked a course or tee in setup before joining.
+- **Minimal round**: host: Ann 0 / Bo 20, 18 holes, par 4, stroke index = hole number, match per hole $1, full handicaps, no tee; Ann 4 and Bo 5 on every hole. The joiner has a Red tee, rating 70, slope 90, in setup, then joins.
+- **Expected**: both phones give Bo 20 strokes and show the same money, $2.
+- **Actual**: the joiner's phone gives Bo 16 strokes and shows $0.
+- **Suspected function**: `applyLiveDoc()` in `src/js/cloud/02-live-rounds.js` never sets `state.selectedTee`, so `teeOf()` falls back to the joiner's own. Clearing it on join looks right for stroke rule 3 and later; older "course" rounds would need the tee in the live document.
+- **Done when**: a joiner with any tee left in setup strokes the round exactly like the host; a live test covers it; live-rounds specialist approves.
+- **Size**: S · impact 5, confidence 4, effort 2
 - **Status**: Ready
 
 ## Needs decision
