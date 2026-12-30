@@ -194,3 +194,30 @@ bottom) and reads the last few before starting the next. Format:
   cards and reads the changed lines for money terms (PR #148).
 - Lesson: step 8 hasn't run in a real cycle yet. Record the minutes it adds,
   and whether any fix had to be taken out.
+
+## 2026-12-30 · B-033 Old rounds in History show different money
+- Outcome: **blocked, nothing shipped**. Three review rounds used and the
+  live-rounds specialist still had one narrow fault. The work and its tests are
+  at `a7be027` on `agents/B-033-history-tee`; the branch tip reverts it. No
+  small fixes either (step 8 is skipped when the item is Blocked).
+- Reviewers caught: (1) all three: Settle re-stroked the viewed round once its
+  results closed, $2 instead of $7. (2) Code review: the Haymarket quota preview
+  used the viewed tee. Auditor and live specialist: a live update landing after
+  a view was stroked off the old round's tee. (3) Live specialist: the round id
+  added to fix that can be the viewed round's.
+- Health check: 27,000 random rounds held; reading found B-054..B-057. Speed
+  flat, size +6.7 KB, and the app now opens offline after one launch.
+- Areas the bug hunter read: round lifecycle, setup, mid-round edits. Not read:
+  live sync, share text, Banker/Vegas panels.
+- Follow-ups filed: B-054..B-061. From reading only, not filed: after a view, an
+  update for another live round replaces players and scores but not game, pars
+  or hole count, so Settle can mix the two until a round is reopened.
+- Lesson: "XS, one line" was wrong because the viewed round shares `state` with
+  setup and live. Now a rule in `builder.md`: list every reader first. B-057
+  tackles the cause; B-054 and B-055 are the next small, high-scored money bugs.
+- **Cost**: about 45 minutes, no item PR, small fixes 0, 3 rounds. Minutes and
+  final context: builder 14 / 211k, QA 13 / 190k, money 12 / 198k, code review
+  12 / 162k, live 7 / 124k, bug hunter 5 / 163k, release notes 1 / 32k, speed
+  6 / 45k.
+- Owner's decisions: B-033 doesn't have to be fixed. Nassau rounds saved before
+  #140 may show the corrected money when reopened; that exception is accepted.

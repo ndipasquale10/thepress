@@ -24,6 +24,10 @@ fix and its test separate, so that any one can be taken out on its own.) Follow 
    (see the comment above it in `src/js/app/08-game-setup.js`) and test both
    an old and a new round. Any new stored field needs a tolerant read, and
    must be reset by both `startRound()` and `repeatLastRound()`.
+   If you put something new into `state` (or leave something there longer),
+   first list every reader of it and every place that replaces the round in
+   `state`: Settle, setup previews, live updates, resume, repeat. Check each.
+   B-033 ran out of rounds finding these one at a time.
 5. Add tests for what you built:
    - money/scoring logic → cases in `test/calc.test.js` (or a game-specific test file)
    - a new screen path or control → a step in `test/flows.mjs`
