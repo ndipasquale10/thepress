@@ -455,7 +455,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Suspected function**: `viewFinishedRound()` in `src/js/app/13-scorecard-and-results.js` restores everything except `selectedTee`; needs `state.selectedTee = t.selectedTee || null`, like `loadRound()`.
 - **Done when**: opening any finished round from History shows exactly its stored money; the `selectedTee` exclusion in `checkViewFinished` is removed and the hunt passes.
 - **Size**: XS · impact 3, confidence 5, effort 1
-- **Status**: Ready
+- **Status**: In progress
 
 ### B-034 · Bug: Money log books a part-scored hole's money on the first completed hole — score 5.0
 - **Found by**: bug hunter, 2026-12-16, the "running total matches hole-by-hole" check on ragged cards (now skipped for ragged cards until this ships).
@@ -494,6 +494,55 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Status**: Ready
 
 ---
+
+### B-054 · Bug: "Same as last time?" ignores the old round's handicap mode after a relaunch and plays Full — score 25.0
+- **Found by**: bug hunter, 2026-12-30, reading `repeatLastRound()` against `loadRound()`; reproduced in Chromium by tapping "Tee off". The hunt can't see it: its sandbox has no `#handicap-mode` select.
+- **Reachable**: any repeat of a round that was not on Full (No Handicaps, 80%, 85%, 95%) when the setup select is not already on that mode, i.e. after every relaunch, since it starts on "Full".
+- **Minimal round**: finished round in `golfRounds`: Al 0 / Bo 18, 18 holes, par 4, stroke index = hole number, `gameType: "match"`, `gameOpts: { strokeRule: 4, matchFormat: "perhole", holeVal: 1, matchPressVal: 1 }`, `handicapMode: "none"`, no tee. Relaunch, tap "Tee off" on the "Same as last time?" card. Al 4 and Bo 5 on every hole.
+- **Expected**: mode `none`, strokes `[0, 0]`, money `[18, -18]` (what the old round paid).
+- **Actual**: mode becomes `full`, strokes `[0, 18]`, money `[0, 0]`. With `"80pct"` Bo also gets 18 strokes instead of 14. The first save stores `none`, a later one stores `full`, so the saved round loses the mode too.
+- **Suspected function**: `repeatLastRound()` in `src/js/app/23-repeat-and-history.js` sets `state.handicapMode` but not the `#handicap-mode` select; `getPlayingHandicaps()` (`08-game-setup.js`) reads the select first and overwrites the state. `loadRound()`, `viewFinishedRound()`, `quickStart()` and the live join all set the select. Rounds already saved keep the mode they were settled with, so no stamp is needed.
+- **Done when**: a repeated round plays the old round's mode after a relaunch, for each mode; a flow test reloads the page, taps the card and checks mode and strokes.
+- **Touches**: `src/js/app/23-repeat-and-history.js`, `test/flows.mjs`
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Ready
+
+### B-055 · Bug: Undo in a new round brings back the previous round's scores — score 25.0
+- **Found by**: bug hunter, 2026-12-30, reading what each way into a round resets: nothing ever clears `undoStack`. Reproduced in Chromium with the real Undo button.
+- **Reachable**: play and finish a round, start another without relaunching. Undo is already showing on the new round's first hole.
+- **Minimal round**: Round 1: Al 0 / Bo 0, 18 holes, par 4, stroke index = hole number, `gameType: "match"`, `gameOpts: { strokeRule: 4, matchFormat: "perhole", holeVal: 1, matchPressVal: 1 }`, `handicapMode: "full"`. Al 3 and Bo 5 on every hole, entered hole by hole, Finish. Close the results, go Home, tap "Tee off" on the repeat card, then tap **Undo** once before entering anything.
+- **Expected**: no Undo button on a round with nothing to undo; card blank, money `[0, 0]`.
+- **Actual**: Undo is visible; one tap jumps to hole 18 and fills the new round with Round 1's card (18 scores for Al, 17 for Bo), money `[17, -17]`, saved under the new round's id. The snapshot also holds Wolf, Banker, bonus, press, pick-up and pairing data.
+- **By reading, not run**: `startRound()` and `loadRound()` don't clear the stack either, so a new round from setup and resuming a different round should do the same, and overwrite the resumed round's real scores.
+- **Suspected function**: `undoStack` in `src/js/app/05-state-and-holes.js`. Empty it (and `_undoKey`), then call `updateUndoBtn()`, in `startRound()`, `repeatLastRound()`, `loadRound()`, `viewFinishedRound()` and the live join. Resuming the same round can also start empty.
+- **Done when**: entering any round leaves Undo hidden until something is changed in it; a test covers start, repeat, resume and join.
+- **Touches**: `05-state-and-holes.js`, `09-start-round.js`, `14-round-storage.js`, `23-repeat-and-history.js`, `src/js/cloud/02-live-rounds.js`
+- **Size**: XS · impact 5, confidence 5, effort 1
+- **Status**: Ready
+
+### B-056 · Bug: Going Back from the results and tapping a score erases the finished round from History and season money — score 12.5
+- **Found by**: bug hunter, 2026-12-30, comparing `closeFinishRound()` with what the Back button does; reproduced in Chromium with browser Back and a tap on a score stepper (and separately on Undo).
+- **Reachable**: finish a round, press Back (Android button or browser) on the results screen instead of its own close button, then tap any +/− or Undo.
+- **Minimal round**: Al 0 / Bo 0, 18 holes, par 4, stroke index = hole number, `gameType: "match"`, `gameOpts: { strokeRule: 4, matchFormat: "perhole", holeVal: 1, matchPressVal: 1 }`, `handicapMode: "full"`. Al 3, Bo 5 everywhere; Finish. Stored: `finished: true, money: [18, -18]`. Press Back, tap one score stepper, wait 2 seconds.
+- **Expected**: the round stays finished with `[18, -18]`, or reopens as a round that can be finished again.
+- **Actual**: stored round becomes `started: false, finished: false`, with no `money`. It is in neither History nor the resume card, and season totals drop by its $18.
+- **Suspected function**: the `popstate` handler in `20-course-search-and-navigation.js` calls `closeModal("results-modal")`, which skips `closeFinishRound()`, so the scoring screen stays live on the finished round's id. The tap's `debouncedSave()` runs `saveCurrentRound()` (`14-round-storage.js`), which always writes `finished: !1`; `canMutateRound()` only checks for a spectator. Dismissing the results any way should run `closeFinishRound()`, and `saveCurrentRound()` should never overwrite a finished round when `state.started` is false (note `saveFinishedRound()` calls it while `started` is still true).
+- **Also**: rounds already lost this way are still in `golfRounds` with a full card and `started: false, finished: false`. Whether to bring them back is the owner's call.
+- **Done when**: after Back from the results, no tap can change the stored round; a flow test covers Back, then a stepper tap.
+- **Size**: S · impact 5, confidence 5, effort 2
+- **Status**: Ready
+
+### B-057 · Bug: Setup shows one card and roster but starts another after opening an old round — score 12.5
+- **Found by**: bug hunter, 2026-12-30, reading `SCREENS.setup.enter`, which only calls `seatMe()`; reproduced in Chromium.
+- **Reachable**: open any round from History (or resume and finish one), close it, go to Games to start a new round. The page still shows what it showed before; `state` holds the old round's players, pars, stroke indexes, hole count and, after a resume, its tee.
+- **Minimal round**: History holds a finished 18-hole round at "Oldtown": Al 0 / Bo 9, par 4, stroke indexes 18 down to 1, no tee, `handicapMode: "full"`. In setup choose 18 Holes and leave the standard card (indexes `7,3,15,1,9,5,17,11,13,8,4,16,2,10,6,18,12,14`), players Al 0 / Bo 9. Go Home, open Oldtown, close it, return to setup, continue, Skins $5, no carry, Start. Al 4 every hole; Bo 5 on holes 1–9, 6 on 10–18.
+- **Expected**: the card on screen is played: Bo's strokes on 1,2,4,5,6,10,11,13,15, money `[65, -65]`.
+- **Actual**: the screen still shows the standard indexes, the round uses Oldtown's: strokes on 10–18, money `[90, -90]`.
+- **Same cause, also reproduced**: (1) Arrowhead picked in setup, then the old round viewed: Arrowhead's name and tee with the old round's pars and indexes. (2) "9 Holes" highlighted, an 18-hole round starts. (3) Four player cards on screen, two players start. (4) After resume and finish, the old round's 150-slope tee is applied with no tee shown: an 18 handicap gets 24 strokes.
+- **Suspected function**: `viewFinishedRound()` / `loadRound()` / `repeatLastRound()` overwrite the same `state` fields setup edits, and `closeFinishRound()` neither restores nor redraws them. Either put the setup draft back when an old round closes, or redraw roster, par grid, hole and nine toggles, tee and handicap mode from `state` when setup opens (without trampling a half-typed name, see the comment above `SCREENS.setup`).
+- **Done when**: after viewing, resuming or repeating a round, everything setup shows equals what `startRound()` uses; a flow test compares the par grid, stroke indexes, hole toggle, tee and player cards with `state`.
+- **Size**: S · impact 5, confidence 5, effort 2
+- **Status**: Ready
 
 ## Needs decision
 

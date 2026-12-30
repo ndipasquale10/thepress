@@ -38,7 +38,10 @@
 //      Sixes, Vegas);
 //  15. ragged cards (a score missing here and there) keep 1, 2, 4, 5 and 8;
 //  16. viewing a finished round from a fresh launch shows the money it was
-//      settled for.
+//      settled for;
+//  17. "Same as last time?" starts a clean card on the same setup: replaying
+//      the old round's scores and picks on it pays the same money, and the old
+//      round's pick-ups, picks, presses and stake history do not carry over.
 //
 // Seeded and replayable:  SEED=12345 ROUNDS=20000 node test/invariants.test.js
 // (default seed is fixed; SEED=random for a fresh draw)
@@ -120,7 +123,7 @@ scriptBlocks.forEach((code, i) => {
   }
 });
 
-const required = ['calcMoney', 'roundNetsToCents', 'computeSettlement', 'computeRunningTotals', 'computeHoleMoney', 'moneyBreakdown', 'netRow', 'saveCurrentRound', 'saveFinishedRound', 'readRounds', 'loadRound', 'setStakeFrom', 'getPlayingHandicaps', 'playingHandicapsFor', 'strokesOnHoleFor', 'pickUpGross', 'invalidateMoneyCache', 'invalidateHdcpCache', 'mainGameMoney', 'sideBetParts', 'haymarketPayout', 'liveRoundPayload', 'applyLiveDoc', 'pushUndo', 'doUndo', 'setPickUp', 'addBonus', 'removeBonus'];
+const required = ['calcMoney', 'roundNetsToCents', 'computeSettlement', 'computeRunningTotals', 'computeHoleMoney', 'moneyBreakdown', 'netRow', 'saveCurrentRound', 'saveFinishedRound', 'readRounds', 'loadRound', 'setStakeFrom', 'getPlayingHandicaps', 'playingHandicapsFor', 'strokesOnHoleFor', 'pickUpGross', 'invalidateMoneyCache', 'invalidateHdcpCache', 'mainGameMoney', 'sideBetParts', 'haymarketPayout', 'liveRoundPayload', 'applyLiveDoc', 'pushUndo', 'doUndo', 'setPickUp', 'addBonus', 'removeBonus', 'repeatLastRound'];
 for (const fn of required) {
   if (typeof ctx[fn] !== 'function') {
     console.error(`FATAL: ${fn} was not found in the loaded script context.`);
@@ -1028,6 +1031,39 @@ function checkViewFinished(r, full) {
   if (!m || m.some((v, i) => cents(v) !== cents(rounded[i]))) fail('viewing a finished round shows different money', r, { stored: rounded, viewed: m });
 }
 
+// "Same as last time?" (repeatLastRound): the new round has a clean card and
+// the old round's setup, so the old scores and picks replayed on it pay what
+// the old round would under today's rules. This sandbox has no #handicap-mode
+// select, so it cannot see the select overriding the repeated mode (filed by
+// the 2026-12-30 hunt, "Bug: Same as last time drops the handicap mode").
+function checkRepeat(r) {
+  checks++;
+  const s = clone(r);
+  // Mid-round stakes belong to the old round's holes; today's rules apply.
+  delete s.gameOpts.stakeHist;
+  Object.values(s.sideBets).forEach((sb) => delete sb.stakeHist);
+  s.gameOpts.strokeRule = vm.runInContext('STROKE_RULE', ctx);
+  // Everyone leaves the first tee on the round's tee.
+  s.players.forEach((p) => (s.selectedTee ? (p.tee = clone(s.selectedTee)) : delete p.tee));
+  setState(s);
+  const want = money();
+  setState(Object.assign(clone(r), { roundId: r.id }));
+  ctx.saveCurrentRound();
+  ctx.saveFinishedRound(want, []);
+  ctx.repeatLastRound();
+  const st = JSON.parse(ctx.__getState());
+  memoryStorage.clear();
+  const picks = ['wolfHoles', 'wolfBreakouts', 'bankerHoles', 'bankerPresses', 'confirmedHoles', 'pickedUp', 'holeStats', 'matchPresses'];
+  const left = picks.filter((k) => Object.keys(st[k] || {}).length);
+  for (const k of ['scores', 'bonusPoints']) if (Object.values(st[k]).some((row) => Object.keys(row).length)) left.push(k);
+  if (st.gameOpts.stakeHist || Object.values(st.sideBets).some((sb) => sb.stakeHist)) left.push('stakeHist');
+  if (!st.started || st.roundId === r.id || st.currentHole !== 0 || left.length) return fail('a repeated round does not start clean', r, { left, roundId: st.roundId });
+  for (const k of [...picks, 'scores', 'bonusPoints']) st[k] = clone(r[k]);
+  setState(st);
+  const got = money();
+  if (got.some((v, i) => !close(v, want[i]))) fail('a repeated round pays the same card differently', r, { want, got });
+}
+
 // A ragged card: a few scores missing here and there (a player who did not
 // enter a hole, or left). The hole-by-hole replay is not checked on these:
 // it books a part-scored hole's money on the first completed hole (filed by
@@ -1095,6 +1131,7 @@ for (let k = 0; k < ROUNDS; k++) {
     checkNineStrokesTyped();
     if (k % 3 === 1 && Object.keys(r.scores[0] || {}).length === r.holeCount) checkViewFinished(r, full);
     if (k % 4 === 2) checkRagged(r);
+    if (k % 3 === 2) checkRepeat(r);
   } catch (err) {
     fail('threw: ' + err.message, r, err.stack && err.stack.split('\n').slice(0, 4).join(' | '));
   }

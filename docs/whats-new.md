@@ -1,6 +1,7 @@
 # What's new in The Press
 
-- Wolf money fix: if you play Wolf at a half-dollar stake ($1.50, $2.50...), every winner now gets exactly the stake. A 2-on-2 hole at $1.50 pays each winner $1.50. Before, one winner got $2 and the other got $1, depending on where they sat.
-- Uneven Wolf teams at those stakes now split to the cent, so nobody gets shorted a dollar.
-- Playing Wolf for whole dollars? Nothing changes for you.
-- Heads up: if you reopen an old half-dollar Wolf round, it will show the corrected split, which may differ slightly from what was paid that day.
+- Nassau money fix: an auto-press now opens only when you're really 2 holes down, not 2 strokes behind. Heads up: reopening an old Nassau round can show different money than was paid that day.
+- Junk with Snake off: Greenies pay again, and each junk button now records what it says. Rounds you already saved aren't changed.
+- Big handicaps: a playing handicap over 36 (over 18 for nine holes) now gets every stroke, not just 2 a hole. This starts with new rounds.
+- Wolf: changing the order mid-round now leaves the holes you've already scored or conceded alone, picks and money included.
+- No signal on the course? Open the app just once while you have signal and it will open offline.
