@@ -109,16 +109,14 @@ document.addEventListener("keydown", (e) => {
     (e.preventDefault(), e.target.click());
   }
 });
-function closeModal(id) {
-  // Every way out of the results comes through here: Done, the X and Back.
-  "results-modal" === id && restoreTeeAfterView();
-  const modal = document.getElementById(id);
-  modal &&
-    !modal.classList.contains("hidden") &&
-    (modal.classList.add("closing"),
+function closeModal(e) {
+  const t = document.getElementById(e);
+  t &&
+    !t.classList.contains("hidden") &&
+    (t.classList.add("closing"),
     setTimeout(() => {
-      (modal.classList.remove("closing"),
-        modal.classList.add("hidden"),
+      (t.classList.remove("closing"),
+        t.classList.add("hidden"),
         _modalReturnFocus && (_modalReturnFocus.focus(), (_modalReturnFocus = null)));
     }, 200));
 }

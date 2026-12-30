@@ -705,6 +705,22 @@ if (mine()) {
     };
     localStorage.setItem("golfRounds", JSON.stringify(all));
   });
+  // Settle draws the round last looked at, so it has to agree with the results
+  // just closed. Nothing here may call calcMoney(): that would fill the money
+  // cache while the tee is still in place and hide a wrong amount.
+  for (const way of ["Done", "Back"]) {
+    await p.evaluate(() => enterScreen("season"));
+    await p.click(`.round-card.history[data-act*="oldtee"]`);
+    await p.waitForSelector("#results-modal:not(.hidden)");
+    const amounts = (sel) => p.$$eval(`${sel} .settlement-amt`, (els) => els.map((e) => e.textContent.trim()).join());
+    const results = await amounts("#results-modal");
+    if (way === "Done") await p.click("#results-modal .results-actions .btn.ghost");
+    else await p.evaluate(() => history.back());
+    await p.waitForSelector("#results-modal", { state: "hidden" });
+    await p.click(`.nav-tab[data-screen="settle"]`);
+    const settle = await amounts("#settle-content");
+    ok(results === "$7" && (settle === "$7" || settle === ""), `${way}: Settle does not show the old round different money`, `results ${results}, Settle ${settle}`);
+  }
   for (const way of ["Done", "Back"]) {
     await p.evaluate(() => enterScreen("season"));
     await p.click(`.round-card.history[data-act*="oldtee"]`);
@@ -726,7 +742,47 @@ if (mine()) {
     });
     ok(next.started && !next.tee && next.tees.every((x) => !x), `${way}: the next round is not played off its tee`, JSON.stringify(next));
   }
+  // Pick a course and tee after looking: the roster and the round both use it.
+  const picked = await p.evaluate(async () => {
+    enterScreen("season");
+    await viewFinishedRound("oldtee");
+    closeFinishRound();
+    enterScreen("setup");
+    window._courseResults = [{ name: "New GC", city: "X", state: "Y", pars: Array(18).fill(4), hdcps: Array.from({ length: 18 }, (_, h) => h + 1),
+      tees: [{ name: "White", rating: 72, slope: 113 }, { name: "Black", rating: 72, slope: 150 }] }];
+    selectCourse(0);
+    document.querySelector('.tee-option[data-tee="1"]').click();
+    const roster = [...document.querySelectorAll("#players-list .roster-ch b")].map((e) => +e.textContent);
+    selectGameType("skins");
+    startRound();
+    const out = { roster, tees: state.players.map((x) => x.tee && x.tee.name), strokes: getPlayingHandicaps() };
+    state.started = false;
+    state.roundId = null;
+    clearCourse();
+    return out;
+  });
+  ok(picked.tees.every((x) => x === "Black") && picked.strokes[1] === 27 && picked.roster.join() === picked.strokes.join(),
+    "a tee picked after looking is the one shown and played", JSON.stringify(picked));
   ok(errors.length === 0, "viewing an old round: no page errors", errors[0] || "");
+
+  // A damaged round (a player's scores missing) throws before its results open,
+  // so nothing is ever closed. Its tee must not reach the next round either.
+  const damaged = await p.evaluate(async () => {
+    const all = JSON.parse(localStorage.getItem("golfRounds"));
+    all.damaged = JSON.parse(JSON.stringify(all.oldtee));
+    all.damaged.id = "damaged";
+    delete all.damaged.scores[1];
+    localStorage.setItem("golfRounds", JSON.stringify(all));
+    enterScreen("season");
+    await viewFinishedRound("damaged").catch(() => {});
+    enterScreen("setup");
+    selectGameType("skins");
+    startRound();
+    // With no tee everyone plays off their own index; Ann is the low man on 0.
+    return { tees: state.players.map((x) => x.tee || null), strokes: getPlayingHandicaps(), want: state.players.map((x) => roundHcp(x.hdcp)) };
+  });
+  ok(damaged.tees.every((x) => !x) && damaged.strokes[1] === 20 && damaged.strokes.join() === damaged.want.join(),
+    "a damaged old round does not leave its tee for the next round", JSON.stringify(damaged));
   await ctx.close();
 }
 

@@ -1742,6 +1742,7 @@ console.log('History: a finished round is viewed off the tee it was played from 
   // Everything after the money (drawing the results) is not under test.
   vm.runInContext('globalThis.__realFinish = finishRound; finishRound = () => {}; globalThis.__realEnter = enterScreen; enterScreen = () => {};', context);
   const view = (saved, teeInState) => {
+    vm.runInContext('_teeBeforeView = undefined', context); // loadState stands in for a launch
     loadState(freshStateLiteral({ selectedTee: teeInState, started: false, roundId: saved.id }));
     vm.runInContext(`localStorage.clear(); localStorage.setItem("golfRounds", ${JSON.stringify(JSON.stringify({ [saved.id]: saved }))});`, context);
     const before = read('localStorage.getItem("golfRounds")');
@@ -1760,16 +1761,71 @@ console.log('History: a finished round is viewed off the tee it was played from 
     assertEqual(view(unsaved, tee), [[0, 20], [-2, 2]], `from ${from}: a round saved before tees were stored does too`);
   }
 
-  // Looking at an old round does not choose the next round's tees: once it is
-  // closed, the tee being set up is back, or none.
+  // Looking at an old round does not choose the next round's tees: that one
+  // starts on the tee that was being set up, or none.
+  const started = (setup) => {
+    Object.assign(sandbox, { scrollTo() {}, history: makeGenericMock() });
+    if (setup) vm.runInContext(setup, context);
+    vm.runInContext('state.handicapMode = "full"', context);
+    const roster = read('state.players.map((p) => (/title="Course handicap from the (\\w+) tees/.exec(rosterCourseHcpHTML(p)) || [])[1] || null)');
+    call('startRound');
+    delete sandbox.scrollTo; delete sandbox.history;
+    vm.runInContext('clearTimeout(_saveTimer); state.started = false; state.sideBets = defaultSideBets(); window._selectedCourse = null; _teeIdx = null;', context);
+    return { tee: read('state.selectedTee ? state.selectedTee.name : null'), stamped: read('state.players.map((p) => p.tee ? p.tee.name : null)'), strokes: read('getPlayingHandicaps()'), roster };
+  };
+  const on = (name, strokes) => ({ tee: name, stamped: [name, name], strokes, roster: [name, name] });
   for (const close of ['closeFinishRound()', 'closeModal("results-modal")'])
     for (const tee of [null, red]) {
       view(withTee, tee);
-      call('viewFinishedRound', withTee.id); // a second look keeps the first tee
+      vm.runInContext(`localStorage.setItem("golfRounds", ${JSON.stringify(JSON.stringify({ v1: withTee, v2: card({ id: 'v2', selectedTee: { name: 'Gold', rating: 73, slope: 130 } }) }))}); state.roundId = "v2"`, context);
+      call('viewFinishedRound', 'v2'); // a second look keeps the first tee
       vm.runInContext(close, context);
-      assertEqual(read('state.selectedTee'), tee, `${close}: the tee in setup is ${tee ? 'still Red' : 'still unset'}`);
-      call('stampPlayerTees');
-      assertEqual(read('state.players.map((p) => p.tee ? p.tee.name : null)'), Array(2).fill(tee ? 'Red' : null), '  and the next round is stamped with that');
+      assertEqual(started(), tee ? on('Red', [0, 16]) : on(null, [0, 20]), `${close}: after two old rounds, setup shows and the next round starts on ${tee ? 'Red, as before' : 'no tee, as before'}`);
+    }
+
+  // A tee picked or cleared in setup after looking wins over the one before.
+  const course = { name: 'New', city: 'X', state: 'Y', pars: Array(18).fill(4), hdcps: freshStateLiteral({}).hdcps, tees: [{ name: 'White', rating: 72, slope: 113 }, { name: 'Black', rating: 72, slope: 150 }] };
+  const pick = `window._courseResults = [${JSON.stringify(course)}]; selectCourse(0);`;
+  for (const [what, setup, want] of [
+    ['a course is picked', pick, on('White', [0, 20])],
+    ['another of its tees is tapped', pick + 'selectTee(1);', on('Black', [0, 27])],
+    ['the course is cleared', 'clearCourse();', on(null, [0, 20])],
+    ['a tee is typed in', 'window._manualTees = [{ name: "Typed", rating: 72, slope: 150 }]; playTee(0);', on('Typed', [0, 27])],
+    ['the only tee typed in is removed', 'window._manualTees = [{ name: "Typed", rating: 72, slope: 150 }]; _teeIdx = 0; removeTee(0);', on(null, [0, 20])],
+  ]) {
+    view(withTee, red);
+    vm.runInContext('closeFinishRound();', context);
+    assertEqual(started(setup), want, `after looking, ${what} in setup: setup and the new round agree on it`);
+  }
+  // Tapping between tees of a course picked before looking.
+  view(withTee, null);
+  vm.runInContext('_teeBeforeView = undefined; state.selectedTee = null;' + pick, context);
+  call('viewFinishedRound', 'v1');
+  assertEqual(started('selectTee(1);'), on('Black', [0, 27]), 'a tee tapped after looking, on a course picked before, is the one played');
+
+  // Any other round taking over drops the remembered tee.
+  view(withTee, red);
+  vm.runInContext('loadRound("v1")', context);
+  assertEqual(read('[state.selectedTee.name, _teeBeforeView === undefined]'), ['Blue', true], 'resuming a round uses its own tee, and forgets the one before looking');
+  view(withTee, red);
+  call('repeatLastRound');
+  vm.runInContext('clearTimeout(_saveTimer); state.started = false;', context);
+  assertEqual(read('[state.selectedTee.name, state.players[1].tee.name, _teeBeforeView === undefined]'), ['Blue', 'Blue', true], 'so does repeating one');
+  for (const tee of [null, red]) {
+    view(withTee, tee);
+    vm.runInContext(`applyLiveDoc({ id: 'ABCDEF', data: () => (${JSON.stringify(noTee)}) }, 'ABCDEF'); invalidateMoneyCache();`, context);
+    assertEqual(read('[state.selectedTee, _teeBeforeView === undefined]'), [tee, true], `a live round joined after looking is not stroked off the viewed tee (${tee ? 'Red' : 'none'} before)`);
+  }
+  vm.runInContext('state.liveId = state.liveCode = state.liveOwner = null;', context);
+
+  // Settle, its payment buttons and the round recap read the round left in state
+  // once the results are closed. They show the money it was paid, or nothing.
+  // Drawing the results runs computeRunningTotals(), which empties the money cache.
+  for (const close of ['closeFinishRound()', 'closeModal("results-modal")'])
+    for (const [saved, tee, paid] of [[withTee, null, [-7, 7]], [withTee, red, [-7, 7]], [noTee, red, [-2, 2]]]) {
+      view(saved, tee);
+      vm.runInContext(`computeRunningTotals(); ${close};`, context);
+      assertEqual(read('roundHasScores() ? roundNetsToCents(calcMoney()) : null') || paid, paid, `${close}: Settle does not show other money for the round just viewed (tee in setup: ${tee ? 'Red' : 'none'})`);
     }
   // A round opened to play afterwards keeps its own tee when its results close.
   vm.runInContext('state.selectedTee = { name: "White", rating: 71, slope: 120 }; closeFinishRound();', context);

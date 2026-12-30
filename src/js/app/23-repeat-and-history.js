@@ -32,6 +32,7 @@ function repeatCardHTML() {
 function repeatLastRound() {
   const r = repeatableRound();
   if (!r) return void showToast("Nothing to repeat yet.", { type: "info" });
+  restoreTeeAfterView();
   const copy = (v) => (null == v ? v : JSON.parse(JSON.stringify(v))),
     key = (n) =>
       String(n || "")

@@ -1221,13 +1221,19 @@ async function confirmLeaveActiveRound(what) {
     ))
   );
 }
-/* An old round is viewed off its own tee, but looking at it does not choose the
-   next round's: the tee that was in state goes back when the results close.
-   undefined while no finished round is being viewed. */
+/* A viewed round stays in state after its results close -- Settle and the recap
+   still read it -- so its tee stays with it. The tee being set up before is kept
+   here (undefined when no round has been viewed) and goes back into state when
+   something else takes over: the next round starting, another round opening, or
+   a tee being picked or cleared in setup, which then writes its own. */
 let _teeBeforeView;
 function restoreTeeAfterView() {
   if (void 0 === _teeBeforeView) return;
   ((state.selectedTee = _teeBeforeView), (_teeBeforeView = void 0), invalidateHdcpCache());
+}
+// The tee the next round will start on, for setup to show.
+function setupTee() {
+  return void 0 === _teeBeforeView ? state.selectedTee : _teeBeforeView;
 }
 async function viewFinishedRound(roundId) {
   const saved = readRounds()[roundId];

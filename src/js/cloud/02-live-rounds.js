@@ -195,9 +195,10 @@ function normalizeLiveCode(v) {
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "");
 }
-function applyLiveDoc(s, code) {
-  const o = s.data();
-  ((state.liveId = s.id),
+function applyLiveDoc(snap, code) {
+  const o = snap.data();
+  restoreTeeAfterView();
+  ((state.liveId = snap.id),
     (state.liveCode = String(code || "").toUpperCase()),
     (state.liveOwner = o.owner || null),
     (state.course = o.course),
