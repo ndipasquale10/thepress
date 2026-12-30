@@ -28,6 +28,60 @@ to `index.html` / 5% to launch time without a reason the feature justifies.
 - **Update flow**: load until the worker controls the page, change the served
   `index.html`, reload, and wait for the "New version ready" toast.
 
+## 2026-12-30 · commit fdb2ebb (origin/main)
+
+Compared with last entry's c0abd5a. Shipped since: #139, #140, #141, #144,
+#146. Run from the main checkout (47471aa, no diff against origin/main), on a
+quiet 4-CPU machine, timings run alone.
+
+### Size
+
+| Item | Bytes | vs c0abd5a |
+| --- | ---: | ---: |
+| `index.html` total | 886,798 | +6,743 (+0.8%) |
+| — gzipped (level 9) | 253,887 | +2,422 * |
+| — CSS (`<style>`) | 257,044 | +1,393 |
+| — JS (`<script>`) | 594,582 | +5,350 |
+| — markup / other | 35,172 | 0 |
+| Inline course DB (inside JS) | 54,050 (140 courses) | 0 |
+| Inline fonts / images | 60,358 / 3,660 | 0 |
+| Static assets | 244,708 | 0 |
+| **Everything `sw.js` caches** | **1,131,506** | **+6,743** |
+| `sw.js` itself (`CACHE_NAME` v10) | 6,728 | +1,212 |
+
+\* Both sides measured by one script today (c0abd5a: 251,465; the 12-23 entry
+recorded 251,733 with another compressor). `npm run perf` compresses at the
+default level: 252,739 → 255,176.
+
+### Launch (`npm run perf -- c0abd5a`, `LOADS=15`, 4× CPU, real `index.html`, first run)
+
+Interactive equals first screen in both runs.
+
+| Run | c0abd5a | fdb2ebb | Change | c0abd5a against itself (noise) |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 413 ms | 404 ms | −2.1% | 2.0% |
+| 2 | 383 ms | 382 ms | −0.1% | 1.6% |
+
+No launch-time change. The seeded preview and warm launch were not measured:
+`npm run perf` does not cover them.
+
+### Airplane mode, network, updates (`npm run test:offline`: 27 passed, 0 failed)
+
+- **One launch with signal, then offline: PASS** (opens, round starts) at `/`,
+  `/thepress/`, `/thepress/index.html` and with a query. B-014 is fixed (#144).
+  Two launches then offline: PASS.
+- A worker update that cannot download the app keeps the old offline copy: PASS.
+- Launch network: PASS, no other-origin request before the first screen;
+  Firebase is requested afterwards.
+- Update flow: PASS ("New version ready", next reload serves the new shell).
+- Upgrade from c0abd5a (worker v9) to fdb2ebb (v10), then offline (one-off
+  check, 1 and 2 launches after the deploy): toast shown, only the v10 cache
+  left, new shell served offline, no page errors.
+- #144's install fetch of the shell: opened at `/`, the first launch gets it
+  as a `304` (not a second download). Opened at `/index.html`, `/` is
+  downloaded in full a second time, once per install.
+- No page errors.
+
 ## 2026-12-23 · commit c0abd5a (origin/main)
 
 Since 2026-12-01 the only shipped-code change is `src/js/app/12-games.js`

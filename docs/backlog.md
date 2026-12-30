@@ -447,16 +447,6 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: S · impact 5, confidence 4, effort 2
 - **Status**: Ready
 
-### B-033 · Bug: Viewing an old finished round re-strokes it without its tee, so History shows different money — score 15.0
-- **Found by**: bug hunter, 2026-12-16, new invariant `checkViewFinished` in `test/invariants.test.js` (rounds that take strokes from `selectedTee` are left out of it until this ships).
-- **Reachable**: rounds saved before #123 with handicap mode "Course", and any round with a `selectedTee` whose players carry no stamped `tee`. New rounds are safe.
-- **Minimal round**: 2 players, A hdcp 0, B hdcp 20, 18 holes, par 4, index = hole number, `gameType: "match"`, `gameOpts: { matchFormat: "perhole", holeVal: 1 }` (no strokeRule), `handicapMode: "course"`, `selectedTee: { name: "Blue", rating: 72, slope: 140 }`. A 4 everywhere, B 5. Finish, relaunch, open from History.
-- **Expected**: `[-7, 7]` as stored (B plays off 25). **Actual**: `[-2, 2]` (B plays off 20).
-- **Suspected function**: `viewFinishedRound()` in `src/js/app/13-scorecard-and-results.js` restores everything except `selectedTee`; needs `state.selectedTee = t.selectedTee || null`, like `loadRound()`.
-- **Done when**: opening any finished round from History shows exactly its stored money; the `selectedTee` exclusion in `checkViewFinished` is removed and the hunt passes.
-- **Size**: XS · impact 3, confidence 5, effort 1
-- **Status**: In progress
-
 ### B-034 · Bug: Money log books a part-scored hole's money on the first completed hole — score 5.0
 - **Found by**: bug hunter, 2026-12-16, the "running total matches hole-by-hole" check on ragged cards (now skipped for ragged cards until this ships).
 - **Minimal round**: 2 players, hdcp 0, 9 holes, par 4, `gameType: "stableford"`, `gameOpts: { strokeRule: 3, ptVal: 1 }`. Hole 1: A 4, B 4. Hole 2: A 3, B blank. Hole 3: A 4, B 4.
@@ -539,7 +529,7 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Expected**: the card on screen is played: Bo's strokes on 1,2,4,5,6,10,11,13,15, money `[65, -65]`.
 - **Actual**: the screen still shows the standard indexes, the round uses Oldtown's: strokes on 10–18, money `[90, -90]`.
 - **Same cause, also reproduced**: (1) Arrowhead picked in setup, then the old round viewed: Arrowhead's name and tee with the old round's pars and indexes. (2) "9 Holes" highlighted, an 18-hole round starts. (3) Four player cards on screen, two players start. (4) After resume and finish, the old round's 150-slope tee is applied with no tee shown: an 18 handicap gets 24 strokes.
-  (5) View an old round, pick a course in setup, then open Settle: it shows $0 for a round stored at $7. (6) The roster's course handicap can disagree with the round that starts when the viewed players carry their own tees and no course is picked.
+  (5) View an old round, pick a course in setup, then open Settle: it shows $0 for a round stored at $7. (6) The roster's course handicap can disagree with the round that starts when the viewed players carry their own tees and no course is picked. The Haymarket quota preview has the same fault.
 - **Suspected function**: `viewFinishedRound()` / `loadRound()` / `repeatLastRound()` overwrite the same `state` fields setup edits, and `closeFinishRound()` neither restores nor redraws them. Either put the setup draft back when an old round closes, or redraw roster, par grid, hole and nine toggles, tee and handicap mode from `state` when setup opens (without trampling a half-typed name, see the comment above `SCREENS.setup`).
 - **Done when**: after viewing, resuming or repeating a round, everything setup shows equals what `startRound()` uses; a flow test compares the par grid, stroke indexes, hole toggle, tee and player cards with `state`.
 - **Size**: S · impact 5, confidence 5, effort 2
@@ -579,6 +569,11 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 - **Size**: S · impact 5, confidence 4, effort 2
 - **Status**: Ready
 
+### B-061 · `npm run perf` should report the baseline's size split, cache total and warm/preview launch — score 4.0
+- **Status**: Ready
+- `test/launch-ab.mjs` prints only `index.html` bytes and the first-run launch of the real app. The weekly baseline also needs CSS / JS / inline course DB / fonts / images, the total `sw.js` caches (and `sw.js` size), and the warm (worker-controlled) and seeded-preview launches. The split is done by hand each week, and the last two launch rows were not measured on 2026-12-30.
+- Done when one command prints all of these for base and change.
+
 ## Needs decision
 
 ### B-052 · Vegas when a net score is 0 or below
@@ -604,7 +599,19 @@ Seeded 2026-12-01 from the unshipped parts of `docs/design-ideas*.md`,
 
 ## Blocked
 
-_(none yet)_
+### B-033 · Bug: Viewing an old finished round re-strokes it without its tee, so History shows different money — score 15.0
+- **Found by**: bug hunter, 2026-12-16, new invariant `checkViewFinished` in `test/invariants.test.js` (rounds that take strokes from `selectedTee` are left out of it until this ships).
+- **Reachable**: rounds saved before #123 with handicap mode "Course", and any round with a `selectedTee` whose players carry no stamped `tee`. New rounds are safe.
+- **Minimal round**: 2 players, A hdcp 0, B hdcp 20, 18 holes, par 4, index = hole number, `gameType: "match"`, `gameOpts: { matchFormat: "perhole", holeVal: 1 }` (no strokeRule), `handicapMode: "course"`, `selectedTee: { name: "Blue", rating: 72, slope: 140 }`. A 4 everywhere, B 5. Finish, relaunch, open from History.
+- **Expected**: `[-7, 7]` as stored (B plays off 25). **Actual**: `[-2, 2]` (B plays off 20).
+- **Suspected function**: `viewFinishedRound()` in `src/js/app/13-scorecard-and-results.js` restores everything except `selectedTee`; needs `state.selectedTee = t.selectedTee || null`, like `loadRound()`.
+- **Done when**: opening any finished round from History shows exactly its stored money; the `selectedTee` exclusion in `checkViewFinished` is removed and the hunt passes.
+- **Size**: XS · impact 3, confidence 5, effort 1
+- **Tried, 2026-12-30**: the one-line fix is right for the results screen but not enough. The viewed round stays in `state` after its results close, so its tee does too, and everything that reads the tee next has to be told whose it is. Three review rounds each found another reader (Settle, the Haymarket quota preview, a live update landing), then the round limit stopped it.
+- **What is left**: `_liveRoundId` can pick up the viewed round's id. (a) Tap Go Live on weak signal, open an old round, the write completes, another phone scores: Settle shows $4 instead of $1. (b) A pending save lands while the old round is open: $7 instead of $2. Display only; stored and shared rounds are untouched. The live-rounds specialist tried a fix on a scratch copy and both cases then matched main: in `shareRoundLive()` read `state.roundId` before any `await`; in `pushLiveProgress()` don't set the id while `_teeBeforeView` is set.
+- **Where the work is**: commit `a7be027` on branch `agents/B-033-history-tee` (don't delete it): fix, tests, and the 2 flow checks that still fail. The branch tip reverts it. Up to `5c4883a` code review, the money audit and QA approved, and the gate passed.
+- **To unblock**: the owner allows one more round on that branch, or B-057 is built so that viewing a round no longer overwrites what setup and live rounds use, which removes the cause of both.
+- **Status**: Blocked
 
 ## Shipped
 
